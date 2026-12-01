@@ -1,13 +1,16 @@
 import {Zones} from './Zones';
 import {A} from '@solidjs/router';
-import {api} from '../../lib/api';
 import {SnakeForm} from './SnakeForm';
+import {SnakePic} from '../../lib/art';
+import {subtitle} from '../../lib/format';
 import {Section, Sheet} from '../../lib/ui';
-import {ago, subtitle} from '../../lib/format';
-import {LOG_STYLE, SnakePic} from '../../lib/art';
-import {createResource, createSignal, For, Show} from 'solid-js';
+import {createSignal, For, Match, Show, Switch} from 'solid-js';
 import {findSpecies, type SpeciesPreset} from '../../lib/species';
-import type {SensorRole, Snake, SnakeLog, SnakeStatus} from '@snake/shared';
+import type {SensorRole, Snake, SnakeStatus} from '@snake/shared';
+import {ActivityLog, AddActivityForm, ADD_ACTIVITY_FORM} from './ActivityLog';
+
+type Mode = 'view' | 'edit' | 'add';
+const TITLES: Record<Mode, string> = {view: '', edit: 'Edit', add: 'Add Activity'};
 
 export function SnakeSheet(p: {
   status?: SnakeStatus;
@@ -16,127 +19,110 @@ export function SnakeSheet(p: {
   onChange: () => void;
   onPick: (s: SnakeStatus, role: SensorRole) => void;
 }) {
-  const [editing, setEditing] = createSignal(false);
+  const [mode, setMode] = createSignal<Mode>('view');
+  const [day, setDay] = createSignal<Date | undefined>();
   const close = () => {
-    setEditing(false);
+    setMode('view');
+    setDay(undefined);
     p.onClose();
   };
   return (
     <Sheet
       open={!!p.status}
       onClose={close}
-      title={editing() ? 'Edit' : ''}
+      onCancel={mode() === 'add' ? () => setMode('view') : undefined}
+      title={TITLES[mode()]}
       done={
-        editing() ? undefined : (
-          <button type="button" onClick={() => setEditing(true)}>
+        mode() === 'view' ? (
+          <button type="button" onClick={() => setMode('edit')}>
             Edit
           </button>
-        )
+        ) : mode() === 'add' ? (
+          <button type="submit" form={ADD_ACTIVITY_FORM}>
+            Add
+          </button>
+        ) : undefined
       }
     >
       <Show when={p.status}>
         {s => (
-          <Show
-            when={!editing()}
-            fallback={
+          <Switch>
+            <Match when={mode() === 'edit'}>
               <SnakeForm
                 snake={p.snake}
                 onDone={deleted => {
-                  setEditing(false);
+                  setMode('view');
                   p.onChange();
                   if (deleted) p.onClose();
                 }}
               />
-            }
-          >
-            <div class="sheet-hero">
-              <SnakePic s={s()} size={88} sad={s().alerts.length > 0} class="hero-avatar" />
-              <h1>{s().name}</h1>
-              <Show when={subtitle(s())}>
-                <p class="muted">{subtitle(s())}</p>
+            </Match>
+            <Match when={mode() === 'add'}>
+              <AddActivityForm
+                day={day() ?? new Date()}
+                snakeId={s().id}
+                snakeName={s().name}
+                onAdded={at => {
+                  setDay(at);
+                  setMode('view');
+                  p.onChange();
+                }}
+              />
+            </Match>
+            <Match when={mode() === 'view'}>
+              <div class="sheet-hero">
+                <SnakePic s={s()} size={88} sad={s().alerts.length > 0} class="hero-avatar" />
+                <h1>{s().name}</h1>
+                <Show when={subtitle(s())}>
+                  <p class="muted">{subtitle(s())}</p>
+                </Show>
+                <Show when={s().alerts.length}>
+                  <div class="alerts" role="alert">
+                    <For each={s().alerts}>
+                      {a => (
+                        <div class="alert-banner">
+                          <span class="alert-ic">⚠️</span>
+                          <span class="grow">{a}</span>
+                        </div>
+                      )}
+                    </For>
+                  </div>
+                </Show>
+                <Zones s={s()} onPick={role => p.onPick(s(), role)} />
+              </div>
+              <ActivityLog
+                snakeId={s().id}
+                initialDay={day()}
+                onAdd={d => {
+                  setDay(d);
+                  setMode('add');
+                }}
+                onChange={p.onChange}
+              />
+              <Show when={p.snake && (p.snake.minTempF != null || p.snake.minHumidity != null) && p.snake}>{a => <AlertRanges snake={a()} />}</Show>
+              <Show when={findSpecies(s().species)}>{sp => <Recommended sp={sp()} />}</Show>
+              <Show when={!Object.keys(s().zones).length}>
+                <Section
+                  foot={
+                    <>
+                      Link sensors to {s().name} in{' '}
+                      <A href="/settings" onClick={close}>
+                        Settings
+                      </A>
+                      .
+                    </>
+                  }
+                >
+                  <div class="cell">
+                    <span class="grow muted">No zones linked</span>
+                  </div>
+                </Section>
               </Show>
-              <Show when={s().alerts.length}>
-                <div class="alerts" role="alert">
-                  <For each={s().alerts}>
-                    {a => (
-                      <div class="alert-banner">
-                        <span class="alert-ic">⚠️</span>
-                        <span class="grow">{a}</span>
-                      </div>
-                    )}
-                  </For>
-                </div>
-              </Show>
-              <Zones s={s()} onPick={role => p.onPick(s(), role)} />
-            </div>
-            <CareLog snakeId={s().id} />
-            <Show when={p.snake && (p.snake.minTempF != null || p.snake.minHumidity != null) && p.snake}>{a => <AlertRanges snake={a()} />}</Show>
-            <Show when={findSpecies(s().species)}>{sp => <Recommended sp={sp()} />}</Show>
-            <Show when={!Object.keys(s().zones).length}>
-              <Section
-                foot={
-                  <>
-                    Link sensors to {s().name} in{' '}
-                    <A href="/settings" onClick={close}>
-                      Settings
-                    </A>
-                    .
-                  </>
-                }
-              >
-                <div class="cell">
-                  <span class="grow muted">No zones linked</span>
-                </div>
-              </Section>
-            </Show>
-          </Show>
+            </Match>
+          </Switch>
         )}
       </Show>
     </Sheet>
-  );
-}
-
-const SHOWN_LOGS = 2;
-
-function CareLog(p: {snakeId: string}) {
-  const [logs] = createResource(
-    () => p.snakeId,
-    id => api<SnakeLog[]>(`/snakes/${id}/logs`),
-  );
-  return (
-    <div class="activity">
-      <Section title="Activity Log">
-        <Show
-          when={logs()?.length}
-          fallback={
-            <div class="cell activity-empty">
-              <span class="muted">{logs.loading ? ' ' : 'No logs yet'}</span>
-            </div>
-          }
-        >
-          <For each={logs()!.slice(0, SHOWN_LOGS)}>
-            {l => {
-              const st = LOG_STYLE[l.type];
-              return (
-                <div class="cell">
-                  <span class="log-ic" style={{'--c': st?.color ?? '#8e8e93'}}>
-                    {st?.emoji ?? '•'}
-                  </span>
-                  <span class="grow">
-                    <span class="title">
-                      {st?.label ?? l.type}
-                      {l.value != null ? ` · ${l.value} g` : ''}
-                      {l.notes ? ` · ${l.notes}` : ''}
-                    </span>
-                  </span>
-                  <span class="value">{ago(l.at)}</span>
-                </div>
-              );
-            }}
-          </For>
-        </Show>
-      </Section>
-    </div>
   );
 }
 

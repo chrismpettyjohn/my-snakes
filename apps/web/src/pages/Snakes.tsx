@@ -147,7 +147,11 @@ export default function Snakes() {
                   class="snake-toggle"
                   aria-expanded={!collapsed().has(s.id)}
                   aria-keyshortcuts="ArrowUp ArrowDown"
-                  onClick={() => !reorder.wasDragged() && toggle(s.id)}
+                  onClick={e => {
+                    if (reorder.wasDragged()) return;
+                    if ((e.target as Element).closest('.name')) setOpenId(s.id);
+                    else toggle(s.id);
+                  }}
                   onKeyDown={e => reorder.keyMove(e, s.id, focusRow)}
                 >
                   <span class="snake-name">

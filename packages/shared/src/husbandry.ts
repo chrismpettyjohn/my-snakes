@@ -45,13 +45,26 @@ export interface Snake extends AlertRanges {
 export const LogEventType = z.enum(['feeding', 'refused', 'shed', 'poop', 'urates', 'water', 'weight', 'cleaning', 'note']);
 export type LogEventType = z.infer<typeof LogEventType>;
 
+const CLOCK_SKEW_MS = 60_000;
+export const isFutureLog = (ms: number) => ms > Date.now() + CLOCK_SKEW_MS;
+
 export const CreateLogInput = z.object({
   type: LogEventType,
-  at: z.string().datetime().optional(),
+  at: z
+    .string()
+    .datetime()
+    .refine(v => !isFutureLog(Date.parse(v)), "Time can't be in the future")
+    .optional(),
   value: z.number().nullable().optional(),
   notes: z.string().max(2000).optional(),
 });
 export type CreateLogInput = z.infer<typeof CreateLogInput>;
+
+export const LogRangeQuery = z.object({
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});
+export type LogRangeQuery = z.infer<typeof LogRangeQuery>;
 
 export interface SnakeLog {
   id: string;

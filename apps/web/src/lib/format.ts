@@ -16,4 +16,16 @@ export function since(iso: string) {
 
 export const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
 
+export const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'});
+
+export const longDay = (d: Date) => d.toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric'});
+
+export function monthSpan(a: Date, b: Date) {
+  const thisYear = a.getFullYear() === b.getFullYear() && b.getFullYear() === new Date().getFullYear();
+  return new Intl.DateTimeFormat(undefined, {
+    month: a.getMonth() === b.getMonth() ? 'long' : 'short',
+    ...(thisYear ? {} : {year: 'numeric'}),
+  }).formatRange(a, b);
+}
+
 export const subtitle = (a: {species: string | null; morph: string | null}) => [a.species, a.morph].filter(Boolean).join(' · ');

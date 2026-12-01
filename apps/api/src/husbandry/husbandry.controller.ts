@@ -3,8 +3,8 @@ import {UserId} from '../auth/auth.guard';
 import {ZodPipe} from '../common/zod.pipe';
 import {SnakeService} from './snake.service';
 import {AccessService} from '../common/access.service';
-import {Body, Controller, Delete, Get, Param, Post, Put} from '@nestjs/common';
-import {CreateLogInput, MoveSnakeInput, ReorderSnakesInput, UpsertSnakeInput} from '@snake/shared';
+import {Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Query} from '@nestjs/common';
+import {CreateLogInput, LogRangeQuery, MoveSnakeInput, ReorderSnakesInput, UpsertSnakeInput} from '@snake/shared';
 
 @Controller()
 export class HusbandryController {
@@ -55,14 +55,21 @@ export class HusbandryController {
   }
 
   @Get('snakes/:id/logs')
-  async logsFor(@UserId() u: string, @Param('id') id: string) {
+  async logsFor(@UserId() u: string, @Param('id') id: string, @Query(new ZodPipe(LogRangeQuery)) range: LogRangeQuery) {
     await this.access.snake(u, id);
-    return this.log.forSnake(id);
+    return this.log.forSnake(id, range);
   }
 
   @Post('snakes/:id/logs')
   async addLog(@UserId() u: string, @Param('id') id: string, @Body(new ZodPipe(CreateLogInput)) body: CreateLogInput) {
     await this.access.snake(u, id);
     return this.log.add(id, u, body);
+  }
+
+  @Delete('snakes/:id/logs/:logId')
+  async deleteLog(@UserId() u: string, @Param('id') id: string, @Param('logId', ParseUUIDPipe) logId: string) {
+    await this.access.snake(u, id);
+    await this.log.remove(id, logId);
+    return {ok: true};
   }
 }

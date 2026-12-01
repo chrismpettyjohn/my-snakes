@@ -3,7 +3,15 @@ import {storage} from './storage';
 import {createAction} from './action';
 import {createEffect, createSignal, For, Show, type JSX} from 'solid-js';
 
-export function Sheet(p: {open: boolean; onClose: () => void; title?: string; done?: JSX.Element; closeButton?: boolean; children: JSX.Element}) {
+export function Sheet(p: {
+  open: boolean;
+  onClose: () => void;
+  onCancel?: () => void;
+  title?: string;
+  done?: JSX.Element;
+  closeButton?: boolean;
+  children: JSX.Element;
+}) {
   let el!: HTMLDialogElement;
   createEffect(() => {
     if (p.open && !el.open) el.showModal();
@@ -14,7 +22,7 @@ export function Sheet(p: {open: boolean; onClose: () => void; title?: string; do
       <Show when={p.open}>
         <header class="sheet-bar">
           <Show when={p.closeButton !== false} fallback={<div />}>
-            <button type="button" onClick={p.onClose}>
+            <button type="button" onClick={() => (p.onCancel ?? p.onClose)()}>
               {p.done ? 'Cancel' : 'Close'}
             </button>
           </Show>
