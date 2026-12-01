@@ -4,7 +4,7 @@ import {logout, me} from './api';
 import {A} from '@solidjs/router';
 import {onDismiss} from './dismiss';
 import {createSignal, For, Show} from 'solid-js';
-import {homeId, homes, selectHome} from './home';
+import {homeId, homes, selectAll, selectHome, showAll} from './home';
 
 export function UserMenu() {
   const [open, setOpen] = createSignal(false);
@@ -35,7 +35,7 @@ export function UserMenu() {
                     <button
                       type="button"
                       role="menuitemradio"
-                      aria-checked={h.id === homeId()}
+                      aria-checked={!showAll() && h.id === homeId()}
                       class="menu-check"
                       onClick={() => {
                         selectHome(h.id);
@@ -43,10 +43,23 @@ export function UserMenu() {
                       }}
                     >
                       <span class="grow">{h.name}</span>
-                      <Show when={h.id === homeId()}>{Icon.check()}</Show>
+                      <Show when={!showAll() && h.id === homeId()}>{Icon.check()}</Show>
                     </button>
                   )}
                 </For>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={showAll()}
+                  class="menu-check"
+                  onClick={() => {
+                    selectAll();
+                    setOpen(false);
+                  }}
+                >
+                  <span class="grow">All collections</span>
+                  <Show when={showAll()}>{Icon.check()}</Show>
+                </button>
                 <div class="menu-sep" />
               </Show>
               <A href="/settings" role="menuitem" onClick={() => setOpen(false)}>

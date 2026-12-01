@@ -8,11 +8,11 @@ import {DeviceTile, Glyph, Icon, ZONE_GLYPH} from '../../lib/icons';
 import {createEffect, createResource, createSignal, For, Show} from 'solid-js';
 import {ROLE_KIND, ROLE_LABEL, type Device, type DeviceChannel, type SensorRole, type SnakeStatus} from '@snake/shared';
 
-export type ZonePick = {s: SnakeStatus; role: SensorRole};
+export type ZonePick = {s: SnakeStatus; role: SensorRole; homeId?: string};
 
 export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onChange: () => void}) {
   const [data] = createResource(
-    () => p.pick && {id: homeId(), pick: p.pick},
+    () => p.pick && {id: p.pick.homeId ?? homeId(), pick: p.pick},
     ({id}) => fetchDevices(id!),
   );
   const {busy, error, setError, run} = createAction();

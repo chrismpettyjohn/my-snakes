@@ -2,7 +2,6 @@ import {api} from '../lib/api';
 import {A} from '@solidjs/router';
 import {plural} from '../lib/format';
 import {EmptyScene, SnakePic} from '../lib/art';
-import {CollectionTile, Icon} from '../lib/icons';
 import type {Snake, SnakeStatus} from '@snake/shared';
 import {QuickLog} from '../components/snake/QuickLog';
 import {SnakeForm} from '../components/snake/SnakeForm';
@@ -14,16 +13,20 @@ import {createReorder} from '../components/snake/createReorder';
 import {FormSheet, PageHead, Section, Sheet, formValue} from '../lib/ui';
 import {ZonePicker, type ZonePick} from '../components/snake/ZonePicker';
 import {CollectionActivity} from '../components/snake/CollectionActivity';
-import {currentHome, homeId, homes, isOwner, refetchHomes} from '../lib/home';
+import {COLLECTION_COLOR, CollectionTile, Icon, IconTile} from '../lib/icons';
 import {CollectionIconPicker} from '../components/snake/CollectionIconPicker';
 import {createMemo, createResource, createSignal, For, onCleanup, Show} from 'solid-js';
+import {currentHome, cycleHome, homeId, homes, isOwner, nextHome, refetchHomes, showAll} from '../lib/home';
 
 const STATUS_REFRESH_MS = 30_000;
 const COLLAPSED_KEY = 'collapsed';
 
 export default function Snakes() {
-  const [status, {refetch: refetchStatus}] = createResource(homeId, id => api<SnakeStatus[]>(`/homes/${id}/status`));
-  const [snakes, {refetch: refetchSnakes}] = createResource(homeId, id => api<Snake[]>(`/homes/${id}/snakes`));
+  const scope = () => (showAll() ? (homes() ?? []).map(h => h.id).join(',') : homeId());
+  const fromEach = async <T,>(ids: string, path: string) =>
+    (await Promise.all(ids.split(',').map(id => api<T[]>(`/homes/${id}/${path}`).then(l => l.map(x => ({...x, homeId: id})))))).flat();
+  const [status, {refetch: refetchStatus}] = createResource(scope, ids => fromEach<SnakeStatus>(ids, 'status'));
+  const [snakes, {refetch: refetchSnakes}] = createResource(scope, ids => fromEach<Snake>(ids, 'snakes'));
   const timer = setInterval(refetchStatus, STATUS_REFRESH_MS);
   onCleanup(() => clearInterval(timer));
   const refresh = () => {
@@ -32,12 +35,19 @@ export default function Snakes() {
   };
   const byId = createMemo(() => new Map((snakes() ?? []).map(a => [a.id, a])));
   const names = createMemo(() => new Map((snakes() ?? []).map(a => [a.id, a.name])));
+  const homeOf = (snakeId: string) => status()?.find(s => s.id === snakeId)?.homeId;
+  const homeName = (id: string) => homes()?.find(h => h.id === id)?.name;
+  const next = () => {
+    const n = nextHome();
+    return n === 'all' ? 'All collections' : n?.name;
+  };
 
   const [openId, setOpenId] = createSignal<string | null>(null);
   const [activity, setActivity] = createSignal<{id: string; group: string} | null>(null);
   const [adding, setAdding] = createSignal(false);
   const [renaming, setRenaming] = createSignal(false);
-  const [pick, setPick] = createSignal<ZonePick | null>(null);
+  const [pick, setPickRaw] = createSignal<ZonePick | null>(null);
+  const setPick = (p: ZonePick | null) => setPickRaw(p && {...p, homeId: homeOf(p.s.id)});
 
   const [collapsed, setCollapsed] = createSignal(new Set(storage.getJson<string[]>(COLLAPSED_KEY, [])));
   const toggle = (id: string) => {
@@ -89,15 +99,25 @@ export default function Snakes() {
         small
         sub={summary()}
         lead={
-          <button type="button" class="coll-btn" aria-label="Open collection" title="Open collection" onClick={() => setRenaming(true)}>
-            <CollectionTile icon={currentHome()?.icon} color={currentHome()?.color} />
+          <button
+            type="button"
+            class="coll-btn"
+            aria-label={next() ? `Switch to ${next()}` : 'Open collection'}
+            title={next() ? `Switch to ${next()}` : 'Open collection'}
+            onClick={() => (next() ? cycleHome() : setRenaming(true))}
+          >
+            <Show when={showAll()} fallback={<CollectionTile icon={currentHome()?.icon} color={currentHome()?.color} />}>
+              <IconTile color={COLLECTION_COLOR.gray}>{Icon.grid()}</IconTile>
+            </Show>
           </button>
         }
         title={
           <span class="coll-title">
-            <span class="renamable" title="Open collection" onClick={() => setRenaming(true)}>
-              {currentHome()?.name ?? 'Your snakes'}
-            </span>
+            <Show when={!showAll()} fallback={<span>All collections</span>}>
+              <span class="renamable" title="Open collection" onClick={() => setRenaming(true)}>
+                {currentHome()?.name ?? 'Your snakes'}
+              </span>
+            </Show>
             <Show when={status()?.length}>
               <span class={`status-dot ${alerting() ? 'bad' : ''}`} />
             </Show>
@@ -115,12 +135,14 @@ export default function Snakes() {
             {VIEWS[viewIdx()]!.icon()}
           </button>
         </Show>
-        <button class="btn round" onClick={() => setAdding(true)} aria-label="Add snake" title="Add snake">
-          {Icon.plus()}
-        </button>
+        <Show when={!showAll()}>
+          <button class="btn round" onClick={() => setAdding(true)} aria-label="Add snake" title="Add snake">
+            {Icon.plus()}
+          </button>
+        </Show>
       </PageHead>
 
-      <Show when={status()?.length === 0}>
+      <Show when={status()?.length === 0 && !showAll()}>
         <div class="empty">
           <EmptyScene />
           <h2>Add your first snake</h2>
@@ -139,7 +161,7 @@ export default function Snakes() {
             <section data-id={s.id} class={`snake-row ${s.alerts.length ? 'alerting' : ''} ${reorder.dragId() === s.id ? 'dragging' : ''}`}>
               <div
                 class={`snake-head ${collapsed().has(s.id) ? 'collapsed' : ''}`}
-                onPointerDown={e => reorder.press(e, s.id)}
+                onPointerDown={e => !showAll() && reorder.press(e, s.id)}
                 onContextMenu={e => reorder.dragId() && e.preventDefault()}
               >
                 <button type="button" class="snake-open" aria-label={`Open ${s.name}`} onClick={() => !reorder.wasDragged() && setOpenId(s.id)}>
@@ -149,18 +171,21 @@ export default function Snakes() {
                   type="button"
                   class="snake-toggle"
                   aria-expanded={!collapsed().has(s.id)}
-                  aria-keyshortcuts="ArrowUp ArrowDown"
+                  aria-keyshortcuts={showAll() ? undefined : 'ArrowUp ArrowDown'}
                   onClick={e => {
                     if (reorder.wasDragged()) return;
                     if ((e.target as Element).closest('.name')) setOpenId(s.id);
                     else toggle(s.id);
                   }}
-                  onKeyDown={e => reorder.keyMove(e, s.id, focusRow)}
+                  onKeyDown={e => !showAll() && reorder.keyMove(e, s.id, focusRow)}
                 >
                   <span class="snake-name">
                     <span class="name">{s.name}</span>
                   </span>
-                  <span class="sub">{s.species || 'Species not set'}</span>
+                  <span class="sub">
+                    {s.species || 'Species not set'}
+                    <Show when={showAll()}> · {homeName(s.homeId)}</Show>
+                  </span>
                 </button>
                 <QuickLog snakeId={s.id} name={s.name} onLogged={refetchStatus} />
               </div>
