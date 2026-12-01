@@ -3,7 +3,7 @@ import {CollectionColor, CollectionIcon} from '@snake/shared';
 import {createEffect, createSignal, For, Show} from 'solid-js';
 import {Icon, COLLECTION_COLOR, COLLECTION_GLYPH, COLLECTION_ICON_LABEL, CollectionTile} from '../../lib/icons';
 
-export function CollectionIconPicker(p: {name?: string; icon?: CollectionIcon; color?: CollectionColor}) {
+export function CollectionIconPicker(p: {name?: string; icon?: CollectionIcon; color?: CollectionColor; readOnly?: boolean}) {
   const [icon, setIcon] = createSignal<CollectionIcon>('house');
   const [color, setColor] = createSignal<CollectionColor>('indigo');
   createEffect(() => {
@@ -17,11 +17,28 @@ export function CollectionIconPicker(p: {name?: string; icon?: CollectionIcon; c
   return (
     <>
       <div class="cell">
-        <button type="button" class="coll-tile-btn" aria-label="Change icon" aria-expanded={open()} onClick={toggle}>
+        <button type="button" class="coll-tile-btn" aria-label="Change icon" aria-expanded={open()} disabled={p.readOnly} onClick={toggle}>
           <CollectionTile icon={icon()} color={color()} />
         </button>
-        <input name="name" required maxLength={80} placeholder="Name" aria-label="Name" value={p.name ?? ''} autofocus />
-        <button type="button" class="coll-toggle" classList={{open: open()}} aria-label="Change icon" aria-expanded={open()} onClick={toggle}>
+        <input
+          name="name"
+          required
+          maxLength={80}
+          placeholder="Name"
+          aria-label="Name"
+          value={p.name ?? ''}
+          readOnly={p.readOnly}
+          autofocus={!p.readOnly}
+        />
+        <button
+          type="button"
+          hidden={p.readOnly}
+          class="coll-toggle"
+          classList={{open: open()}}
+          aria-label="Change icon"
+          aria-expanded={open()}
+          onClick={toggle}
+        >
           {Icon.chevron()}
         </button>
       </div>

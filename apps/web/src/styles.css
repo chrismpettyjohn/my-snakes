@@ -1862,6 +1862,10 @@ details.section:not([open]) {
   padding: 0;
   flex: none;
 }
+.coll-tile-btn:disabled {
+  opacity: 1;
+  cursor: default;
+}
 .coll-toggle {
   display: grid;
   place-items: center;

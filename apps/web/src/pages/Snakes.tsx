@@ -1,8 +1,8 @@
 import {api} from '../lib/api';
 import {A} from '@solidjs/router';
-import {Icon} from '../lib/icons';
 import {plural} from '../lib/format';
 import {EmptyScene, SnakePic} from '../lib/art';
+import {CollectionTile, Icon} from '../lib/icons';
 import type {Snake, SnakeStatus} from '@snake/shared';
 import {QuickLog} from '../components/snake/QuickLog';
 import {SnakeForm} from '../components/snake/SnakeForm';
@@ -11,7 +11,6 @@ import {storage, createStoredSignal} from '../lib/storage';
 import {VIEWS, Zones, isView} from '../components/snake/Zones';
 import {ActivitySheet} from '../components/snake/ActivitySheet';
 import {createReorder} from '../components/snake/createReorder';
-import {CollectionSwitch} from '../components/snake/CollectionSwitch';
 import {FormSheet, PageHead, Section, Sheet, formValue} from '../lib/ui';
 import {ZonePicker, type ZonePick} from '../components/snake/ZonePicker';
 import {CollectionActivity} from '../components/snake/CollectionActivity';
@@ -89,14 +88,14 @@ export default function Snakes() {
       <PageHead
         small
         sub={summary()}
-        lead={<CollectionSwitch />}
+        lead={
+          <button type="button" class="coll-btn" aria-label="Open collection" title="Open collection" onClick={() => setRenaming(true)}>
+            <CollectionTile icon={currentHome()?.icon} color={currentHome()?.color} />
+          </button>
+        }
         title={
           <span class="coll-title">
-            <span
-              class={isOwner() ? 'renamable' : ''}
-              title={isOwner() ? 'Rename collection' : undefined}
-              onClick={() => isOwner() && setRenaming(true)}
-            >
+            <span class="renamable" title="Open collection" onClick={() => setRenaming(true)}>
               {currentHome()?.name ?? 'Your snakes'}
             </span>
             <Show when={status()?.length}>
@@ -199,6 +198,7 @@ export default function Snakes() {
         title="Collection"
         onClose={() => setRenaming(false)}
         onSubmit={async e => {
+          if (!isOwner()) return setRenaming(false);
           await api(`/homes/${homeId()}`, {
             method: 'PUT',
             body: {name: formValue(e, 'name'), icon: formValue(e, 'icon'), color: formValue(e, 'color')},
@@ -255,7 +255,7 @@ export default function Snakes() {
           </>
         }
       >
-        <CollectionIconPicker name={currentHome()?.name} icon={currentHome()?.icon} color={currentHome()?.color} />
+        <CollectionIconPicker readOnly={!isOwner()} name={currentHome()?.name} icon={currentHome()?.icon} color={currentHome()?.color} />
       </FormSheet>
       <Sheet open={adding()} onClose={() => setAdding(false)} title="New Snake">
         <SnakeForm
