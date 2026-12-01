@@ -28,7 +28,7 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
   const types = new Set(p.group.items.map(it => it.type));
   const [selected, setSelected] = createSignal(midnight(new Date()));
   const month = createMemo(() => monthOf(selected()));
-  const logs = createLogs({snakeId: () => p.snakeId, from: month, to: () => addMonths(month(), 1), keep: l => types.has(l.type)});
+  const logs = createLogs({path: () => `/snakes/${p.snakeId}`, from: month, to: () => addMonths(month(), 1), keep: l => types.has(l.type)});
   const changed = () => {
     void logs.refetch();
     p.onChange();
@@ -58,7 +58,7 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
             </div>
           }
         >
-          <LogRows snakeId={p.snakeId} logs={logs.on(selected())} onDeleted={changed} />
+          <LogRows logs={logs.on(selected())} onDeleted={changed} />
         </Show>
       </Section>
       <Section foot={error() ? <span class="error">{error()}</span> : undefined}>

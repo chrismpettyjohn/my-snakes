@@ -80,3 +80,9 @@ export function DayCell(p: DayPicker & {day: Date; dow?: boolean}) {
 }
 
 export const weekday = (d: Date) => d.toLocaleDateString(undefined, {weekday: 'narrow'});
+
+export const TodayPill = (p: {hidden: boolean; onClick: () => void}) => (
+  <button type="button" class="today-pill" disabled={p.hidden} aria-hidden={p.hidden} onClick={() => p.onClick()}>
+    Today
+  </button>
+);

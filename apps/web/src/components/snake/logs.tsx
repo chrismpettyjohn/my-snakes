@@ -7,13 +7,13 @@ import type {SnakeLog} from '@snake/shared';
 import {createAction} from '../../lib/action';
 import {createMemo, createResource, createSignal, For, Show} from 'solid-js';
 
-export function createLogs(p: {snakeId: () => string; from: () => Date; to: () => Date; keep?: (l: SnakeLog) => boolean}) {
-  const range = createMemo(() => ({id: p.snakeId(), from: p.from().getTime(), to: p.to().getTime()}), undefined, {
-    equals: (a, b) => a.id === b.id && a.from === b.from && a.to === b.to,
+export function createLogs(p: {path: () => string; from: () => Date; to: () => Date; keep?: (l: SnakeLog) => boolean}) {
+  const range = createMemo(() => ({path: p.path(), from: p.from().getTime(), to: p.to().getTime()}), undefined, {
+    equals: (a, b) => a.path === b.path && a.from === b.from && a.to === b.to,
   });
-  const [logs, {refetch}] = createResource(range, async ({id, from, to}) => {
+  const [logs, {refetch}] = createResource(range, async ({path, from, to}) => {
     const q = new URLSearchParams({from: new Date(from).toISOString(), to: new Date(to).toISOString()});
-    return {from, rows: await api<SnakeLog[]>(`/snakes/${id}/logs?${q}`)};
+    return {from, rows: await api<SnakeLog[]>(`${path}/logs?${q}`)};
   });
   const loading = () => logs.latest?.from !== p.from().getTime();
   const byDay = createMemo(() => {
@@ -36,12 +36,12 @@ export function createLogs(p: {snakeId: () => string; from: () => Date; to: () =
   };
 }
 
-export function LogRows(p: {snakeId: string; logs: SnakeLog[]; onDeleted: () => void}) {
+export function LogRows(p: {logs: SnakeLog[]; name?: (l: SnakeLog) => string | undefined; onDeleted: () => void}) {
   const [openId, setOpenId] = createSignal<string | null>(null);
   const del = createAction();
-  const remove = (id: string) =>
+  const remove = (l: SnakeLog) =>
     del.run(async () => {
-      await api(`/snakes/${p.snakeId}/logs/${id}`, {method: 'DELETE'});
+      await api(`/snakes/${l.snakeId}/logs/${l.id}`, {method: 'DELETE'});
       setOpenId(null);
       p.onDeleted();
     });
@@ -49,8 +49,8 @@ export function LogRows(p: {snakeId: string; logs: SnakeLog[]; onDeleted: () => 
     <>
       <For each={p.logs}>
         {l => (
-          <SwipeRow open={openId() === l.id} onOpen={o => setOpenId(o ? l.id : null)} onDelete={() => void remove(l.id)} busy={del.busy()}>
-            <LogLine log={l} />
+          <SwipeRow open={openId() === l.id} onOpen={o => setOpenId(o ? l.id : null)} onDelete={() => void remove(l)} busy={del.busy()}>
+            <LogLine log={l} name={p.name?.(l)} />
           </SwipeRow>
         )}
       </For>
@@ -61,7 +61,7 @@ export function LogRows(p: {snakeId: string; logs: SnakeLog[]; onDeleted: () => 
   );
 }
 
-function LogLine(p: {log: SnakeLog}) {
+function LogLine(p: {log: SnakeLog; name?: string}) {
   const st = () => LOG_STYLE[p.log.type];
   const detail = () => [p.log.value != null ? `${p.log.value} g` : null, p.log.notes].filter(Boolean);
   return (
@@ -71,6 +71,9 @@ function LogLine(p: {log: SnakeLog}) {
       </span>
       <span class="grow">
         <span class="title">{[st().label, ...detail()].join(' · ')}</span>
+        <Show when={p.name}>
+          <span class="detail">{p.name}</span>
+        </Show>
       </span>
       <span class="value">{clock(p.log.at)}</span>
     </>

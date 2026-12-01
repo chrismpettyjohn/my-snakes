@@ -1,7 +1,7 @@
 import {Icon} from './icons';
 import {createMemo, For} from 'solid-js';
 import {addDays, addMonths, daysInMonth, midnight, monthOf, weekOf} from './date';
-import {arrowKeys, createSlide, createSwipe, DayCell, weekday, type DayPicker} from './calendar';
+import {arrowKeys, createSlide, createSwipe, DayCell, TodayPill, weekday, type DayPicker} from './calendar';
 
 const monthTitle = (d: Date) =>
   d.toLocaleDateString(undefined, {month: 'long', ...(d.getFullYear() === new Date().getFullYear() ? {} : {year: 'numeric'})});
@@ -29,9 +29,7 @@ export function MonthCalendar(p: DayPicker) {
         <span class="month-title" aria-live="polite">
           {monthTitle(new Date(month()))}
         </span>
-        <button type="button" class="today-pill" disabled={thisMonth()} aria-hidden={thisMonth()} onClick={today}>
-          Today
-        </button>
+        <TodayPill hidden={thisMonth()} onClick={today} />
         <button type="button" class="cal-nav" aria-label="Previous month" onClick={() => shift(-1)}>
           {Icon.chevron()}
         </button>

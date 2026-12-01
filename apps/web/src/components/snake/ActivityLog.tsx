@@ -5,6 +5,7 @@ import {Section} from '../../lib/ui';
 import {LOG_STYLE} from '../../lib/art';
 import {monthSpan} from '../../lib/format';
 import {createLogs, LogRows} from './logs';
+import {TodayPill} from '../../lib/calendar';
 import {WeekStrip} from '../../lib/WeekStrip';
 import {createAction} from '../../lib/action';
 import {createMemo, createSignal, For, Show} from 'solid-js';
@@ -17,7 +18,7 @@ const ADDABLE = QUICK_LOG.flatMap(g => g.items);
 export function ActivityLog(p: {snakeId: string; initialDay?: Date; onAdd: (day: Date) => void; onChange: () => void}) {
   const [selected, setSelected] = createSignal(midnight(p.initialDay ?? new Date()));
   const week = createMemo(() => weekOf(selected()));
-  const logs = createLogs({snakeId: () => p.snakeId, from: week, to: () => addDays(week(), 7)});
+  const logs = createLogs({path: () => `/snakes/${p.snakeId}`, from: week, to: () => addDays(week(), 7)});
   const onThisWeek = () => week().getTime() === weekOf(new Date()).getTime();
   const changed = () => {
     void logs.refetch();
@@ -31,15 +32,7 @@ export function ActivityLog(p: {snakeId: string; initialDay?: Date; onAdd: (day:
         title={
           <>
             <span aria-live="polite">{monthSpan(week(), addDays(week(), 6))}</span>
-            <button
-              type="button"
-              class="today-pill"
-              disabled={onThisWeek()}
-              aria-hidden={onThisWeek()}
-              onClick={() => setSelected(midnight(new Date()))}
-            >
-              Today
-            </button>
+            <TodayPill hidden={onThisWeek()} onClick={() => setSelected(midnight(new Date()))} />
           </>
         }
       >
@@ -53,7 +46,7 @@ export function ActivityLog(p: {snakeId: string; initialDay?: Date; onAdd: (day:
             </button>
           }
         >
-          <LogRows snakeId={p.snakeId} logs={logs.on(selected())} onDeleted={changed} />
+          <LogRows logs={logs.on(selected())} onDeleted={changed} />
           <button type="button" class="cell action activity-add-row" onClick={add}>
             {Icon.plus()}
             Add Activity

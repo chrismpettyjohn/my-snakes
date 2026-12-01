@@ -14,6 +14,7 @@ import {createReorder} from '../components/snake/createReorder';
 import {CollectionSwitch} from '../components/snake/CollectionSwitch';
 import {FormSheet, PageHead, Section, Sheet, formValue} from '../lib/ui';
 import {ZonePicker, type ZonePick} from '../components/snake/ZonePicker';
+import {CollectionActivity} from '../components/snake/CollectionActivity';
 import {currentHome, homeId, homes, isOwner, refetchHomes} from '../lib/home';
 import {CollectionIconPicker} from '../components/snake/CollectionIconPicker';
 import {createMemo, createResource, createSignal, For, onCleanup, Show} from 'solid-js';
@@ -31,6 +32,7 @@ export default function Snakes() {
     void refetchSnakes();
   };
   const byId = createMemo(() => new Map((snakes() ?? []).map(a => [a.id, a])));
+  const names = createMemo(() => new Map((snakes() ?? []).map(a => [a.id, a.name])));
 
   const [openId, setOpenId] = createSignal<string | null>(null);
   const [activity, setActivity] = createSignal<{id: string; group: string} | null>(null);
@@ -205,49 +207,52 @@ export default function Snakes() {
           setRenaming(false);
         }}
         after={
-          <Section
-            title={plural(snakes()?.length ?? 0, 'Snake')}
-            foot={otherHomes().length ? undefined : 'Create another collection in Settings to move snakes between them.'}
-          >
-            <For
-              each={snakes()}
-              fallback={
-                <div class="cell">
-                  <span class="muted">No snakes yet</span>
-                </div>
-              }
+          <>
+            <Show when={renaming() && homeId()}>{id => <CollectionActivity homeId={id()} names={names()} onChange={refetchStatus} />}</Show>
+            <Section
+              title={plural(snakes()?.length ?? 0, 'Snake')}
+              foot={otherHomes().length ? undefined : 'Create another collection in Settings to move snakes between them.'}
             >
-              {sn => (
-                <div class="cell">
-                  <SnakePic s={sn} size={32} />
-                  <span class="grow">
-                    <span class="title">{sn.name}</span>
-                    <span class="detail">{sn.species || 'Species not set'}</span>
-                  </span>
-                  <Show when={otherHomes().length}>
-                    <select
-                      aria-label={`Move ${sn.name} to another collection`}
-                      onChange={e => {
-                        const el = e.currentTarget;
-                        move(sn, el.value).then(
-                          ok => {
-                            if (!ok) el.value = '';
-                          },
-                          (err: Error) => {
-                            el.value = '';
-                            alert(err.message);
-                          },
-                        );
-                      }}
-                    >
-                      <option value="">Move to…</option>
-                      <For each={otherHomes()}>{h => <option value={h.id}>{h.name}</option>}</For>
-                    </select>
-                  </Show>
-                </div>
-              )}
-            </For>
-          </Section>
+              <For
+                each={snakes()}
+                fallback={
+                  <div class="cell">
+                    <span class="muted">No snakes yet</span>
+                  </div>
+                }
+              >
+                {sn => (
+                  <div class="cell">
+                    <SnakePic s={sn} size={32} />
+                    <span class="grow">
+                      <span class="title">{sn.name}</span>
+                      <span class="detail">{sn.species || 'Species not set'}</span>
+                    </span>
+                    <Show when={otherHomes().length}>
+                      <select
+                        aria-label={`Move ${sn.name} to another collection`}
+                        onChange={e => {
+                          const el = e.currentTarget;
+                          move(sn, el.value).then(
+                            ok => {
+                              if (!ok) el.value = '';
+                            },
+                            (err: Error) => {
+                              el.value = '';
+                              alert(err.message);
+                            },
+                          );
+                        }}
+                      >
+                        <option value="">Move to…</option>
+                        <For each={otherHomes()}>{h => <option value={h.id}>{h.name}</option>}</For>
+                      </select>
+                    </Show>
+                  </div>
+                )}
+              </For>
+            </Section>
+          </>
         }
       >
         <CollectionIconPicker name={currentHome()?.name} icon={currentHome()?.icon} color={currentHome()?.color} />

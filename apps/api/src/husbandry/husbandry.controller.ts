@@ -54,6 +54,12 @@ export class HusbandryController {
     return {ok: true};
   }
 
+  @Get('homes/:homeId/logs')
+  async homeLogs(@UserId() u: string, @Param('homeId') homeId: string, @Query(new ZodPipe(LogRangeQuery)) range: LogRangeQuery) {
+    await this.access.role(u, homeId);
+    return this.log.forHome(homeId, range);
+  }
+
   @Get('snakes/:id/logs')
   async logsFor(@UserId() u: string, @Param('id') id: string, @Query(new ZodPipe(LogRangeQuery)) range: LogRangeQuery) {
     await this.access.snake(u, id);

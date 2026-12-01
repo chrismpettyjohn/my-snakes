@@ -68,6 +68,7 @@ export type LogRangeQuery = z.infer<typeof LogRangeQuery>;
 
 export interface SnakeLog {
   id: string;
+  snakeId: string;
   type: LogEventType;
   at: string;
   value: number | null;
