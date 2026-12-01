@@ -9,6 +9,7 @@ import {SnakeForm} from '../components/snake/SnakeForm';
 import {SnakeSheet} from '../components/snake/SnakeSheet';
 import {storage, createStoredSignal} from '../lib/storage';
 import {VIEWS, Zones, isView} from '../components/snake/Zones';
+import {ActivitySheet} from '../components/snake/ActivitySheet';
 import {createReorder} from '../components/snake/createReorder';
 import {CollectionSwitch} from '../components/snake/CollectionSwitch';
 import {FormSheet, PageHead, Section, Sheet, formValue} from '../lib/ui';
@@ -32,6 +33,7 @@ export default function Snakes() {
   const byId = createMemo(() => new Map((snakes() ?? []).map(a => [a.id, a])));
 
   const [openId, setOpenId] = createSignal<string | null>(null);
+  const [activity, setActivity] = createSignal<{id: string; group: string} | null>(null);
   const [adding, setAdding] = createSignal(false);
   const [renaming, setRenaming] = createSignal(false);
   const [pick, setPick] = createSignal<ZonePick | null>(null);
@@ -168,7 +170,7 @@ export default function Snakes() {
                   view={view()}
                   onPick={role => setPick({s, role})}
                   onOpen={() => setOpenId(s.id)}
-                  onLogged={refetchStatus}
+                  onActivity={group => setActivity({id: s.id, group})}
                 />
               </Show>
             </section>
@@ -182,6 +184,12 @@ export default function Snakes() {
         onClose={() => setOpenId(null)}
         onChange={refresh}
         onPick={(s, role) => setPick({s, role})}
+      />
+      <ActivitySheet
+        snake={status()?.find(s => s.id === activity()?.id)}
+        group={activity()?.group}
+        onClose={() => setActivity(null)}
+        onChange={refetchStatus}
       />
       <ZonePicker pick={pick()} onClose={() => setPick(null)} onChange={refresh} />
       <FormSheet

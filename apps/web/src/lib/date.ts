@@ -14,3 +14,7 @@ export function onDay(day: Date, clock = new Date()) {
   const d = new Date(day.getFullYear(), day.getMonth(), day.getDate(), clock.getHours(), clock.getMinutes());
   return isFuture(d) ? new Date() : d;
 }
+
+export const monthOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
+export const addMonths = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth() + n, 1);
+export const daysInMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();

@@ -37,7 +37,7 @@ export const QUICK_LOG: {group: string; emoji: string; items: LogItem[]}[] = [
 
 const CONFIRM_MS = 650;
 
-export function createLogger(p: {snakeId: () => string; onLogged?: () => void; close: () => void}) {
+function createLogger(p: {snakeId: () => string; onLogged?: () => void; close: () => void}) {
   const [done, setDone] = createSignal<LogEventType | null>(null);
   async function log(type: LogEventType) {
     await api(`/snakes/${p.snakeId()}/logs`, {body: {type}});

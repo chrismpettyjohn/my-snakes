@@ -1,10 +1,8 @@
 import {LOG_STYLE} from '../../lib/art';
-import {onDismiss} from '../../lib/dismiss';
 import {ago, day, since} from '../../lib/format';
 import {Icon, ZONE_GLYPH} from '../../lib/icons';
 import {ambientHealth, rangesFor} from './health';
-import {QUICK_LOG, createLogger} from './QuickLog';
-import {createSignal, For, Match, Show, Switch, type JSX} from 'solid-js';
+import {For, Match, Show, Switch, type JSX} from 'solid-js';
 import {ROLE_LABEL, SENSOR_ROLES, ambient, type LogEventType, type Snake, type SnakeStatus, type SensorRole, type Zone} from '@snake/shared';
 
 const NBSP = ' ';
@@ -96,44 +94,27 @@ const ACTIVITY: {label: string; style: LogEventType; at: (l: LastLog) => string 
   {label: 'Cleanup', style: 'cleaning', at: l => l.cleaning, sub: (_, at) => day(at)},
 ];
 
-function ActivityCard(p: {a: (typeof ACTIVITY)[number]; s: SnakeStatus; onLogged?: () => void}) {
+function ActivityCard(p: {a: (typeof ACTIVITY)[number]; s: SnakeStatus; onOpen: () => void}) {
   const at = () => p.a.at(p.s.lastLog);
   const st = LOG_STYLE[p.a.style];
-  const items = QUICK_LOG.find(g => g.group === p.a.label)?.items ?? [];
-  const [open, setOpen] = createSignal(false);
-  let root: HTMLDivElement | undefined;
-  const close = () => setOpen(false);
-  onDismiss(
-    () => root,
-    () => open() && close(),
-  );
-  const {item} = createLogger({snakeId: () => p.s.id, onLogged: () => p.onLogged?.(), close});
   return (
-    <div class="activity-wrap" ref={root}>
-      <button
-        type="button"
-        class={`zone activity-tile ${at() ? '' : 'empty'}`}
-        style={{'--c': st.color}}
-        aria-haspopup="menu"
-        aria-expanded={open()}
-        onClick={() => setOpen(!open())}
-        title={at() ? new Date(at()!).toLocaleString() : undefined}
-      >
-        <span class="zone-top">
-          <span class="zone-ic">{st.emoji}</span>
-          <Show when={at()}>{t => <span class="zone-v">{since(t())}</span>}</Show>
-        </span>
-        <span class="zone-text">
-          <span class="zone-l">{p.a.label}</span>
-          <span class="zone-sub">{at() ? p.a.sub(p.s.lastLog, at()!) : 'Not logged'}</span>
-        </span>
-      </button>
-      <Show when={open()}>
-        <div class="user-dropdown log-menu activity-menu" role="menu" aria-label={`${p.a.label} for ${p.s.name}`}>
-          <For each={items}>{item}</For>
-        </div>
-      </Show>
-    </div>
+    <button
+      type="button"
+      class={`zone activity-tile ${at() ? '' : 'empty'}`}
+      style={{'--c': st.color}}
+      aria-haspopup="dialog"
+      onClick={p.onOpen}
+      title={at() ? new Date(at()!).toLocaleString() : undefined}
+    >
+      <span class="zone-top">
+        <span class="zone-ic">{st.emoji}</span>
+        <Show when={at()}>{t => <span class="zone-v">{since(t())}</span>}</Show>
+      </span>
+      <span class="zone-text">
+        <span class="zone-l">{p.a.label}</span>
+        <span class="zone-sub">{at() ? p.a.sub(p.s.lastLog, at()!) : 'Not logged'}</span>
+      </span>
+    </button>
   );
 }
 
@@ -154,7 +135,7 @@ export function Zones(p: {
   view?: View;
   onPick: (role: SensorRole) => void;
   onOpen?: () => void;
-  onLogged?: () => void;
+  onActivity?: (group: string) => void;
 }) {
   const open = () => p.onOpen?.();
   return (
@@ -170,7 +151,7 @@ export function Zones(p: {
           <ClimateCard s={p.s} snake={p.snake} onOpen={open} />
         </Match>
         <Match when={p.view === 'activity'}>
-          <For each={ACTIVITY}>{a => <ActivityCard a={a} s={p.s} onLogged={p.onLogged} />}</For>
+          <For each={ACTIVITY}>{a => <ActivityCard a={a} s={p.s} onOpen={() => p.onActivity?.(a.label)} />}</For>
         </Match>
       </Switch>
     </div>
