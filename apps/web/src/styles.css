@@ -1857,16 +1857,64 @@ details.section:not([open]) {
 .coll-btn:active .icon-tile {
   transform: scale(0.92);
 }
+.coll-tile-btn {
+  display: flex;
+  padding: 0;
+  flex: none;
+}
+.coll-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -8px;
+  flex: none;
+  border-radius: 50%;
+}
+.cell .coll-toggle .chev {
+  margin: 0;
+  transform: rotate(90deg);
+  transition: transform 0.2s;
+}
+.cell .coll-toggle.open .chev {
+  transform: rotate(-90deg);
+}
 .cell.coll-picker {
   flex-direction: column;
   align-items: stretch;
-  gap: 14px;
-  padding: 14px 16px;
+  gap: 8px;
+  padding: 8px 16px;
+}
+.scroller {
+  --fade: 28px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  cursor: grab;
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent);
+}
+.scroller.fade-l {
+  --fade-l: var(--fade);
+}
+.scroller.fade-r {
+  --fade-r: var(--fade);
+}
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+.scroller.dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
 }
 .coll-swatches {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  gap: 6px;
+  padding: 2px 0;
+}
+.coll-swatches > .coll-swatch {
+  flex: none;
+  scroll-snap-align: center;
 }
 .coll-swatch {
   width: 28px;
@@ -1883,8 +1931,12 @@ details.section:not([open]) {
 }
 .coll-glyphs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px 6px;
+  grid-auto-flow: column;
+  grid-auto-columns: max(44px, calc((100% - 5 * 4px) / 6));
+  gap: 4px;
+}
+.coll-glyphs > .coll-glyph {
+  scroll-snap-align: center;
 }
 .coll-glyph {
   display: flex;
