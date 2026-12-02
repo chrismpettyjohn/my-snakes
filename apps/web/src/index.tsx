@@ -6,6 +6,7 @@ import './styles.css';
 import {render} from 'solid-js/web';
 import Settings from './pages/Settings';
 import {UserMenu} from './lib/UserMenu';
+import {watchVersion} from './lib/version';
 import {reconnectDiscord} from './lib/signin';
 import AuthCallback from './pages/AuthCallback';
 import {createEffect, Show, type JSX} from 'solid-js';
@@ -36,6 +37,8 @@ function Layout(props: RouteSectionProps) {
     </Show>
   );
 }
+
+watchVersion();
 
 render(
   () => (

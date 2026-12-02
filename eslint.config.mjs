@@ -24,7 +24,7 @@ export default tseslint.config(
     languageOptions: {
       parserOptions: {
         project: null,
-        projectService: {allowDefaultProject: ['apps/web/vite.config.ts']},
+        projectService: {allowDefaultProject: ['apps/web/vite.config.ts', 'scripts/*.ts']},
         tsconfigRootDir: import.meta.dirname,
         ecmaFeatures: {jsx: true},
       },

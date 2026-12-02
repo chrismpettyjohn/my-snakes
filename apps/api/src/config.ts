@@ -1,3 +1,5 @@
+import {appVersion} from '../../../scripts/app-version';
+
 function required(name: string): string {
   const v = process.env[name];
   if (!v) throw new Error(`Missing required env var ${name}`);
@@ -10,6 +12,8 @@ export const HOST = IS_PRODUCTION ? '0.0.0.0' : '127.0.0.1';
 export const API_URL = process.env.API_URL ?? 'http://localhost:3000';
 export const BRIDGE_PATH = process.env.BRIDGE_PATH?.replace(/\/$/, '') || undefined;
 export const WEB_URL = (process.env.WEB_URL ?? 'http://localhost:5173').replace(/\/$/, '');
+
+export const APP_VERSION = appVersion(new URL('../../..', import.meta.url).pathname, process.env.APP_VERSION);
 
 const POSTGRES_HOST = process.env.POSTGRES_HOST ?? 'localhost';
 const POSTGRES_PORT = process.env.POSTGRES_PORT ?? '5432';

@@ -1,6 +1,7 @@
 import {API_URL} from '../config';
 import {storage} from './storage';
 import type {Me} from '@snake/shared';
+import {checkVersion} from './version';
 import {createResource, createSignal} from 'solid-js';
 
 const TOKEN_KEY = 'snake.token';
@@ -34,6 +35,7 @@ export async function api<T = unknown>(path: string, init: {method?: string; bod
     },
     body: init.body ? JSON.stringify(init.body) : undefined,
   });
+  checkVersion(res);
   if (res.status === 401 && t) setToken(null);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
