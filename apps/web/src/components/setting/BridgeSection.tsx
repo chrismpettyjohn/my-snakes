@@ -12,16 +12,7 @@ const online = (b: Bridge) => !!b.lastSeenAt && Date.now() - new Date(b.lastSeen
 export function BridgeSection(p: {onChange: () => void; onError: (msg: string) => void}) {
   const [bridges, {refetch}] = createResource(() => api<Bridge[]>('/bridges'));
   const [created, setCreated] = createSignal<CreatedBridge | null>(null);
-  const {busy, run} = createAction();
-  const act = (fn: () => Promise<void>) =>
-    run(async () => {
-      p.onError('');
-      try {
-        await fn();
-      } catch (e) {
-        p.onError((e as Error).message);
-      }
-    });
+  const {busy, run: act} = createAction(p.onError);
 
   const add = () =>
     act(async () => {
