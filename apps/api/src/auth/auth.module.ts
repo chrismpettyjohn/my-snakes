@@ -6,9 +6,10 @@ import {TokenService} from './token.service';
 import {HomeModule} from '../home/home.module';
 import {AuthController} from './auth.controller';
 import {DiscordModule} from '../discord/discord.module';
+import {NotificationModule} from '../notification/notification.module';
 
 @Module({
-  imports: [HomeModule, DiscordModule],
+  imports: [HomeModule, DiscordModule, NotificationModule],
   controllers: [AuthController],
   providers: [AuthService, TokenService, {provide: APP_GUARD, useClass: AuthGuard}],
 })

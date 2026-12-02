@@ -42,6 +42,34 @@ export const users = pgTable('users', {
   createdAt: createdAt(),
 });
 
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: id(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, {onDelete: 'cascade'}),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    url: text('url'),
+    readAt: timestamp('read_at', {withTimezone: true}),
+    createdAt: createdAt(),
+  },
+  t => [index('notifications_user_created_idx').on(t.userId, t.createdAt)],
+);
+
+export const notificationDeliveries = pgTable(
+  'notification_deliveries',
+  {
+    notificationId: uuid('notification_id')
+      .notNull()
+      .references(() => notifications.id, {onDelete: 'cascade'}),
+    provider: text('provider').notNull(),
+    ref: text('ref').notNull(),
+  },
+  t => [primaryKey({columns: [t.notificationId, t.provider]})],
+);
+
 export const homes = pgTable('homes', {
   id: id(),
   name: text('name').notNull(),

@@ -6,6 +6,8 @@ import {avatarUrl} from '../discord/discord.api';
 import {HomeService} from '../home/home.service';
 import type {AuthResponse, Me} from '@snake/shared';
 import {DB, type Db, type Tx} from '../db/db.module';
+import {WELCOME} from '../notification/notification.provider';
+import {NotificationService} from '../notification/notification.service';
 import {DiscordOAuthService, type DiscordGrant} from '../discord/discord-oauth.service';
 import {BadGatewayException, ConflictException, ForbiddenException, Inject, Injectable, Logger, UnauthorizedException} from '@nestjs/common';
 
@@ -49,13 +51,15 @@ export class AuthService {
     private tokens: TokenService,
     private discord: DiscordOAuthService,
     private home: HomeService,
+    private notifications: NotificationService,
   ) {}
 
   async discordLogin(code: string): Promise<AuthResponse> {
     const profile = toProfile(await this.redeem(code));
-    const {user} = await this.upsert(profile).catch((e: unknown) => {
+    const {user, newlyInstalled} = await this.upsert(profile).catch((e: unknown) => {
       throw isUniqueViolation(e) ? new ConflictException(EMAIL_TAKEN) : e;
     });
+    if (newlyInstalled) void this.notifications.notify(user.id, WELCOME);
     return {token: await this.tokens.issue(user.id), user: toMe(user)};
   }
 

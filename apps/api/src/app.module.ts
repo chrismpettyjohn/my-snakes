@@ -10,6 +10,7 @@ import {ReadingModule} from './reading/reading.module';
 import {WebhookModule} from './webhook/webhook.module';
 import {HerpstatModule} from './herpstat/herpstat.module';
 import {HusbandryModule} from './husbandry/husbandry.module';
+import {NotificationModule} from './notification/notification.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import {HusbandryModule} from './husbandry/husbandry.module';
     WebhookModule,
     HerpstatModule,
     BridgeModule,
+    NotificationModule,
   ],
 })
 export class AppModule {}
