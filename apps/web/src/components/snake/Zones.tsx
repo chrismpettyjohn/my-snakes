@@ -56,7 +56,7 @@ function ClimateCard(p: {s: SnakeStatus; snake?: Snake; onOpen: () => void}) {
   return (
     <button type="button" class={`zone climate ${health() ?? ''} ${stale() ? 'stale' : ''} ${linked() ? '' : 'empty'}`} onClick={p.onOpen}>
       <span class="zone-top">
-        <span class="zone-ic">{ZONE_GLYPH.warm()}</span>
+        <span class="zone-ic">{ZONE_GLYPH.hot()}</span>
       </span>
       <span class="zone-text">
         <span class="zone-v">
@@ -127,7 +127,7 @@ export const VIEWS: {id: View; label: string; icon: () => JSX.Element}[] = [
 ];
 export const isView = (v: string): v is View => VIEWS.some(x => x.id === v);
 
-const COMPACT_ROLES: SensorRole[] = ['warm', 'cold'];
+const COMPACT_ROLES: SensorRole[] = ['hot', 'cold'];
 
 export function Zones(p: {
   s: SnakeStatus;

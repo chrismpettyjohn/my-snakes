@@ -147,7 +147,7 @@ export default function Snakes() {
           <EmptyScene />
           <h2>Add your first snake</h2>
           <p>
-            Give it a name, then link its warm side, cold side, basking and RHP sensors in <A href="/settings">Settings</A>.
+            Give it a name, then link its hot side, cold side, basking and RHP sensors in <A href="/settings">Settings</A>.
           </p>
           <button class="btn" onClick={() => setAdding(true)}>
             Add snake

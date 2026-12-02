@@ -17,7 +17,7 @@
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --radius: 14px;
-  --zone-warm: var(--orange);
+  --zone-hot: var(--orange);
   --zone-cold: #32ade6;
   --zone-bask: #ffcc00;
   --zone-rhp: #ff2d55;
@@ -756,8 +756,8 @@ details.section:not([open]) {
   width: 30px;
   height: 30px;
 }
-.pick-hero.warm {
-  --c: var(--zone-warm);
+.pick-hero.hot {
+  --c: var(--zone-hot);
 }
 .pick-hero.cold {
   --c: var(--zone-cold);
@@ -912,7 +912,7 @@ details.section:not([open]) {
   opacity: 1;
   transform: scale(0.97);
 }
-.zone.warm {
+.zone.hot {
   --c: var(--orange);
 }
 .zone.cold {
@@ -1094,7 +1094,7 @@ details.section:not([open]) {
   --c: #30b0c7;
 }
 .zone.climate .zone-ic {
-  background: linear-gradient(135deg, var(--zone-warm), var(--zone-cold));
+  background: linear-gradient(135deg, var(--zone-hot), var(--zone-cold));
 }
 .zone.climate.ok {
   --c: var(--green);

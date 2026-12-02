@@ -160,7 +160,7 @@ export default function Settings() {
         foot={
           govee()?.configured ? undefined : (
             <>
-              Get a key in the Govee Home app under <b>Profile → Settings → Apply for API Key</b>. Assign each sensor to a snake's warm or cold side.
+              Get a key in the Govee Home app under <b>Profile → Settings → Apply for API Key</b>. Assign each sensor to a snake's hot or cold side.
             </>
           )
         }

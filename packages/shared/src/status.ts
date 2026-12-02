@@ -45,6 +45,6 @@ export function average(xs: (number | null | undefined)[]): number | null {
 }
 
 export function ambient(zones: Zones) {
-  const sides = [zones.warm, zones.cold].filter((z): z is Zone => !!z);
+  const sides = [zones.hot, zones.cold].filter((z): z is Zone => !!z);
   return {sides, tempF: average(sides.map(z => z.tempF)), humidity: average(sides.map(z => z.humidity))};
 }

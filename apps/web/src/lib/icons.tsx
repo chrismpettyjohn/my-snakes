@@ -107,7 +107,7 @@ export const Glyph = {
 };
 
 export const ZONE_GLYPH: Record<SensorRole, () => JSX.Element> = {
-  warm: () =>
+  hot: () =>
     stroked(
       <>
         <path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0Z" />

@@ -14,7 +14,7 @@ type StatusReading = SnakeStatus['readings'][number];
 function guessRole(label: string | null, kind: string): SensorRole | null {
   const l = (label ?? '').toLowerCase();
   if (kind === 'herpstat') return /rhp|panel|belly/.test(l) ? 'rhp' : /bask|bulb|lamp|spot/.test(l) ? 'bask' : null;
-  return /cold|cool/.test(l) ? 'cold' : /warm|hot/.test(l) ? 'warm' : null;
+  return /cold|cool/.test(l) ? 'cold' : /warm|hot/.test(l) ? 'hot' : null;
 }
 
 const ZONE_FIELD: Record<Metric, keyof Pick<Zone, 'tempF' | 'humidity' | 'powerPct' | 'setpointF'>> = {
@@ -41,7 +41,7 @@ function alertsFor(a: SnakeRow, zones: Zones, rs: StatusReading[], linked: boole
   for (const z of Object.values(zones)) {
     const label = ROLE_LABEL[z.role];
     if (z.stale && z.at) alerts.push(`${label}: no data for ${Math.round((now - Date.parse(z.at)) / 60000)} min`);
-    if (z.tempF == null || z.role === 'warm' || z.role === 'cold') continue;
+    if (z.tempF == null || z.role === 'hot' || z.role === 'cold') continue;
     if (z.setpointF != null && Math.abs(z.tempF - z.setpointF) > SETPOINT_DRIFT_F) {
       z.bad = true;
       alerts.push(`${label}: ${z.tempF.toFixed(1)}°F, set to ${z.setpointF}°F`);

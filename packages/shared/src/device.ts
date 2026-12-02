@@ -15,16 +15,16 @@ export type UpdateDeviceInput = z.infer<typeof UpdateDeviceInput>;
 export const SetGoveeKeyInput = z.object({apiKey: z.string().min(10).max(200), email: z.string().email().max(200)});
 export type SetGoveeKeyInput = z.infer<typeof SetGoveeKeyInput>;
 
-export const SensorRole = z.enum(['warm', 'cold', 'bask', 'rhp']);
+export const SensorRole = z.enum(['hot', 'cold', 'bask', 'rhp']);
 export type SensorRole = z.infer<typeof SensorRole>;
 export const SENSOR_ROLES: readonly SensorRole[] = SensorRole.options;
 export const ROLE_LABEL: Record<SensorRole, string> = {
-  warm: 'Warm Ambient',
+  hot: 'Hot Ambient',
   cold: 'Cold Ambient',
   bask: 'Basking',
   rhp: 'RHP',
 };
-export const ROLE_KIND: Record<SensorRole, DeviceKind> = {warm: 'govee', cold: 'govee', bask: 'herpstat', rhp: 'herpstat'};
+export const ROLE_KIND: Record<SensorRole, DeviceKind> = {hot: 'govee', cold: 'govee', bask: 'herpstat', rhp: 'herpstat'};
 export const rolesFor = (kind: DeviceKind): SensorRole[] => SENSOR_ROLES.filter(r => ROLE_KIND[r] === kind);
 
 export const AssignSensorInput = z.object({
