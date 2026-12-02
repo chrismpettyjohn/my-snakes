@@ -1,14 +1,15 @@
 import {A} from '@solidjs/router';
+import {Climate} from './Climate';
 import {homeId} from '../../lib/home';
 import {plural} from '../../lib/format';
-import {Section, Sheet} from '../../lib/ui';
 import {createAction} from '../../lib/action';
 import {assignSensor, fetchDevices} from '../../lib/device';
 import {DeviceTile, Glyph, Icon, ZONE_GLYPH} from '../../lib/icons';
+import {Accordion, AccordionGroup, Section, Sheet} from '../../lib/ui';
 import {createEffect, createResource, createSignal, For, Show} from 'solid-js';
-import {ROLE_KIND, ROLE_LABEL, type Device, type DeviceChannel, type SensorRole, type SnakeStatus} from '@snake/shared';
+import {ROLE_KIND, ROLE_LABEL, type Device, type DeviceChannel, type SensorRole, type Snake, type SnakeStatus} from '@snake/shared';
 
-export type ZonePick = {s: SnakeStatus; role: SensorRole; homeId?: string};
+export type ZonePick = {s: SnakeStatus; role: SensorRole; homeId?: string; snake?: Snake};
 
 export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onChange: () => void}) {
   const [data] = createResource(
@@ -32,14 +33,30 @@ export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onCha
     if (p.pick) setShowAll(false);
   });
   const visible = (c: DeviceChannel) => showAll() || isCurrent(c) || !sharedWith(c);
-  const hiddenCount = () => chans().filter(({c}) => !visible(c)).length;
-  const visibleDevices = () => devices().filter(d => d.channels.some(visible));
-  const toggle = () => (
-    <Show when={showAll() || hiddenCount()}>
-      <button type="button" class="section-toggle" onClick={() => setShowAll(!showAll())}>
-        {showAll() ? 'Hide assigned' : `Show assigned (${hiddenCount()})`}
-      </button>
-    </Show>
+  type Chan = {d: Device; c: DeviceChannel};
+  const more = (cs: Chan[]) => {
+    const hidden = () => cs.filter(({c}) => !visible(c)).length;
+    return (
+      <Show when={showAll() || hidden()}>
+        <button type="button" class="cell acc-more" onClick={() => setShowAll(!showAll())}>
+          <span class="grow">{showAll() ? 'Hide assigned' : `Show assigned (${hidden()})`}</span>
+        </button>
+      </Show>
+    );
+  };
+  const group = (kind: Device['kind'], name: string, cs: Chan[], title: (x: Chan) => string) => (
+    <Accordion
+      label={
+        <>
+          <DeviceTile kind={kind} />
+          <span class="grow">{name}</span>
+          <Show when={cs.find(({c}) => isCurrent(c))}>{hit => <span class="value">{title(hit())}</span>}</Show>
+        </>
+      }
+    >
+      <For each={cs.filter(({c}) => visible(c))}>{({d, c}) => row(d, c, title({d, c}))}</For>
+      {more(cs)}
+    </Accordion>
   );
   const assign = (d: Device, c: DeviceChannel, snakeIds: string[], role: SensorRole | null) =>
     assignSensor({deviceId: d.id, channel: c.channel, snakeIds, role: snakeIds.length ? role : null});
@@ -102,44 +119,27 @@ export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onCha
               </p>
             </div>
 
-            <Show
-              when={herp()}
-              fallback={
-                <Show when={devices().length}>
-                  <Section
-                    title={
-                      <>
-                        <span class="st">
-                          <DeviceTile kind="govee" />
-                          Govee
-                        </span>
-                        {toggle()}
-                      </>
-                    }
-                  >
-                    <For each={chans().filter(({c}) => visible(c))}>{({d, c}) => row(d, c, d.name)}</For>
-                  </Section>
-                </Show>
-              }
-            >
-              <For each={visibleDevices()}>
-                {(d, i) => (
-                  <Section
-                    title={
-                      <>
-                        <span class="st">
-                          <DeviceTile kind={d.kind} />
-                          {d.name}
-                        </span>
-                        {i() === 0 && toggle()}
-                      </>
-                    }
-                  >
-                    <For each={d.channels.filter(visible)}>{c => row(d, c, c.label ?? c.channel)}</For>
-                  </Section>
-                )}
-              </For>
-              <Show when={devices().length && !visibleDevices().length}>{toggle()}</Show>
+            <Show when={pk().s.zones[pk().role]}>
+              <Climate snakeId={pk().s.id} species={pk().s.species} snake={pk().snake} roles={[pk().role]} />
+            </Show>
+
+            <Show when={devices().length}>
+              <AccordionGroup type="linked">
+                <AccordionGroup type="visual">
+                  <Show when={herp()} fallback={group('govee', 'Govee', chans(), ({d}) => d.name)}>
+                    <For each={devices()}>
+                      {d =>
+                        group(
+                          d.kind,
+                          d.name,
+                          d.channels.map(c => ({d, c})),
+                          ({c}) => c.label ?? c.channel,
+                        )
+                      }
+                    </For>
+                  </Show>
+                </AccordionGroup>
+              </AccordionGroup>
             </Show>
 
             <Section
@@ -157,10 +157,11 @@ export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onCha
                 )
               }
             >
-              <button type="button" class="cell" disabled={busy()} onClick={() => choose(null)}>
-                <span class="grow">None</span>
-                <Show when={data() && !linked()}>{Icon.check()}</Show>
-              </button>
+              <Show when={linked()}>
+                <button type="button" class="cell danger" disabled={busy()} onClick={() => choose(null)}>
+                  <span class="grow">Unlink sensor</span>
+                </button>
+              </Show>
             </Section>
           </div>
         )}

@@ -1,9 +1,9 @@
-import {Zones} from './Zones';
-import {A} from '@solidjs/router';
+import {ZoneList} from './Zones';
+import {Climate} from './Climate';
 import {SnakeForm} from './SnakeForm';
 import {SnakePic} from '../../lib/art';
 import {subtitle} from '../../lib/format';
-import {Section, Sheet} from '../../lib/ui';
+import {Accordion, AccordionGroup, Sheet} from '../../lib/ui';
 import {createSignal, For, Match, Show, Switch} from 'solid-js';
 import {findSpecies, type SpeciesPreset} from '../../lib/species';
 import type {SensorRole, Snake, SnakeStatus} from '@snake/shared';
@@ -88,36 +88,25 @@ export function SnakeSheet(p: {
                     </For>
                   </div>
                 </Show>
-                <Zones s={s()} onPick={role => p.onPick(s(), role)} />
               </div>
-              <ActivityLog
-                snakeId={s().id}
-                initialDay={day()}
-                onAdd={d => {
-                  setDay(d);
-                  setMode('add');
-                }}
-                onChange={p.onChange}
-              />
-              <Show when={p.snake && (p.snake.minTempF != null || p.snake.minHumidity != null) && p.snake}>{a => <AlertRanges snake={a()} />}</Show>
-              <Show when={findSpecies(s().species)}>{sp => <Recommended sp={sp()} />}</Show>
-              <Show when={!Object.keys(s().zones).length}>
-                <Section
-                  foot={
-                    <>
-                      Link sensors to {s().name} in{' '}
-                      <A href="/settings" onClick={close}>
-                        Settings
-                      </A>
-                      .
-                    </>
-                  }
-                >
-                  <div class="cell">
-                    <span class="grow muted">No zones linked</span>
-                  </div>
-                </Section>
-              </Show>
+              <AccordionGroup type="linked">
+                <AccordionGroup type="visual">
+                  <ZoneList s={s()} snake={p.snake} onPick={role => p.onPick(s(), role)} />
+                </AccordionGroup>
+                <Show when={Object.keys(s().zones).length}>
+                  <Climate snakeId={s().id} species={s().species} snake={p.snake} openFirst={false} />
+                </Show>
+                <ActivityLog
+                  snakeId={s().id}
+                  initialDay={day()}
+                  onAdd={d => {
+                    setDay(d);
+                    setMode('add');
+                  }}
+                  onChange={p.onChange}
+                />
+                <Details snake={p.snake} sp={findSpecies(s().species)} />
+              </AccordionGroup>
             </Match>
           </Switch>
         )}
@@ -126,63 +115,64 @@ export function SnakeSheet(p: {
   );
 }
 
-const range = (lo: number | null, hi: number | null, unit: string) => `${lo ?? '–'}–${hi ?? '–'}${unit}`;
+const range = (lo: number | null | undefined, hi: number | null | undefined, unit: string) => `${lo ?? '–'}–${hi ?? '–'}${unit}`;
 
-function AlertRanges(p: {snake: Snake}) {
-  return (
-    <Section title="Alert ranges">
-      <div class="cell">
-        <span class="log-ic" style={{'--c': '#ff9f0a'}}>
-          🌡️
-        </span>
-        <span class="grow">Ambient temperature</span>
-        <span class="value">{range(p.snake.minTempF, p.snake.maxTempF, '°F')}</span>
-      </div>
-      <div class="cell">
-        <span class="log-ic" style={{'--c': '#64d2ff'}}>
-          💧
-        </span>
-        <span class="grow">Ambient humidity</span>
-        <span class="value">{range(p.snake.minHumidity, p.snake.maxHumidity, '%')}</span>
-      </div>
-    </Section>
-  );
-}
+const row = (label: string, value: string) => (
+  <div class="cell">
+    <span class="grow">{label}</span>
+    <span class="value">{value}</span>
+  </div>
+);
 
-function Recommended(p: {sp: SpeciesPreset}) {
-  const h = p.sp.herpstat;
-  const row = (label: string, value: string) => (
-    <div class="cell">
+const split = (label: string, day: number, night: number) => (
+  <>
+    <div class="cell parent">
       <span class="grow">{label}</span>
-      <span class="value">{value}</span>
     </div>
-  );
-  const split = (label: string, day: number, night: number) => (
-    <>
-      <div class="cell parent">
-        <span class="grow">{label}</span>
-      </div>
-      <div class="cell child">
-        <span class="grow">Day</span>
-        <span class="value">{day}°F</span>
-      </div>
-      <div class="cell child">
-        <span class="grow">Night</span>
-        <span class="value">{night}°F</span>
-      </div>
-    </>
-  );
+    <div class="cell child">
+      <span class="grow">Day</span>
+      <span class="value">{day}°F</span>
+    </div>
+    <div class="cell child">
+      <span class="grow">Night</span>
+      <span class="value">{night}°F</span>
+    </div>
+  </>
+);
+
+const title = (t: string) => <span class="grow">{t}</span>;
+
+function Details(p: {snake?: Snake; sp?: SpeciesPreset}) {
+  const custom = () => p.snake && (p.snake.minTempF != null || p.snake.minHumidity != null) && p.snake;
   return (
-    <>
-      <Section title={`Herpstat · ${p.sp.name}`} foot="Recommended thermostat program for this species.">
-        {split('Basking', h.baskDay, h.baskNight)}
-        {split('RHP', h.rhpDay, h.rhpNight)}
-        {row('Alarms', `${h.lowAlarm}–${h.highAlarm}°F`)}
-      </Section>
-      <Section title="Govee alarms">
-        {row('Temperature', `${p.sp.minTempF}–${p.sp.maxTempF}°F`)}
-        {row('Humidity', `${p.sp.minHumidity}–${p.sp.maxHumidity}%`)}
-      </Section>
-    </>
+    <Show when={custom() || p.sp}>
+      <AccordionGroup type="linked">
+        <AccordionGroup type="visual">
+          <Show when={custom()}>
+            {a => (
+              <Accordion label={title('Alert ranges')}>
+                {row('Ambient temperature', range(a().minTempF, a().maxTempF, '°F'))}
+                {row('Ambient humidity', range(a().minHumidity, a().maxHumidity, '%'))}
+              </Accordion>
+            )}
+          </Show>
+          <Show when={p.sp}>
+            {sp => (
+              <>
+                <Accordion label={title('Herpstat program')}>
+                  {split('Basking', sp().herpstat.baskDay, sp().herpstat.baskNight)}
+                  {split('RHP', sp().herpstat.rhpDay, sp().herpstat.rhpNight)}
+                  {row('Alarms', `${sp().herpstat.lowAlarm}–${sp().herpstat.highAlarm}°F`)}
+                </Accordion>
+                <Accordion label={title('Govee alarms')}>
+                  {row('Temperature', `${sp().minTempF}–${sp().maxTempF}°F`)}
+                  {row('Humidity', `${sp().minHumidity}–${sp().maxHumidity}%`)}
+                </Accordion>
+              </>
+            )}
+          </Show>
+        </AccordionGroup>
+      </AccordionGroup>
+    </Show>
   );
 }

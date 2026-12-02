@@ -1,7 +1,6 @@
 import {api} from '../../lib/api';
 import {Icon} from '../../lib/icons';
 import {QUICK_LOG} from './QuickLog';
-import {Section} from '../../lib/ui';
 import {LOG_STYLE} from '../../lib/art';
 import {monthSpan} from '../../lib/format';
 import {createLogs, LogRows} from './logs';
@@ -9,6 +8,7 @@ import {TodayPill} from '../../lib/calendar';
 import {WeekStrip} from '../../lib/WeekStrip';
 import {createAction} from '../../lib/action';
 import {createMemo, createSignal, For, Show} from 'solid-js';
+import {Accordion, AccordionGroup, Section} from '../../lib/ui';
 import {addDays, midnight, onDay, toLocalInput, weekOf} from '../../lib/date';
 import {isFutureLog, type CreateLogInput, type LogEventType} from '@snake/shared';
 
@@ -27,33 +27,41 @@ export function ActivityLog(p: {snakeId: string; initialDay?: Date; onAdd: (day:
   const add = () => p.onAdd(selected());
 
   return (
-    <div class="activity">
-      <Section
-        title={
+    <AccordionGroup type="visual">
+      <Accordion
+        open={!!p.initialDay}
+        label={
           <>
-            <span aria-live="polite">{monthSpan(week(), addDays(week(), 6))}</span>
-            <TodayPill hidden={onThisWeek()} onClick={() => setSelected(midnight(new Date()))} />
+            <span class="grow">Calendar</span>
+            <span onClick={e => e.preventDefault()}>
+              <TodayPill hidden={onThisWeek()} onClick={() => setSelected(midnight(new Date()))} />
+            </span>
+            <span class="value" aria-live="polite">
+              {monthSpan(week(), addDays(week(), 6))}
+            </span>
           </>
         }
       >
-        <WeekStrip selected={selected()} onSelect={setSelected} dots={logs.dots} describe={logs.describe} />
-        <Show
-          when={logs.on(selected()).length}
-          fallback={
-            <button type="button" class="cell activity-empty" aria-label="Add activity" disabled={logs.loading()} onClick={add}>
-              <span class="grow muted">{logs.loading() ? '\u00a0' : 'No activity'}</span>
-              <span class="activity-add">{Icon.plus()}</span>
+        <div class="activity">
+          <WeekStrip selected={selected()} onSelect={setSelected} dots={logs.dots} describe={logs.describe} />
+          <Show
+            when={logs.on(selected()).length}
+            fallback={
+              <button type="button" class="cell activity-empty" aria-label="Add activity" disabled={logs.loading()} onClick={add}>
+                <span class="grow muted">{logs.loading() ? '\u00a0' : 'No activity'}</span>
+                <span class="activity-add">{Icon.plus()}</span>
+              </button>
+            }
+          >
+            <LogRows logs={logs.on(selected())} onDeleted={changed} />
+            <button type="button" class="cell action activity-add-row" onClick={add}>
+              {Icon.plus()}
+              Add Activity
             </button>
-          }
-        >
-          <LogRows logs={logs.on(selected())} onDeleted={changed} />
-          <button type="button" class="cell action activity-add-row" onClick={add}>
-            {Icon.plus()}
-            Add Activity
-          </button>
-        </Show>
-      </Section>
-    </div>
+          </Show>
+        </div>
+      </Accordion>
+    </AccordionGroup>
   );
 }
 

@@ -47,7 +47,7 @@ export default function Snakes() {
   const [adding, setAdding] = createSignal(false);
   const [renaming, setRenaming] = createSignal(false);
   const [pick, setPickRaw] = createSignal<ZonePick | null>(null);
-  const setPick = (p: ZonePick | null) => setPickRaw(p && {...p, homeId: homeOf(p.s.id)});
+  const setPick = (p: ZonePick | null) => setPickRaw(p && {...p, homeId: homeOf(p.s.id), snake: byId().get(p.s.id)});
 
   const [collapsed, setCollapsed] = createSignal(new Set(storage.getJson<string[]>(COLLAPSED_KEY, [])));
   const toggle = (id: string) => {
