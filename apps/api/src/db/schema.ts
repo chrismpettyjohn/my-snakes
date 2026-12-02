@@ -13,6 +13,7 @@ import {
   index,
   uniqueIndex,
   pgEnum,
+  boolean,
 } from 'drizzle-orm/pg-core';
 
 const id = () => uuid('id').primaryKey().defaultRandom();
@@ -31,13 +32,13 @@ export const users = pgTable('users', {
   email: text('email').notNull().unique(),
   displayName: text('display_name').notNull(),
   avatar: text('avatar'),
-  discordAccessTokenEnc: text('discord_access_token_enc'),
-  discordRefreshTokenEnc: text('discord_refresh_token_enc'),
-  discordTokenExpiresAt: timestamp('discord_token_expires_at', {withTimezone: true}),
   goveeApiKeyEnc: text('govee_api_key_enc'),
   goveeAccountEmail: text('govee_account_email'),
   goveeLastSyncAt: timestamp('govee_last_sync_at', {withTimezone: true}),
   goveeLastError: text('govee_last_error'),
+  discordAppInstalled: boolean('discord_app_installed').notNull().default(false),
+  discordDmEnabled: boolean('discord_dm_enabled').notNull().default(true),
+  discordDmBlocked: boolean('discord_dm_blocked').notNull().default(false),
   createdAt: createdAt(),
 });
 

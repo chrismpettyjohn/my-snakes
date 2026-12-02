@@ -1,5 +1,5 @@
 import {eq} from 'drizzle-orm';
-import {avatarUrl} from '../auth/discord.client';
+import {avatarUrl} from '../discord/discord.api';
 import {DB, type Db, type Tx} from '../db/db.module';
 import {homeMembers, homes, users} from '../db/schema';
 import type {Home, Member, UpdateHomeInput} from '@snake/shared';

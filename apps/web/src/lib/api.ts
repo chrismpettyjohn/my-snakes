@@ -1,6 +1,6 @@
 import {API_URL} from '../config';
 import {storage} from './storage';
-import type {User} from '@snake/shared';
+import type {Me} from '@snake/shared';
 import {createResource, createSignal} from 'solid-js';
 
 const TOKEN_KEY = 'snake.token';
@@ -43,4 +43,4 @@ export async function api<T = unknown>(path: string, init: {method?: string; bod
   return data as T;
 }
 
-export const [me] = createResource(token, () => api<User>('/auth/me'));
+export const [me] = createResource(token, () => api<Me>('/auth/me'));

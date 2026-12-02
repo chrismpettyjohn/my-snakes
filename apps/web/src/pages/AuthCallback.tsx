@@ -1,8 +1,8 @@
 import {onMount} from 'solid-js';
 import {storage} from '../lib/storage';
-import {OAUTH_STATE_KEY} from './Login';
 import {refetchHomes} from '../lib/home';
 import {api, setToken} from '../lib/api';
+import {OAUTH_STATE_KEY} from '../lib/signin';
 import type {AuthResponse} from '@snake/shared';
 import {useNavigate, useSearchParams} from '@solidjs/router';
 

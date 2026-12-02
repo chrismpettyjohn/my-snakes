@@ -1,16 +1,20 @@
-import {token} from './lib/api';
 import Login from './pages/Login';
 import {homeId} from './lib/home';
+import {me, token} from './lib/api';
 import Snakes from './pages/Snakes';
 import './styles.css';
 import {render} from 'solid-js/web';
 import Settings from './pages/Settings';
-import {Show, type JSX} from 'solid-js';
 import {UserMenu} from './lib/UserMenu';
+import {reconnectDiscord} from './lib/signin';
 import AuthCallback from './pages/AuthCallback';
+import {createEffect, Show, type JSX} from 'solid-js';
 import {Router, Route, A, Navigate, type RouteSectionProps} from '@solidjs/router';
 
 function Layout(props: RouteSectionProps) {
+  createEffect(() => {
+    if (me()?.discordAppInstalled === false) reconnectDiscord();
+  });
   return (
     <Show when={token()} fallback={<Navigate href="/login" />}>
       <header class="navbar">

@@ -1,24 +1,13 @@
 import {Show} from 'solid-js';
-import {api} from '../lib/api';
-import {storage} from '../lib/storage';
+import {startSignIn} from '../lib/signin';
 import {createAction} from '../lib/action';
 import {useSearchParams} from '@solidjs/router';
-
-export const OAUTH_STATE_KEY = 'snake.oauthState';
 
 export default function Login() {
   const [params] = useSearchParams<{error?: string}>();
   const {busy, error, run} = createAction();
 
-  function signIn() {
-    void run(async () => {
-      const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
-      storage.set(OAUTH_STATE_KEY, state);
-      const {url} = await api<{url: string}>(`/auth/discord/url?state=${state}`);
-      location.assign(url);
-      await new Promise(() => {});
-    });
-  }
+  const signIn = () => void run(startSignIn);
 
   return (
     <div class="auth">
