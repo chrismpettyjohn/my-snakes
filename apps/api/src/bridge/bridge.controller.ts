@@ -1,10 +1,10 @@
 import {bearerToken} from '../auth/bearer';
 import {ZodPipe} from '../common/zod.pipe';
 import {BridgeSyncInput} from '@snake/shared';
-import {agentSource} from '@snake/lan-bridge';
 import type {Request, Response} from 'express';
 import {BridgeService} from './bridge.service';
 import {Public, UserId} from '../auth/auth.decorators';
+import {agentSource, agentVersion} from '@snake/lan-bridge';
 import {Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, Res, UnauthorizedException} from '@nestjs/common';
 
 @Controller()
@@ -30,10 +30,12 @@ export class BridgeController {
   @Post('bridge/sync')
   @Public()
   @HttpCode(200)
-  sync(@Req() req: Request, @Body(new ZodPipe(BridgeSyncInput)) body: BridgeSyncInput) {
+  async sync(@Req() req: Request, @Res({passthrough: true}) res: Response, @Body(new ZodPipe(BridgeSyncInput)) body: BridgeSyncInput) {
     const token = bearerToken(req.headers.authorization);
     if (!token) throw new UnauthorizedException('Missing bridge token');
-    return this.bridge.sync(token, body);
+    const result = await this.bridge.sync(token, body);
+    res.setHeader('x-bridge-version', await agentVersion());
+    return result;
   }
 
   @Get('bridge/agent.ts')

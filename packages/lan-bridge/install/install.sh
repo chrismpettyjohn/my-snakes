@@ -52,6 +52,7 @@ docker run -d --name "$NAME" --restart unless-stopped $NET \
   -e HERPSTAT_HOSTS="${HERPSTAT_HOSTS:-}" \
   -e BRIDGE_HOSTNAME="$(hostname)" \
   -e LOCALHOST_ALIAS="$ALIAS" \
+  -e BRIDGE_AUTO_UPDATE=1 \
   "$NAME" >/dev/null
 
 echo "Snake bridge is running${SUBNETS:+ and scanning $SUBNETS}."

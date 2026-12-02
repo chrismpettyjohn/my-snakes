@@ -1,3 +1,4 @@
+import {copyFileSync, renameSync} from 'node:fs';
 import {hostname, networkInterfaces} from 'node:os';
 
 const VERSION = 1;
@@ -11,6 +12,10 @@ const PROBE_CONCURRENCY = 48;
 const MAX_SUBNET_HOSTS = 1024;
 const MAX_STATUS_BYTES = 64_000;
 const LOST_AFTER_FAILURES = 4;
+const UPDATE_EXIT = 75;
+const ROLLBACK_WINDOW_MS = 2 * 60_000;
+const UPDATE_RETRY_MS = 15 * 60_000;
+const DOWNLOAD_TIMEOUT_MS = 30_000;
 
 const env = (name: string) => process.env[name]?.trim() || undefined;
 const LOCALHOST_ALIAS = env('LOCALHOST_ALIAS');
@@ -25,6 +30,9 @@ const list = (v?: string) =>
     .filter(Boolean);
 const EXTRA_HOSTS = list(env('HERPSTAT_HOSTS'));
 const SUBNETS = list(env('SCAN_SUBNETS'));
+const SELF = Bun.main;
+const AUTO_UPDATE = env('BRIDGE_AUTO_UPDATE') === '1';
+const IS_WORKER = env('BRIDGE_WORKER') === '1';
 
 if (!API_URL || !TOKEN) {
   console.error('API_URL and BRIDGE_TOKEN are required');
@@ -124,6 +132,70 @@ async function discover() {
   log(`${units.size} Herpstat${units.size === 1 ? '' : 's'} known`);
 }
 
+const versionOf = (bytes: ArrayBuffer | Uint8Array) => new Bun.CryptoHasher('sha256').update(bytes).digest('hex').slice(0, 12);
+const fileVersion = async () => versionOf(await Bun.file(SELF).arrayBuffer());
+
+async function supervise(): Promise<never> {
+  let child: ReturnType<typeof Bun.spawn> | undefined;
+  let stopping = false;
+  for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const)
+    process.on(sig, () => {
+      stopping = true;
+      child?.kill(sig);
+    });
+
+  let skip: string | undefined;
+  let backoff = false;
+  let updatedAt = 0;
+  for (;;) {
+    child = Bun.spawn([process.execPath, SELF], {
+      env: {...process.env, BRIDGE_WORKER: '1', BRIDGE_SKIP_VERSION: skip ?? '', BRIDGE_UPDATE_BACKOFF: backoff ? '1' : ''},
+      stdio: ['inherit', 'inherit', 'inherit'],
+    });
+    const code = await child.exited;
+    if (stopping) process.exit(code);
+
+    if (code !== UPDATE_EXIT) {
+      if (Date.now() - updatedAt < ROLLBACK_WINDOW_MS) {
+        const bad = await fileVersion().catch(() => undefined);
+        try {
+          renameSync(`${SELF}.prev`, SELF);
+          log(`Bridge ${bad} exited with code ${code} right after updating; rolled back`);
+          skip = bad;
+          updatedAt = 0;
+          continue;
+        } catch {}
+      }
+      process.exit(code);
+    }
+
+    try {
+      const res = await fetch(`${API_URL}/bridge/agent.ts`, {cache: 'no-store', signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS)});
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      if (!bytes.length) throw new Error('empty download');
+      await Bun.write(`${SELF}.next`, bytes);
+      copyFileSync(SELF, `${SELF}.prev`);
+      renameSync(`${SELF}.next`, SELF);
+      log(`Bridge updated to ${versionOf(bytes)}`);
+      updatedAt = Date.now();
+      backoff = false;
+    } catch (e) {
+      log(`Bridge update failed, keeping the current version for now: ${errMsg(e)}`);
+      backoff = true;
+    }
+  }
+}
+
+const runningVersion = AUTO_UPDATE && IS_WORKER ? await fileVersion() : undefined;
+const startedAt = Date.now();
+function checkForUpdate(latest: string | null) {
+  if (!runningVersion || !latest || latest === runningVersion || latest === env('BRIDGE_SKIP_VERSION')) return;
+  if (env('BRIDGE_UPDATE_BACKOFF') && Date.now() - startedAt < UPDATE_RETRY_MS) return;
+  log(`Bridge ${latest} is available (running ${runningVersion}); updating`);
+  process.exit(UPDATE_EXIT);
+}
+
 async function sync() {
   const res = await fetch(`${API_URL}/bridge/sync`, {
     method: 'POST',
@@ -142,6 +214,7 @@ async function sync() {
   }
   if (!res.ok) throw new Error(`sync failed: HTTP ${res.status} ${await res.text().catch(() => '')}`.trim());
   tokenRejected = false;
+  checkForUpdate(res.headers.get('x-bridge-version'));
   const body = (await res.json()) as {herpstats: {mac: string; name: string; webhook: {url: string; apiKey: string}}[]};
   for (const h of body.herpstats) {
     const u = units.get(h.mac);
@@ -195,6 +268,7 @@ async function poll(): Promise<{resync: boolean; rediscover: boolean}> {
   return {resync, rediscover};
 }
 
+if (AUTO_UPDATE && !IS_WORKER) await supervise();
 log(`Snake bridge v${VERSION} on ${HOSTNAME} → ${API_URL}`);
 let nextDiscover = 0;
 let needSync = true;
