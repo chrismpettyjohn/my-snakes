@@ -7,7 +7,6 @@ export type DeviceKind = z.infer<typeof DeviceKind>;
 export const WebhookProviderName = z.enum(['herpstat']);
 export type WebhookProviderName = z.infer<typeof WebhookProviderName>;
 
-
 export const SetGoveeKeyInput = z.object({apiKey: z.string().min(10).max(200), email: z.string().email().max(200)});
 export type SetGoveeKeyInput = z.infer<typeof SetGoveeKeyInput>;
 

@@ -45,7 +45,6 @@ else
 fi
 
 docker rm -f "$NAME" >/dev/null 2>&1 || true
-# shellcheck disable=SC2086
 docker run -d --name "$NAME" --restart unless-stopped $NET \
   -e API_URL="$API_URL" \
   -e BRIDGE_TOKEN="$TOKEN" \

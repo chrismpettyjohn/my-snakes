@@ -3,8 +3,6 @@ import {storage} from './storage';
 import {createAction} from './action';
 import {createContext, createEffect, createSignal, For, onCleanup, onMount, Show, useContext, type JSX} from 'solid-js';
 
-// Open sheets, bottom to top. A sheet opened over another replaces it visually
-// (the lower one is hidden, not layered) and gets a Back button instead of Close.
 type StackEntry = {close: () => void};
 const [sheetStack, setSheetStack] = createSignal<StackEntry[]>([]);
 
@@ -38,7 +36,6 @@ export function Sheet(p: {
     return now;
   }, false);
   onCleanup(() => setSheetStack(s => s.filter(e => e !== entry)));
-  // Clicking outside dismisses the whole stack, top-down.
   const dismissAll = () => [...sheetStack()].reverse().forEach(e => e.close());
   return (
     <dialog

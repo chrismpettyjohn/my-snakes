@@ -732,7 +732,6 @@ details.section:not([open]) {
     animation-name: sheet-up;
   }
 }
-/* Stacked sheets: one visible modal whose content changes. */
 .sheet.covered {
   visibility: hidden;
 }
@@ -2020,7 +2019,6 @@ details.section:not([open]) {
   font-weight: 600;
 }
 
-/* Climate history charts */
 details.acc.closing > summary .chev {
   transform: none;
 }
