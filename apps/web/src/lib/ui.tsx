@@ -1,7 +1,12 @@
 import {Icon} from './icons';
 import {storage} from './storage';
 import {createAction} from './action';
-import {createEffect, createSignal, For, Show, type JSX} from 'solid-js';
+import {createContext, createEffect, createSignal, For, onCleanup, onMount, Show, useContext, type JSX} from 'solid-js';
+
+// Open sheets, bottom to top. A sheet opened over another replaces it visually
+// (the lower one is hidden, not layered) and gets a Back button instead of Close.
+type StackEntry = {close: () => void};
+const [sheetStack, setSheetStack] = createSignal<StackEntry[]>([]);
 
 export function Sheet(p: {
   open: boolean;
@@ -13,17 +18,52 @@ export function Sheet(p: {
   children: JSX.Element;
 }) {
   let el!: HTMLDialogElement;
+  const entry: StackEntry = {close: () => p.onClose()};
+  const depth = () => sheetStack().indexOf(entry);
+  const nested = () => depth() > 0;
+  const covered = () => depth() >= 0 && depth() < sheetStack().length - 1;
+  const [popped, setPopped] = createSignal(false);
   createEffect(() => {
-    if (p.open && !el.open) el.showModal();
-    else if (!p.open && el.open) el.close();
+    if (p.open && !el.open) {
+      setSheetStack(s => [...s, entry]);
+      el.showModal();
+    } else if (!p.open && el.open) {
+      setSheetStack(s => s.filter(e => e !== entry));
+      el.close();
+    }
   });
+  createEffect<boolean>(was => {
+    const now = covered();
+    if (was && !now) setPopped(true);
+    return now;
+  }, false);
+  onCleanup(() => setSheetStack(s => s.filter(e => e !== entry)));
+  // Clicking outside dismisses the whole stack, top-down.
+  const dismissAll = () => [...sheetStack()].reverse().forEach(e => e.close());
   return (
-    <dialog ref={el} class="sheet" onClose={() => p.open && p.onClose()} onClick={e => e.target === el && p.onClose()}>
+    <dialog
+      ref={el}
+      class="sheet"
+      classList={{nested: nested(), covered: covered(), popped: popped()}}
+      onAnimationEnd={e => e.target === el && setPopped(false)}
+      onClose={() => p.open && p.onClose()}
+      onClick={e => e.target === el && dismissAll()}
+    >
       <Show when={p.open}>
         <header class="sheet-bar">
-          <Show when={p.closeButton !== false} fallback={<div />}>
-            <button type="button" onClick={() => (p.onCancel ?? p.onClose)()}>
-              {p.done ? 'Cancel' : 'Close'}
+          <Show
+            when={nested()}
+            fallback={
+              <Show when={p.closeButton !== false} fallback={<div />}>
+                <button type="button" onClick={() => (p.onCancel ?? p.onClose)()}>
+                  {p.done ? 'Cancel' : 'Close'}
+                </button>
+              </Show>
+            }
+          >
+            <button type="button" class="sheet-back" onClick={() => (p.onCancel ?? p.onClose)()}>
+              {Icon.chevron()}
+              Back
             </button>
           </Show>
           <h2>{p.title}</h2>
@@ -68,6 +108,166 @@ export function ActionSheet(p: {open: boolean; onClose: () => void; title?: stri
         </For>
       </div>
     </Sheet>
+  );
+}
+
+type AccordionItem = {el: HTMLDetailsElement; body: () => HTMLElement | undefined; isOpen: () => boolean; close: (ms?: number) => void};
+type AccordionLink = Set<AccordionItem>;
+const AccordionLinkContext = createContext<AccordionLink | undefined>();
+
+const ACC_MS = 380;
+const ACC_MS_MAX = 700;
+const ACC_GAP = 12;
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const duration = (px: number) => (reducedMotion() ? 0 : Math.min(ACC_MS_MAX, ACC_MS + Math.sqrt(Math.max(0, px - 100)) * 10));
+
+function tween(ms: number, frame: (k: number, t: number) => void, done?: () => void) {
+  if (ms <= 0) {
+    frame(1, 1);
+    done?.();
+    return;
+  }
+  const start = performance.now();
+  const step = (now: number) => {
+    const t = Math.min(1, (now - start) / ms);
+    frame(easeOut(t), t);
+    if (t < 1) requestAnimationFrame(step);
+    else done?.();
+  };
+  requestAnimationFrame(step);
+}
+
+const othersOpen = (link: AccordionLink | undefined, el: HTMLDetailsElement) =>
+  link ? [...link].filter(o => o.el !== el && o.isOpen() && !o.el.contains(el)) : [];
+
+function scroller(el: HTMLElement) {
+  for (let n = el.parentElement; n; n = n.parentElement) {
+    const y = getComputedStyle(n).overflowY;
+    if ((y === 'auto' || y === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+  }
+  return document.scrollingElement as HTMLElement;
+}
+
+function scrollAlongside(el: HTMLElement, closed: {el: HTMLElement; height: number}[], ms: number) {
+  const before = closed.filter(
+    c => c.el.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && !closed.some(o => o !== c && o.el.contains(c.el)),
+  );
+  const shrink = before.reduce((sum, c) => sum + c.height, 0);
+  const sc = scroller(el);
+  const top = sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top;
+  const from = sc.scrollTop;
+  const to = Math.max(0, from + el.getBoundingClientRect().top - top - shrink - ACC_GAP);
+  if (Math.abs(to - from) < 1) return;
+  tween(ms, k => (sc.scrollTop = from + (to - from) * k));
+}
+
+export function Accordion(p: {label: JSX.Element; open?: boolean; onToggle?: (open: boolean) => void; children: JSX.Element}) {
+  const link = useContext(AccordionLinkContext);
+  let el!: HTMLDetailsElement;
+  let body: HTMLDivElement | undefined;
+  let run = 0;
+  const [shown, setShown] = createSignal(!!p.open);
+  const [target, setTarget] = createSignal(!!p.open);
+
+  const prepareOpen = () => {
+    if (!shown()) {
+      el.open = true;
+      setShown(true);
+      if (!body?.isConnected) return 0;
+      body.style.height = '0px';
+      body.style.overflow = 'hidden';
+      body.style.opacity = '0';
+    }
+    return body?.isConnected ? body.scrollHeight - body.offsetHeight : 0;
+  };
+
+  const animate = (open: boolean, ms?: number) => {
+    if (open === target()) return;
+    const token = ++run;
+    setTarget(open);
+    p.onToggle?.(open);
+    if (open) prepareOpen();
+    const b = body;
+    if (!b?.isConnected) return;
+    const from = b.offsetHeight;
+    const to = open ? b.scrollHeight : 0;
+    const fadeFrom = Number(b.style.opacity || (open ? 0 : 1));
+    const fadeTo = open ? 1 : 0;
+    b.style.height = `${from}px`;
+    b.style.overflow = 'hidden';
+    tween(
+      ms ?? duration(Math.abs(to - from)),
+      (k, t) => {
+        if (token !== run) return;
+        b.style.height = `${from + (to - from) * k}px`;
+        b.style.opacity = String(fadeFrom + (fadeTo - fadeFrom) * (open ? t : k));
+      },
+      () => {
+        if (token !== run) return;
+        b.style.height = '';
+        b.style.overflow = '';
+        b.style.opacity = '';
+        if (!open) {
+          el.open = false;
+          setShown(false);
+        }
+      },
+    );
+  };
+
+  const item: AccordionItem = {el: undefined!, body: () => body, isOpen: target, close: ms => animate(false, ms)};
+  onMount(() => {
+    item.el = el;
+    link?.add(item);
+  });
+  onCleanup(() => link?.delete(item));
+
+  const onClick = (e: MouseEvent) => {
+    e.preventDefault();
+    if (target()) return animate(false);
+    const others = othersOpen(link, el);
+    const closed = others.map(o => ({el: o.el, height: o.body()?.offsetHeight ?? 0}));
+    const ms = duration(Math.max(prepareOpen(), ...closed.map(c => c.height)));
+    others.forEach(o => o.close(ms));
+    animate(true, ms);
+    scrollAlongside(el, closed, ms);
+  };
+  const onToggle = () => {
+    if (!el.open) return;
+    othersOpen(link, el).forEach(o => o.close());
+    if (!target()) {
+      setTarget(true);
+      setShown(true);
+      p.onToggle?.(true);
+    }
+  };
+  return (
+    <details ref={el} class="more acc" classList={{closing: !target()}} open={p.open} onToggle={onToggle}>
+      <summary class="cell" onClick={onClick}>
+        {p.label}
+        {Icon.chevron()}
+      </summary>
+      <Show when={shown()}>
+        <div ref={body} class="acc-body">
+          {p.children}
+        </div>
+      </Show>
+    </details>
+  );
+}
+
+export function AccordionGroup(
+  p: {type: 'linked'; children: JSX.Element} | {type: 'visual'; title?: JSX.Element; foot?: JSX.Element; children: JSX.Element},
+) {
+  if (p.type === 'linked') {
+    const link = useContext(AccordionLinkContext) ?? new Set<AccordionItem>();
+    return <AccordionLinkContext.Provider value={link}>{p.children}</AccordionLinkContext.Provider>;
+  }
+  return (
+    <Section title={p.title} foot={p.foot}>
+      {p.children}
+    </Section>
   );
 }
 
