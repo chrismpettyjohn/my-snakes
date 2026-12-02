@@ -4,7 +4,7 @@ import {GoveeService} from '../govee/govee.service';
 import {ReadingService} from '../reading/reading.service';
 import {BadRequestException, Inject, Injectable} from '@nestjs/common';
 import {devices, homeMembers, homes, snakeSensors, snakes} from '../db/schema';
-import {GOVEE_CHANNEL, type AssignSensorInput, type Device, type DeviceChannel, type DeviceList, type UpdateDeviceInput} from '@snake/shared';
+import {GOVEE_CHANNEL, type AssignSensorInput, type Device, type DeviceChannel, type DeviceList} from '@snake/shared';
 
 type DeviceRow = typeof devices.$inferSelect;
 type Assignment = typeof snakeSensors.$inferSelect;
@@ -51,10 +51,6 @@ export class DeviceService {
       .innerJoin(homes, eq(homes.id, snakes.homeId))
       .where(and(inArray(snakes.homeId, owned), inArray(snakes.homeId, visible)))
       .orderBy(homes.createdAt, snakes.position, snakes.name);
-  }
-
-  async update(d: DeviceRow, input: UpdateDeviceInput) {
-    await this.db.update(devices).set({name: input.name}).where(eq(devices.id, d.id));
   }
 
   async remove(id: string) {

@@ -3,7 +3,7 @@ import {ZodPipe} from '../common/zod.pipe';
 import {DeviceService} from './device.service';
 import {AccessService} from '../common/access.service';
 import {ReadingService} from '../reading/reading.service';
-import {AssignSensorInput, UpdateDeviceInput} from '@snake/shared';
+import {AssignSensorInput} from '@snake/shared';
 import {Body, Controller, Delete, Get, Param, Put, Query} from '@nestjs/common';
 
 @Controller()
@@ -18,12 +18,6 @@ export class DeviceController {
   async list(@UserId() u: string, @Param('homeId') homeId: string) {
     await this.access.role(u, homeId);
     return this.device.list(await this.access.homeOwner(homeId), u);
-  }
-
-  @Put('devices/:id')
-  async update(@UserId() u: string, @Param('id') id: string, @Body(new ZodPipe(UpdateDeviceInput)) body: UpdateDeviceInput) {
-    await this.device.update(await this.access.device(u, id), body);
-    return {ok: true};
   }
 
   @Delete('devices/:id')

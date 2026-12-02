@@ -81,40 +81,29 @@ export class BridgeService {
 
   private async deviceFor(ownerId: string, h: Herpstat) {
     const mine = and(eq(devices.ownerId, ownerId), eq(devices.kind, 'herpstat'));
+    const nickname = h.nickname?.trim();
+    const name = nickname || `Herpstat ${h.mac.slice(-5)}`;
+    const model = h.outputs ? `Herpstat ${h.outputs}` : null;
+
     const [known] = await this.db
-      .select()
+      .select({id: devices.id})
       .from(devices)
       .where(and(mine, eq(devices.externalId, h.mac)));
-    if (known) return known;
-
-    const nickname = h.nickname?.trim();
-    if (nickname) {
+    if (!known && nickname) {
       const [named] = await this.db
         .select({id: devices.id})
         .from(devices)
         .where(and(mine, isNull(devices.externalId), eq(devices.name, nickname)))
         .orderBy(devices.createdAt)
         .limit(1);
-      if (named) {
-        const [d] = await this.db.update(devices).set({externalId: h.mac}).where(eq(devices.id, named.id)).returning();
-        return d!;
-      }
+      if (named) await this.db.update(devices).set({externalId: h.mac}).where(eq(devices.id, named.id));
     }
 
-    await this.db
-      .insert(devices)
-      .values({
-        ownerId,
-        kind: 'herpstat',
-        name: nickname || `Herpstat ${h.mac.slice(-5)}`,
-        externalId: h.mac,
-        model: h.outputs ? `Herpstat ${h.outputs}` : null,
-      })
-      .onConflictDoNothing();
     const [d] = await this.db
-      .select()
-      .from(devices)
-      .where(and(mine, eq(devices.externalId, h.mac)));
+      .insert(devices)
+      .values({ownerId, kind: 'herpstat', name, externalId: h.mac, model})
+      .onConflictDoUpdate({target: [devices.ownerId, devices.kind, devices.externalId], set: model ? {name, model} : {name}})
+      .returning();
     return d!;
   }
 }
