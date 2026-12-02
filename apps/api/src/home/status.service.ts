@@ -11,7 +11,7 @@ const SETPOINT_DRIFT_F = 5;
 type SnakeRow = typeof snakes.$inferSelect;
 type StatusReading = SnakeStatus['readings'][number];
 
-function guessRole(label: string | null, kind: string): SensorRole | null {
+export function guessRole(label: string | null, kind: string): SensorRole | null {
   const l = (label ?? '').toLowerCase();
   if (kind === 'herpstat') return /rhp|panel|belly/.test(l) ? 'rhp' : /bask|bulb|lamp|spot/.test(l) ? 'bask' : null;
   return /cold|cool/.test(l) ? 'cold' : /warm|hot/.test(l) ? 'hot' : null;

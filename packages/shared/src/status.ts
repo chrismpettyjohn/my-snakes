@@ -1,3 +1,4 @@
+import {z} from 'zod';
 import type {SensorRole} from './device';
 import type {LogEventType} from './husbandry';
 
@@ -47,4 +48,37 @@ export function average(xs: (number | null | undefined)[]): number | null {
 export function ambient(zones: Zones) {
   const sides = [zones.hot, zones.cold].filter((z): z is Zone => !!z);
   return {sides, tempF: average(sides.map(z => z.tempF)), humidity: average(sides.map(z => z.humidity))};
+}
+
+export const CLIMATE_RANGES = ['24H', '7D', '30D', '90D'] as const;
+export type ClimateRange = (typeof CLIMATE_RANGES)[number];
+export const CLIMATE_WINDOW: Record<ClimateRange, {hours: number; bucketMinutes: number}> = {
+  '24H': {hours: 24, bucketMinutes: 10},
+  '7D': {hours: 24 * 7, bucketMinutes: 60},
+  '30D': {hours: 24 * 30, bucketMinutes: 4 * 60},
+  '90D': {hours: 24 * 90, bucketMinutes: 12 * 60},
+};
+export const ClimateQuery = z.object({range: z.enum(CLIMATE_RANGES).default('24H')});
+export type ClimateQuery = z.infer<typeof ClimateQuery>;
+
+export type ClimateMetric = Metric;
+export const CLIMATE_METRICS: readonly ClimateMetric[] = ['temp_f', 'humidity', 'setpoint_f', 'power_pct'];
+
+export interface ClimatePoint {
+  at: string;
+  avg: number;
+  min: number;
+  max: number;
+}
+
+export interface ClimateSeries {
+  role: SensorRole;
+  metric: ClimateMetric;
+  points: ClimatePoint[];
+}
+
+export interface SnakeClimate {
+  range: ClimateRange;
+  bucketMinutes: number;
+  series: ClimateSeries[];
 }
