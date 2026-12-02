@@ -1,8 +1,9 @@
+import {Accordion} from '../../lib/ui';
 import {LOG_STYLE} from '../../lib/art';
 import {ago, day, since} from '../../lib/format';
 import {Icon, ZONE_GLYPH} from '../../lib/icons';
-import {ambientHealth, rangesFor} from './health';
 import {For, Match, Show, Switch, type JSX} from 'solid-js';
+import {ambientHealth, rangesFor, rate, zoneHealth} from './health';
 import {ROLE_LABEL, SENSOR_ROLES, ambient, type LogEventType, type Snake, type SnakeStatus, type SensorRole, type Zone} from '@snake/shared';
 
 const NBSP = ' ';
@@ -155,5 +156,58 @@ export function Zones(p: {
         </Match>
       </Switch>
     </div>
+  );
+}
+
+function zoneDetail(role: SensorRole, z?: Zone) {
+  if (!z) return 'Not linked';
+  if (z.stale && z.at) return `Updated ${ago(z.at)}`;
+  if (role === 'bask' || role === 'rhp')
+    return [z.setpointF != null && `Set ${z.setpointF}°`, z.powerPct != null && `${Math.round(z.powerPct)}% power`].filter(Boolean).join(' · ');
+  return z.humidity != null ? `${Math.round(z.humidity)}% humidity` : '';
+}
+
+export function ZoneList(p: {s: SnakeStatus; snake?: Snake; onPick: (role: SensorRole) => void}) {
+  const ranges = () => rangesFor(p.snake, p.s.species);
+  const amb = () => ambient(p.s.zones);
+  const ambTone = () => ambientHealth(amb().tempF, null, ranges());
+  return (
+    <Accordion
+      open
+      label={
+        <>
+          <span class="grow">Zones</span>
+          <Show when={amb().tempF != null}>
+            <span class={`value tone-${ambTone() ?? 'none'}`} title="Ambient average">
+              {amb().tempF!.toFixed(1)}°
+            </span>
+          </Show>
+        </>
+      }
+    >
+      <For each={SENSOR_ROLES}>
+        {role => {
+          const z = () => p.s.zones[role];
+          const tone = () => zoneHealth(z(), ranges());
+          const rhTone = () =>
+            role === 'hot' || role === 'cold' ? rate(z()?.humidity ?? null, ranges().minHumidity, ranges().maxHumidity, 5) : null;
+          return (
+            <button type="button" class={`cell zone-row ${role} ${z() ? '' : 'empty'} ${z()?.stale ? 'stale' : ''}`} onClick={() => p.onPick(role)}>
+              <span class="zone-ic">{ZONE_GLYPH[role]()}</span>
+              <span class="grow">
+                <span class="title">{ROLE_LABEL[role]}</span>
+                <Show when={zoneDetail(role, z())}>
+                  {d => <span class={`detail ${rhTone() === 'bad' || rhTone() === 'warn' ? `tone-${rhTone()}` : ''}`}>{d()}</span>}
+                </Show>
+              </span>
+              <Show when={z()?.tempF != null}>
+                <span class={`value tone-${tone() ?? 'none'}`}>{z()!.tempF!.toFixed(1)}°</span>
+              </Show>
+              {Icon.chevron()}
+            </button>
+          );
+        }}
+      </For>
+    </Accordion>
   );
 }
