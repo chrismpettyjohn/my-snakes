@@ -147,10 +147,11 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
 
   private async syncDevices(userId: string, list: GoveeDevice[]) {
     for (const d of list) {
+      const name = d.deviceName?.trim() || d.sku;
       await this.db
         .insert(devices)
-        .values({ownerId: userId, kind: 'govee', name: d.deviceName ?? d.sku, externalId: d.device, model: d.sku})
-        .onConflictDoUpdate({target: [devices.ownerId, devices.kind, devices.externalId], set: {model: d.sku}});
+        .values({ownerId: userId, kind: 'govee', name, externalId: d.device, model: d.sku})
+        .onConflictDoUpdate({target: [devices.ownerId, devices.kind, devices.externalId], set: {name, model: d.sku}});
     }
   }
 
