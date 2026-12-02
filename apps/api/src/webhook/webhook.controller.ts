@@ -1,6 +1,6 @@
 import type {Request} from 'express';
-import {Public} from '../auth/auth.guard';
 import {bearerToken} from '../auth/bearer';
+import {Public} from '../auth/auth.decorators';
 import {WebhookService} from './webhook.service';
 import {Controller, HttpCode, Param, Post, Req, UnauthorizedException} from '@nestjs/common';
 

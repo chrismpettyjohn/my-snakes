@@ -1,9 +1,9 @@
-import {UserId} from '../auth/auth.guard';
 import {ZodPipe} from '../common/zod.pipe';
+import {UserId} from '../auth/auth.decorators';
 import {DeviceService} from './device.service';
+import {AssignSensorInput} from '@snake/shared';
 import {AccessService} from '../common/access.service';
 import {ReadingService} from '../reading/reading.service';
-import {AssignSensorInput} from '@snake/shared';
 import {Body, Controller, Delete, Get, Param, Put, Query} from '@nestjs/common';
 
 @Controller()

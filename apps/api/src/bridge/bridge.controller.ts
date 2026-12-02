@@ -1,10 +1,10 @@
 import {bearerToken} from '../auth/bearer';
 import {ZodPipe} from '../common/zod.pipe';
-import {agentSource} from '@snake/lan-bridge';
 import {BridgeSyncInput} from '@snake/shared';
+import {agentSource} from '@snake/lan-bridge';
 import type {Request, Response} from 'express';
 import {BridgeService} from './bridge.service';
-import {Public, UserId} from '../auth/auth.guard';
+import {Public, UserId} from '../auth/auth.decorators';
 import {Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, Res, UnauthorizedException} from '@nestjs/common';
 
 @Controller()

@@ -1,8 +1,8 @@
 import {ZodPipe} from '../common/zod.pipe';
 import {AuthService} from './auth.service';
-import {Public, UserId} from './auth.guard';
 import {authorizeUrl} from './discord.client';
 import {DiscordLoginInput} from '@snake/shared';
+import {Public, UserId} from './auth.decorators';
 import {BadRequestException, Body, Controller, Get, Post, Query} from '@nestjs/common';
 
 @Controller('auth')

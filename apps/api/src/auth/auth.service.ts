@@ -1,15 +1,13 @@
 import {eq} from 'drizzle-orm';
 import {users} from '../db/schema';
-import {JWT_SECRET} from '../config';
-import {SignJWT, jwtVerify} from 'jose';
 import {DB, type Db} from '../db/db.module';
+import {TokenService} from './token.service';
 import {encryptSecret} from '../common/crypto';
 import {HomeService} from '../home/home.service';
 import type {AuthResponse, User} from '@snake/shared';
 import {avatarUrl, exchangeCode, fetchMe} from './discord.client';
 import {BadGatewayException, ConflictException, ForbiddenException, Inject, Injectable, UnauthorizedException} from '@nestjs/common';
 
-const secret = new TextEncoder().encode(JWT_SECRET);
 const userCols = {
   id: users.id,
   discordId: users.discordId,
@@ -34,6 +32,7 @@ const isUniqueViolation = (e: unknown) => (e as {code?: string})?.code === '2350
 export class AuthService {
   constructor(
     @Inject(DB) private db: Db,
+    private tokens: TokenService,
     private home: HomeService,
   ) {}
 
@@ -86,13 +85,7 @@ export class AuthService {
     return toUser(u);
   }
 
-  async verify(token: string): Promise<string> {
-    const {payload} = await jwtVerify(token, secret);
-    return payload.sub!;
-  }
-
   private async issue(u: UserRow): Promise<AuthResponse> {
-    const token = await new SignJWT({}).setProtectedHeader({alg: 'HS256'}).setSubject(u.id).setIssuedAt().setExpirationTime('30d').sign(secret);
-    return {token, user: toUser(u)};
+    return {token: await this.tokens.issue(u.id), user: toUser(u)};
   }
 }

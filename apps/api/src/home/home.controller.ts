@@ -1,6 +1,6 @@
-import {UserId} from '../auth/auth.guard';
 import {ZodPipe} from '../common/zod.pipe';
 import {HomeService} from './home.service';
+import {UserId} from '../auth/auth.decorators';
 import {StatusService} from './status.service';
 import {AccessService} from '../common/access.service';
 import {Body, Controller, Get, Param, Post, Put} from '@nestjs/common';
