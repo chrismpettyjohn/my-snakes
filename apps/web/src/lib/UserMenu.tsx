@@ -4,6 +4,7 @@ import {logout, me} from './api';
 import {A} from '@solidjs/router';
 import {onDismiss} from './dismiss';
 import {createSignal, For, Show} from 'solid-js';
+import {badgeText, unread} from './notifications';
 import {homeId, homes, selectAll, selectHome, showAll} from './home';
 
 export function UserMenu() {
@@ -18,8 +19,18 @@ export function UserMenu() {
     <Show when={me()}>
       {u => (
         <div class="user-menu" ref={root}>
-          <button type="button" class="user-btn" aria-haspopup="menu" aria-expanded={open()} onClick={() => setOpen(!open())}>
-            <Avatar name={u().displayName} src={u().avatarUrl} size={28} />
+          <button
+            type="button"
+            class="user-btn"
+            aria-haspopup="menu"
+            aria-expanded={open()}
+            aria-label={unread() ? `Account menu, ${unread()} unread notifications` : undefined}
+            onClick={() => setOpen(!open())}
+          >
+            <span class="avatar-wrap">
+              <Avatar name={u().displayName} src={u().avatarUrl} size={28} />
+              <Show when={unread()}>{n => <span class="count-badge on-avatar">{badgeText(n())}</span>}</Show>
+            </span>
             <span class="user-name">{u().username ?? u().displayName}</span>
           </button>
           <Show when={open()}>
@@ -62,6 +73,10 @@ export function UserMenu() {
                 </button>
                 <div class="menu-sep" />
               </Show>
+              <A href="/notifications" role="menuitem" class="menu-check" onClick={() => setOpen(false)}>
+                <span class="grow">Notifications</span>
+                <Show when={unread()}>{n => <span class="count-badge">{badgeText(n())}</span>}</Show>
+              </A>
               <A href="/settings" role="menuitem" onClick={() => setOpen(false)}>
                 Settings
               </A>

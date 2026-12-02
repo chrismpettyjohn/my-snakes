@@ -8,7 +8,9 @@ import Settings from './pages/Settings';
 import {UserMenu} from './lib/UserMenu';
 import {watchVersion} from './lib/version';
 import {reconnectDiscord} from './lib/signin';
+import {watchUnread} from './lib/notifications';
 import AuthCallback from './pages/AuthCallback';
+import Notifications from './pages/Notifications';
 import {createEffect, Show, type JSX} from 'solid-js';
 import {Router, Route, A, Navigate, type RouteSectionProps} from '@solidjs/router';
 
@@ -39,6 +41,7 @@ function Layout(props: RouteSectionProps) {
 }
 
 watchVersion();
+watchUnread();
 
 render(
   () => (
@@ -49,6 +52,7 @@ render(
         <Route path="/" component={Snakes} />
         <Route path="/setup" component={() => <Navigate href="/settings" />} />
         <Route path="/settings" component={Settings} />
+        <Route path="/notifications" component={Notifications} />
         <Route path="*" component={() => <Navigate href="/" />} />
       </Route>
     </Router>

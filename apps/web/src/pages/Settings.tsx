@@ -6,6 +6,7 @@ import {DeviceHead} from '../components/setting/DeviceHead';
 import {ChannelCell} from '../components/setting/ChannelCell';
 import {createResource, createSignal, For, Show} from 'solid-js';
 import {BridgeSection} from '../components/setting/BridgeSection';
+import {NotificationSection} from '../components/setting/NotificationSection';
 import {CollectionTile, DeviceTile, Glyph, Icon, IconTile, TILE} from '../lib/icons';
 import {GOVEE_CHANNEL, type Device, type Member, type SensorRole} from '@snake/shared';
 import {currentHome, homeId, homes, isOwner, refetchHomes, selectHome} from '../lib/home';
@@ -106,6 +107,8 @@ export default function Settings() {
           </Section>
         )}
       </Show>
+
+      <NotificationSection onError={setError} />
 
       <Section
         collapse="setup-herpstat"

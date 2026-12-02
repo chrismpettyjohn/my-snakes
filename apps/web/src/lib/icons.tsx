@@ -96,6 +96,13 @@ export const Glyph = {
         <path d="M12 17v4" />
       </>,
     ),
+  bell: () =>
+    stroked(
+      <>
+        <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+        <path d="M10 20.5a2 2 0 0 0 4 0" />
+      </>,
+    ),
   wave: () =>
     stroked(
       <>
@@ -137,6 +144,7 @@ export const TILE = {
   people: 'linear-gradient(135deg,#5de07a,#28b446)',
   home: 'linear-gradient(135deg,#7d7aff,#5856d6)',
   bridge: 'linear-gradient(135deg,#a1a1a6,#636366)',
+  notifications: 'linear-gradient(135deg,#ff6b6b,#ff3b30)',
 } as const;
 
 const DEVICE_GLYPH: Record<DeviceKind, () => JSX.Element> = {herpstat: Glyph.thermostat, govee: Glyph.droplet};
