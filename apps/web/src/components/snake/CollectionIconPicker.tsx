@@ -1,7 +1,10 @@
-import {Scroller} from '../../lib/Scroller';
+import {createEffect, createSignal, Show} from 'solid-js';
 import {CollectionColor, CollectionIcon} from '@snake/shared';
-import {createEffect, createSignal, For, Show} from 'solid-js';
-import {Icon, COLLECTION_COLOR, COLLECTION_GLYPH, COLLECTION_ICON_LABEL, CollectionTile} from '../../lib/icons';
+import {Cell, GlyphPicker, gradient, Icon, SwatchPicker} from 'my-design-kit';
+import {COLLECTION_GLYPH, COLLECTION_ICON_LABEL, CollectionTile} from '../../lib/icons';
+
+const COLOR_OPTIONS = CollectionColor.options.map(c => ({value: c, color: gradient(c), label: c}));
+const ICON_OPTIONS = CollectionIcon.options.map(g => ({value: g, glyph: COLLECTION_GLYPH[g], label: COLLECTION_ICON_LABEL[g]}));
 
 export function CollectionIconPicker(p: {name?: string; icon?: CollectionIcon; color?: CollectionColor; readOnly?: boolean}) {
   const [icon, setIcon] = createSignal<CollectionIcon>('house');
@@ -16,7 +19,7 @@ export function CollectionIconPicker(p: {name?: string; icon?: CollectionIcon; c
 
   return (
     <>
-      <div class="cell">
+      <Cell>
         <button type="button" class="coll-tile-btn" aria-label="Change icon" aria-expanded={open()} disabled={p.readOnly} onClick={toggle}>
           <CollectionTile icon={icon()} color={color()} />
         </button>
@@ -41,46 +44,14 @@ export function CollectionIconPicker(p: {name?: string; icon?: CollectionIcon; c
         >
           {Icon.chevron()}
         </button>
-      </div>
+      </Cell>
       <input type="hidden" name="icon" value={icon()} />
       <input type="hidden" name="color" value={color()} />
       <Show when={open()}>
-        <div class="cell coll-picker">
-          <Scroller class="coll-swatches" label="Colour">
-            <For each={CollectionColor.options}>
-              {c => (
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={color() === c}
-                  aria-label={c}
-                  title={c}
-                  class={`coll-swatch ${color() === c ? 'on' : ''}`}
-                  style={{background: COLLECTION_COLOR[c]}}
-                  onClick={() => setColor(c)}
-                />
-              )}
-            </For>
-          </Scroller>
-          <Scroller class="coll-glyphs" label="Icon">
-            <For each={CollectionIcon.options}>
-              {g => (
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={icon() === g}
-                  class={`coll-glyph ${icon() === g ? 'on' : ''}`}
-                  onClick={() => setIcon(g)}
-                >
-                  <span class="coll-glyph-ic" style={icon() === g ? {background: COLLECTION_COLOR[color()]} : undefined}>
-                    {COLLECTION_GLYPH[g]()}
-                  </span>
-                  <span class="coll-glyph-label">{COLLECTION_ICON_LABEL[g]}</span>
-                </button>
-              )}
-            </For>
-          </Scroller>
-        </div>
+        <Cell stack class="coll-picker">
+          <SwatchPicker label="Colour" value={color()} options={COLOR_OPTIONS} onChange={setColor} />
+          <GlyphPicker label="Icon" value={icon()} options={ICON_OPTIONS} color={gradient(color())} onChange={setIcon} />
+        </Cell>
       </Show>
     </>
   );

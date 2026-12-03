@@ -1,13 +1,8 @@
-import {Icon} from '../../lib/icons';
-import {Section} from '../../lib/ui';
 import {monthSpan} from '../../lib/format';
 import {createLogs, LogRows} from './logs';
-import {TodayPill} from '../../lib/calendar';
-import {WeekStrip} from '../../lib/WeekStrip';
-import {createStoredSignal} from '../../lib/storage';
-import {MonthCalendar} from '../../lib/MonthCalendar';
 import {createMemo, createSignal, Show} from 'solid-js';
 import {addDays, addMonths, midnight, monthOf, weekOf} from '../../lib/date';
+import {Cell, createStoredSignal, Icon, ListSection, MonthCalendar, PillButton, WeekStrip} from 'my-design-kit';
 
 const isSpan = (v: string): v is 'week' | 'month' => v === 'week' || v === 'month';
 
@@ -26,13 +21,15 @@ export function CollectionActivity(p: {homeId: string; names: Map<string, string
 
   return (
     <div class="activity">
-      <Section
+      <ListSection
         title={
           <>
             <span aria-live="polite">{monthly() ? 'Activity' : monthSpan(from(), addDays(from(), 6))}</span>
             <span class="activity-tools">
               <Show when={!monthly()}>
-                <TodayPill hidden={onThisWeek()} onClick={() => setSelected(midnight(new Date()))} />
+                <PillButton hidden={onThisWeek()} onClick={() => setSelected(midnight(new Date()))}>
+                  Today
+                </PillButton>
               </Show>
               <button
                 type="button"
@@ -52,17 +49,10 @@ export function CollectionActivity(p: {homeId: string; names: Map<string, string
         <Show when={monthly()} fallback={<WeekStrip selected={selected()} onSelect={setSelected} dots={logs.dots} describe={logs.describe} />}>
           <MonthCalendar selected={selected()} onSelect={setSelected} dots={logs.dots} describe={logs.describe} />
         </Show>
-        <Show
-          when={logs.on(selected()).length}
-          fallback={
-            <div class="cell">
-              <span class="grow muted">{logs.loading() ? ' ' : 'No activity'}</span>
-            </div>
-          }
-        >
+        <Show when={logs.on(selected()).length} fallback={<Cell title={<span class="muted">{logs.loading() ? ' ' : 'No activity'}</span>} />}>
           <LogRows logs={logs.on(selected())} name={l => p.names.get(l.snakeId)} onDeleted={changed} />
         </Show>
-      </Section>
+      </ListSection>
     </div>
   );
 }

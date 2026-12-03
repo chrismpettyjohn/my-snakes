@@ -1,16 +1,30 @@
 import {ago, plural} from '../lib/format';
-import {createAction} from '../lib/action';
 import {api, logout, me} from '../lib/api';
 import {assignSensor, fetchDevices} from '../lib/device';
 import {DeviceHead} from '../components/setting/DeviceHead';
 import {ChannelCell} from '../components/setting/ChannelCell';
+import {CollectionTile, DeviceTile, TILE} from '../lib/icons';
 import {createResource, createSignal, For, Show} from 'solid-js';
 import {BridgeSection} from '../components/setting/BridgeSection';
 import {NotificationSection} from '../components/setting/NotificationSection';
-import {CollectionTile, DeviceTile, Glyph, Icon, IconTile, TILE} from '../lib/icons';
 import {GOVEE_CHANNEL, type Device, type Member, type SensorRole} from '@snake/shared';
 import {currentHome, homeId, homes, isOwner, refetchHomes, selectHome} from '../lib/home';
-import {ActionSheet, Avatar, FormSheet, PageHead, Section, formValue, type Action} from '../lib/ui';
+import {
+  ActionSheet,
+  Avatar,
+  Badge,
+  Cell,
+  createAction,
+  FormSheet,
+  formValue,
+  Icon,
+  IconTile,
+  ListSection,
+  PageHead,
+  Row,
+  StatusDot,
+  type SheetAction,
+} from 'my-design-kit';
 
 const ONLINE_MS = 5 * 60_000;
 const GOVEE_ACCOUNT = 'govee-account';
@@ -39,7 +53,7 @@ export default function Settings() {
   };
 
   const [sheet, setSheet] = createSignal<SheetId | null>(null);
-  const [menu, setMenu] = createSignal<{title: string; actions: Action[]} | null>(null);
+  const [menu, setMenu] = createSignal<{title: string; actions: SheetAction[]} | null>(null);
 
   const deviceMenu = (d: Device) =>
     setMenu({
@@ -89,34 +103,28 @@ export default function Settings() {
     <>
       <PageHead title="Settings" sub={currentHome()?.name} />
       <Show when={error()}>
-        <p class="error" style={{margin: '0 16px 16px'}}>
+        <p class="dk-error" style={{margin: '0 16px 16px'}}>
           {error()}
         </p>
       </Show>
 
       <Show when={me()}>
         {u => (
-          <Section title="Account">
-            <div class="cell">
-              <Avatar name={u().displayName} src={u().avatarUrl} />
-              <span class="grow">
-                <span class="title">{u().displayName}</span>
-                <span class="detail">{u().email}</span>
-              </span>
-            </div>
-          </Section>
+          <ListSection title="Account">
+            <Cell lead={<Avatar name={u().displayName} src={u().avatarUrl} />} title={u().displayName} detail={u().email} />
+          </ListSection>
         )}
       </Show>
 
       <NotificationSection onError={setError} />
 
-      <Section
+      <ListSection
         collapse="setup-herpstat"
         title={
-          <span class="st">
+          <Row gap={8}>
             <DeviceTile kind="herpstat" />
             Herpstat
-          </span>
+          </Row>
         }
         foot={<>Units show up here once a bridge finds them. Assign each output to a snake's basking bulb or RHP.</>}
       >
@@ -127,10 +135,10 @@ export default function Settings() {
                 expanded={expanded().has(d.id)}
                 onToggle={() => toggle(d.id)}
                 tile={
-                  <span class="tile-wrap">
+                  <>
                     <DeviceTile kind={d.kind} />
-                    <span class={`dot mini ${d.lastError ? 'bad' : online(d) ? '' : 'idle'}`} />
-                  </span>
+                    <StatusDot corner tone={d.lastError ? 'bad' : online(d) ? 'ok' : 'idle'} />
+                  </>
                 }
                 title={d.name}
                 detail={d.lastSeenAt ? updated(d, d.model) : 'Waiting for a bridge to find it'}
@@ -142,23 +150,21 @@ export default function Settings() {
           )}
         </For>
         <Show when={!herpstats().length}>
-          <div class="cell">
-            <span class="muted">No Herpstats yet. Install a bridge to find them.</span>
-          </div>
+          <Cell title={<span class="muted">No Herpstats yet. Install a bridge to find them.</span>} />
         </Show>
-      </Section>
+      </ListSection>
 
       <Show when={isOwner()}>
         <BridgeSection onChange={() => void refetch()} onError={setError} />
       </Show>
 
-      <Section
+      <ListSection
         collapse="setup-govee"
         title={
-          <span class="st">
+          <Row gap={8}>
             <DeviceTile kind="govee" />
             Govee
-          </span>
+          </Row>
         }
         foot={
           govee()?.configured ? undefined : (
@@ -171,27 +177,20 @@ export default function Settings() {
         <Show
           when={govee()?.configured}
           fallback={
-            <Show
-              when={isOwner()}
-              fallback={
-                <div class="cell">
-                  <span class="muted">Not connected</span>
-                </div>
-              }
-            >
-              <button class="cell action" onClick={() => setSheet('govee')}>
+            <Show when={isOwner()} fallback={<Cell title={<span class="muted">Not connected</span>} />}>
+              <Cell action onClick={() => setSheet('govee')}>
                 Connect Govee Account…
-              </button>
+              </Cell>
             </Show>
           }
         >
           <DeviceHead
             expanded={expanded().has(GOVEE_ACCOUNT)}
             onToggle={() => toggle(GOVEE_ACCOUNT)}
-            tile={<IconTile color={TILE.govee}>{Glyph.cloud()}</IconTile>}
+            tile={<IconTile color={TILE.govee}>{Icon.cloud()}</IconTile>}
             title={govee()?.email ?? 'Govee account'}
             detail={govee()?.lastError ?? `${plural(govees().length, 'sensor')} · synced ${ago(govee()?.lastSyncAt)}`}
-            badge={<span class={`badge ${govee()?.lastError ? 'bad' : 'ok'}`}>{govee()?.lastError ? 'Error' : 'Connected'}</span>}
+            badge={<Badge tone={govee()?.lastError ? 'bad' : 'ok'}>{govee()?.lastError ? 'Error' : 'Connected'}</Badge>}
             menuLabel="Govee options"
             onMenu={isOwner() ? goveeMenu : undefined}
           />
@@ -207,65 +206,64 @@ export default function Settings() {
             )}
           </For>
         </Show>
-      </Section>
+      </ListSection>
 
-      <Section
+      <ListSection
         collapse="setup-people"
         title={
-          <span class="st">
-            <IconTile color={TILE.people}>{Glyph.people()}</IconTile>People
-          </span>
+          <Row gap={8}>
+            <IconTile color={TILE.people}>{Icon.people()}</IconTile>
+            People
+          </Row>
         }
         foot="Everyone here sees these snakes and sensors. Only owners can change devices."
       >
         <For each={members()}>
           {m => (
-            <div class="cell">
-              <Avatar name={m.displayName} src={m.avatarUrl} />
-              <span class="grow">
-                <span class="title">{m.displayName}</span>
-                <span class="detail">{m.username && `@${m.username}`}</span>
-              </span>
-              <span class="value" style={{'text-transform': 'capitalize', 'font-size': '15px'}}>
-                {m.role}
-              </span>
-            </div>
+            <Cell
+              lead={<Avatar name={m.displayName} src={m.avatarUrl} />}
+              title={m.displayName}
+              detail={m.username && `@${m.username}`}
+              value={<span class="member-role">{m.role}</span>}
+            />
           )}
         </For>
         <Show when={isOwner()}>
-          <button class="cell action" onClick={() => setSheet('member')}>
+          <Cell action onClick={() => setSheet('member')}>
             Add Person…
-          </button>
+          </Cell>
         </Show>
-      </Section>
+      </ListSection>
 
-      <Section
+      <ListSection
         collapse="setup-collections"
         title={
-          <span class="st">
-            <IconTile color={TILE.home}>{Glyph.house()}</IconTile>Collections
-          </span>
+          <Row gap={8}>
+            <IconTile color={TILE.home}>{Icon.house()}</IconTile>
+            Collections
+          </Row>
         }
       >
         <For each={homes()}>
           {h => (
-            <button class="cell" onClick={() => selectHome(h.id)}>
-              <CollectionTile icon={h.icon} color={h.color} />
-              <span class="grow">{h.name}</span>
-              <Show when={h.id === homeId()}>{Icon.check()}</Show>
-            </button>
+            <Cell
+              lead={<CollectionTile icon={h.icon} color={h.color} />}
+              title={h.name}
+              checked={h.id === homeId()}
+              onClick={() => selectHome(h.id)}
+            />
           )}
         </For>
-        <button class="cell action" onClick={() => setSheet('home')}>
+        <Cell action onClick={() => setSheet('home')}>
           New Collection…
-        </button>
-      </Section>
+        </Cell>
+      </ListSection>
 
-      <Section>
-        <button class="cell action danger" style={{'justify-content': 'center'}} onClick={logout}>
+      <ListSection>
+        <Cell danger style={{'justify-content': 'center'}} onClick={logout}>
           Sign Out
-        </button>
-      </Section>
+        </Cell>
+      </ListSection>
 
       <ActionSheet open={!!menu()} onClose={() => setMenu(null)} title={menu()?.title} actions={menu()?.actions ?? []} />
 
@@ -283,12 +281,12 @@ export default function Settings() {
           </>
         }
       >
-        <label class="cell">
+        <Cell>
           <input name="email" type="email" required placeholder="Govee account email" value={govee()?.email ?? ''} autofocus />
-        </label>
-        <label class="cell">
+        </Cell>
+        <Cell>
           <input name="apiKey" type="password" required placeholder="API key" />
-        </label>
+        </Cell>
       </FormSheet>
 
       <FormSheet
@@ -302,7 +300,7 @@ export default function Settings() {
         }}
         foot="They need to have signed in to MySnakes with Discord first."
       >
-        <label class="cell">
+        <Cell>
           <input
             name="username"
             required
@@ -313,7 +311,7 @@ export default function Settings() {
             autocomplete="off"
             autofocus
           />
-        </label>
+        </Cell>
       </FormSheet>
 
       <FormSheet
@@ -328,9 +326,9 @@ export default function Settings() {
         }}
         foot="Use a separate collection for another location, like a breeding room."
       >
-        <label class="cell">
+        <Cell>
           <input name="name" required placeholder="Name" autofocus />
-        </label>
+        </Cell>
       </FormSheet>
     </>
   );

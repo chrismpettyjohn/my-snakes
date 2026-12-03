@@ -1,7 +1,7 @@
 import {api, token} from './api';
 import {createResource} from 'solid-js';
 import type {Home} from '@snake/shared';
-import {createStoredSignal} from './storage';
+import {createStoredSignal} from 'my-design-kit';
 
 const [selected, setSelected] = createStoredSignal<string>('snake.home', '');
 const [all, setAll] = createStoredSignal<string>('snake.home.all', '');

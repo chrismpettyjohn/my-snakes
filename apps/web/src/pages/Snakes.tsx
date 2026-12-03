@@ -2,21 +2,33 @@ import {api} from '../lib/api';
 import {A} from '@solidjs/router';
 import {plural} from '../lib/format';
 import {EmptyScene, SnakePic} from '../lib/art';
+import {CollectionTile, Icon} from '../lib/icons';
 import type {Snake, SnakeStatus} from '@snake/shared';
 import {QuickLog} from '../components/snake/QuickLog';
 import {SnakeForm} from '../components/snake/SnakeForm';
 import {SnakeSheet} from '../components/snake/SnakeSheet';
-import {storage, createStoredSignal} from '../lib/storage';
 import {VIEWS, Zones, isView} from '../components/snake/Zones';
 import {ActivitySheet} from '../components/snake/ActivitySheet';
 import {createReorder} from '../components/snake/createReorder';
-import {FormSheet, PageHead, Section, Sheet, formValue} from '../lib/ui';
 import {ZonePicker, type ZonePick} from '../components/snake/ZonePicker';
 import {CollectionActivity} from '../components/snake/CollectionActivity';
-import {COLLECTION_COLOR, CollectionTile, Icon, IconTile} from '../lib/icons';
 import {CollectionIconPicker} from '../components/snake/CollectionIconPicker';
 import {createMemo, createResource, createSignal, For, onCleanup, Show} from 'solid-js';
 import {currentHome, cycleHome, homeId, homes, isOwner, nextHome, refetchHomes, showAll} from '../lib/home';
+import {
+  Button,
+  Cell,
+  createStoredSignal,
+  EmptyState,
+  FormSheet,
+  formValue,
+  IconTile,
+  ListSection,
+  PageHead,
+  Sheet,
+  StatusDot,
+  storage,
+} from 'my-design-kit';
 
 const STATUS_REFRESH_MS = 30_000;
 const COLLAPSED_KEY = 'collapsed';
@@ -107,7 +119,7 @@ export default function Snakes() {
             onClick={() => (next() ? cycleHome() : setRenaming(true))}
           >
             <Show when={showAll()} fallback={<CollectionTile icon={currentHome()?.icon} color={currentHome()?.color} />}>
-              <IconTile color={COLLECTION_COLOR.gray}>{Icon.grid()}</IconTile>
+              <IconTile color="gray">{Icon.grid()}</IconTile>
             </Show>
           </button>
         }
@@ -119,40 +131,33 @@ export default function Snakes() {
               </span>
             </Show>
             <Show when={status()?.length}>
-              <span class={`status-dot ${alerting() ? 'bad' : ''}`} />
+              <StatusDot size="lg" tone={alerting() ? 'bad' : 'ok'} label={alerting() ? 'Needs attention' : 'All good'} />
             </Show>
           </span>
         }
       >
         <Show when={status()?.length}>
-          <button
-            type="button"
-            class="btn gray round"
+          <Button
+            variant="gray"
+            round
             onClick={() => setView(nextView().id)}
             aria-label={`${VIEWS[viewIdx()]!.label} view. Switch to ${nextView().label.toLowerCase()} view`}
             title={`${VIEWS[viewIdx()]!.label} view`}
           >
             {VIEWS[viewIdx()]!.icon()}
-          </button>
+          </Button>
         </Show>
         <Show when={!showAll()}>
-          <button class="btn round" onClick={() => setAdding(true)} aria-label="Add snake" title="Add snake">
+          <Button round onClick={() => setAdding(true)} aria-label="Add snake" title="Add snake">
             {Icon.plus()}
-          </button>
+          </Button>
         </Show>
       </PageHead>
 
       <Show when={status()?.length === 0 && !showAll()}>
-        <div class="empty">
-          <EmptyScene />
-          <h2>Add your first snake</h2>
-          <p>
-            Give it a name, then link its hot side, cold side, basking and RHP sensors in <A href="/settings">Settings</A>.
-          </p>
-          <button class="btn" onClick={() => setAdding(true)}>
-            Add snake
-          </button>
-        </div>
+        <EmptyState art={<EmptyScene />} title="Add your first snake" action={<Button onClick={() => setAdding(true)}>Add snake</Button>}>
+          Give it a name, then link its hot side, cold side, basking and RHP sensors in <A href="/settings">Settings</A>.
+        </EmptyState>
       </Show>
 
       <div class={`rows ${view()}`} ref={rowsEl}>
@@ -234,25 +239,13 @@ export default function Snakes() {
         after={
           <>
             <Show when={renaming() && homeId()}>{id => <CollectionActivity homeId={id()} names={names()} onChange={refetchStatus} />}</Show>
-            <Section
+            <ListSection
               title={plural(snakes()?.length ?? 0, 'Snake')}
               foot={otherHomes().length ? undefined : 'Create another collection in Settings to move snakes between them.'}
             >
-              <For
-                each={snakes()}
-                fallback={
-                  <div class="cell">
-                    <span class="muted">No snakes yet</span>
-                  </div>
-                }
-              >
+              <For each={snakes()} fallback={<Cell title={<span class="muted">No snakes yet</span>} />}>
                 {sn => (
-                  <div class="cell">
-                    <SnakePic s={sn} size={32} />
-                    <span class="grow">
-                      <span class="title">{sn.name}</span>
-                      <span class="detail">{sn.species || 'Species not set'}</span>
-                    </span>
+                  <Cell lead={<SnakePic s={sn} size={32} />} title={sn.name} detail={sn.species || 'Species not set'}>
                     <Show when={otherHomes().length}>
                       <select
                         aria-label={`Move ${sn.name} to another collection`}
@@ -273,10 +266,10 @@ export default function Snakes() {
                         <For each={otherHomes()}>{h => <option value={h.id}>{h.name}</option>}</For>
                       </select>
                     </Show>
-                  </div>
+                  </Cell>
                 )}
               </For>
-            </Section>
+            </ListSection>
           </>
         }
       >

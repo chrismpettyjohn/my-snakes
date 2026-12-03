@@ -1,7 +1,6 @@
 import {api} from '../../lib/api';
 import {rangesFor} from './health';
-import {createStoredSignal} from '../../lib/storage';
-import {Accordion, AccordionGroup, Segmented} from '../../lib/ui';
+import {Accordion, AccordionGroup, createStoredSignal, ListSection, Segmented} from 'my-design-kit';
 import {createMemo, createResource, createSignal, For, onCleanup, onMount, Show, type JSX} from 'solid-js';
 import {
   CLIMATE_RANGES,
@@ -359,7 +358,7 @@ function LineChart(p: {
                 {hit => (
                   <div class="chart-tip-row">
                     <i class={hit.line.dashed ? 'dashed' : ''} style={{color: hit.line.color}} />
-                    <span class="grow">{hit.line.label}</span>
+                    <span class="chart-tip-label">{hit.line.label}</span>
                     <b>{fmt(hit.q.p.avg)}</b>
                     <Show when={hit.q.p.max - hit.q.p.min >= 10 ** -p.digits}>
                       <small>
@@ -423,9 +422,9 @@ export function Climate(p: {snakeId: string; species: string | null; snake?: Sna
   };
 
   const panel = (key: string, label: string, has: () => boolean, chart: () => JSX.Element) => (
-    <Accordion label={<span class="grow">{label}</span>} open={p.openFirst !== false && key === DEFAULT_OPEN} onToggle={onToggle(key)}>
+    <Accordion label={label} open={p.openFirst !== false && key === DEFAULT_OPEN} onToggle={onToggle(key)}>
       <div class={`climate ${data.loading ? 'loading' : ''}`} aria-busy={data.loading}>
-        <Segmented value={range()} options={CLIMATE_RANGES} onChange={setRange} />
+        <Segmented label="Range" value={range()} options={CLIMATE_RANGES} onChange={setRange} />
         <Show when={latest()} fallback={<p class="chart-empty muted">{data.error ? 'Couldn’t load readings' : 'Loading…'}</p>}>
           <Show when={has()} fallback={<p class="chart-empty muted">No readings in this range</p>}>
             {chart()}
@@ -436,8 +435,8 @@ export function Climate(p: {snakeId: string; species: string | null; snake?: Sna
   );
 
   return (
-    <AccordionGroup type="linked">
-      <AccordionGroup type="visual" title={p.title}>
+    <AccordionGroup>
+      <ListSection title={p.title}>
         {panel(
           'temp',
           'Temperature',
@@ -496,7 +495,7 @@ export function Climate(p: {snakeId: string; species: string | null; snake?: Sna
             ),
           )}
         </Show>
-      </AccordionGroup>
+      </ListSection>
     </AccordionGroup>
   );
 }

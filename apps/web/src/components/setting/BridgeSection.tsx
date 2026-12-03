@@ -1,10 +1,9 @@
 import {api} from '../../lib/api';
 import {ago} from '../../lib/format';
-import {createAction} from '../../lib/action';
-import {CopyCell, Section, Sheet} from '../../lib/ui';
+import {TILE} from '../../lib/icons';
 import type {Bridge, CreatedBridge} from '@snake/shared';
-import {Glyph, Icon, IconTile, TILE} from '../../lib/icons';
 import {createResource, createSignal, For, Show} from 'solid-js';
+import {Cell, CopyCell, createAction, Icon, IconButton, IconTile, ListSection, Row, Sheet, StatusDot} from 'my-design-kit';
 
 const ONLINE_MS = 15 * 60_000;
 const online = (b: Bridge) => !!b.lastSeenAt && Date.now() - new Date(b.lastSeenAt).getTime() < ONLINE_MS;
@@ -27,13 +26,13 @@ export function BridgeSection(p: {onChange: () => void; onError: (msg: string) =
 
   return (
     <>
-      <Section
+      <ListSection
         collapse="setup-bridge"
         title={
-          <span class="st">
-            <IconTile color={TILE.bridge}>{Glyph.plug()}</IconTile>
+          <Row gap={8}>
+            <IconTile color={TILE.bridge}>{Icon.plug()}</IconTile>
             Bridge
-          </span>
+          </Row>
         }
         foot={
           <>
@@ -45,25 +44,27 @@ export function BridgeSection(p: {onChange: () => void; onError: (msg: string) =
       >
         <For each={bridges()}>
           {b => (
-            <div class="cell">
-              <span class="tile-wrap">
-                <IconTile color={TILE.bridge}>{Glyph.plug()}</IconTile>
-                <span class={`dot mini ${online(b) ? '' : 'idle'}`} />
-              </span>
-              <span class="grow">
-                <span class="title">{b.hostname ?? 'New bridge'}</span>
-                <span class="detail">{b.lastSeenAt ? `checked in ${ago(b.lastSeenAt)}` : 'Waiting for first check-in'}</span>
-              </span>
-              <button type="button" class="icon-btn" aria-label="Remove bridge" title="Remove bridge" disabled={busy()} onClick={() => remove(b)}>
-                {Icon.more()}
-              </button>
-            </div>
+            <Cell
+              lead={
+                <>
+                  <IconTile color={TILE.bridge}>{Icon.plug()}</IconTile>
+                  <StatusDot corner tone={online(b) ? 'ok' : 'idle'} />
+                </>
+              }
+              title={b.hostname ?? 'New bridge'}
+              detail={b.lastSeenAt ? `checked in ${ago(b.lastSeenAt)}` : 'Waiting for first check-in'}
+              trailing={
+                <IconButton label="Remove bridge" disabled={busy()} onClick={() => remove(b)}>
+                  {Icon.more()}
+                </IconButton>
+              }
+            />
           )}
         </For>
-        <button type="button" class="cell action" disabled={busy()} onClick={add}>
+        <Cell action disabled={busy()} onClick={add}>
           Install Bridge…
-        </button>
-      </Section>
+        </Cell>
+      </ListSection>
 
       <Show when={created()}>
         {c => (
@@ -76,7 +77,7 @@ export function BridgeSection(p: {onChange: () => void; onError: (msg: string) =
               p.onChange();
             }}
           >
-            <Section
+            <ListSection
               foot={
                 <>
                   Needs Docker. Run one of these on a computer that stays on and shares a network with your Herpstats. The command holds a secret
@@ -86,7 +87,7 @@ export function BridgeSection(p: {onChange: () => void; onError: (msg: string) =
             >
               <CopyCell label="macOS / Linux" value={c().install.unix} />
               <CopyCell label="Windows (PowerShell)" value={c().install.windows} />
-            </Section>
+            </ListSection>
           </Sheet>
         )}
       </Show>

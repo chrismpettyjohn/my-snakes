@@ -1,12 +1,15 @@
-import {Accordion} from '../../lib/ui';
 import {LOG_STYLE} from '../../lib/art';
 import {ago, day, since} from '../../lib/format';
 import {Icon, ZONE_GLYPH} from '../../lib/icons';
 import {For, Match, Show, Switch, type JSX} from 'solid-js';
-import {ambientHealth, rangesFor, rate, zoneHealth} from './health';
+import {Accordion, Cell, Stat, StatGrid, type StatState} from 'my-design-kit';
+import {ambientHealth, rangesFor, rate, zoneHealth, type Health} from './health';
 import {ROLE_LABEL, SENSOR_ROLES, ambient, type LogEventType, type Snake, type SnakeStatus, type SensorRole, type Zone} from '@snake/shared';
 
 const NBSP = ' ';
+
+const ZONE_COLOR = (role: SensorRole) => `var(--zone-${role})`;
+const STAT_STATE = (z?: Zone): StatState | undefined => (!z ? 'empty' : z.bad ? 'alert' : z.stale ? 'stale' : undefined);
 
 function ZoneCard(p: {role: SensorRole; z?: Zone; onOpen: () => void}) {
   const heat = p.role === 'bask' || p.role === 'rhp';
@@ -21,31 +24,17 @@ function ZoneCard(p: {role: SensorRole; z?: Zone; onOpen: () => void}) {
     return z.humidity != null ? `${Math.round(z.humidity)}% humidity` : NBSP;
   };
   return (
-    <button
-      type="button"
-      class={`zone ${p.role} ${p.z?.bad ? 'bad' : ''} ${p.z?.stale ? 'stale' : ''} ${p.z ? '' : 'empty'}`}
+    <Stat
+      icon={ZONE_GLYPH[p.role]()}
+      color={ZONE_COLOR(p.role)}
+      value={p.z?.tempF != null ? p.z.tempF.toFixed(1) : undefined}
+      unit="°"
+      label={ROLE_LABEL[p.role]}
+      sub={detail()}
+      progress={heat && p.z?.powerPct != null ? p.z.powerPct / 100 : undefined}
+      state={STAT_STATE(p.z)}
       onClick={p.onOpen}
-      title={p.z?.at ? `Updated ${ago(p.z.at)}` : undefined}
-    >
-      <span class="zone-top">
-        <span class="zone-ic">{ZONE_GLYPH[p.role]()}</span>
-        <Show when={p.z?.tempF != null}>
-          <span class="zone-v">
-            {p.z!.tempF!.toFixed(1)}
-            <small>°</small>
-          </span>
-        </Show>
-      </span>
-      <span class="zone-text">
-        <span class="zone-l">{ROLE_LABEL[p.role]}</span>
-        <span class="zone-sub">{detail()}</span>
-      </span>
-      <Show when={heat && p.z?.powerPct != null}>
-        <span class="power">
-          <span style={{width: `${Math.min(100, Math.max(0, p.z!.powerPct!))}%`}} />
-        </span>
-      </Show>
-    </button>
+    />
   );
 }
 
@@ -55,20 +44,18 @@ function ClimateCard(p: {s: SnakeStatus; snake?: Snake; onOpen: () => void}) {
   const stale = () => linked() && amb().sides.every(z => z.stale);
   const health = () => ambientHealth(amb().tempF, amb().humidity, rangesFor(p.snake, p.s.species));
   return (
-    <button type="button" class={`zone climate ${health() ?? ''} ${stale() ? 'stale' : ''} ${linked() ? '' : 'empty'}`} onClick={p.onOpen}>
-      <span class="zone-top">
-        <span class="zone-ic">{ZONE_GLYPH.hot()}</span>
-      </span>
-      <span class="zone-text">
-        <span class="zone-v">
-          <Show when={amb().tempF != null} fallback="—">
-            {amb().tempF!.toFixed(1)}
-            <small>°</small>
-          </Show>
-        </span>
-        <span class="zone-sub">{!linked() ? 'Not linked' : amb().humidity != null ? `${Math.round(amb().humidity!)}% humidity` : NBSP}</span>
-      </span>
-    </button>
+    <Stat
+      class="climate-stat"
+      icon={ZONE_GLYPH.hot()}
+      color={health() ? undefined : 'linear-gradient(135deg, var(--zone-hot), var(--zone-cold))'}
+      tone={health() ?? undefined}
+      value={amb().tempF != null ? amb().tempF!.toFixed(1) : '—'}
+      unit={amb().tempF != null ? '°' : undefined}
+      label="Ambient"
+      sub={!linked() ? 'Not linked' : amb().humidity != null ? `${Math.round(amb().humidity!)}% humidity` : NBSP}
+      state={!linked() ? 'empty' : stale() ? 'stale' : undefined}
+      onClick={p.onOpen}
+    />
   );
 }
 
@@ -99,23 +86,17 @@ function ActivityCard(p: {a: (typeof ACTIVITY)[number]; s: SnakeStatus; onOpen: 
   const at = () => p.a.at(p.s.lastLog);
   const st = LOG_STYLE[p.a.style];
   return (
-    <button
-      type="button"
-      class={`zone activity-tile ${at() ? '' : 'empty'}`}
-      style={{'--c': st.color}}
-      aria-haspopup="dialog"
+    <Stat
+      class="activity-stat"
+      icon={st.emoji}
+      softIcon
+      color={st.color}
+      value={at() ? since(at()!) : undefined}
+      label={p.a.label}
+      sub={at() ? p.a.sub(p.s.lastLog, at()!) : 'Not logged'}
+      state={at() ? undefined : 'empty'}
       onClick={p.onOpen}
-      title={at() ? new Date(at()!).toLocaleString() : undefined}
-    >
-      <span class="zone-top">
-        <span class="zone-ic">{st.emoji}</span>
-        <Show when={at()}>{t => <span class="zone-v">{since(t())}</span>}</Show>
-      </span>
-      <span class="zone-text">
-        <span class="zone-l">{p.a.label}</span>
-        <span class="zone-sub">{at() ? p.a.sub(p.s.lastLog, at()!) : 'Not logged'}</span>
-      </span>
-    </button>
+    />
   );
 }
 
@@ -129,6 +110,7 @@ export const VIEWS: {id: View; label: string; icon: () => JSX.Element}[] = [
 export const isView = (v: string): v is View => VIEWS.some(x => x.id === v);
 
 const COMPACT_ROLES: SensorRole[] = ['hot', 'cold'];
+const COLUMNS: Record<View, number> = {full: 4, compact: 2, mini: 1, activity: 3};
 
 export function Zones(p: {
   s: SnakeStatus;
@@ -140,7 +122,7 @@ export function Zones(p: {
 }) {
   const open = () => p.onOpen?.();
   return (
-    <div class="zones">
+    <StatGrid class="zones" columns={COLUMNS[p.view ?? 'full']}>
       <Switch
         fallback={
           <For each={p.view === 'compact' ? COMPACT_ROLES : SENSOR_ROLES}>
@@ -155,9 +137,11 @@ export function Zones(p: {
           <For each={ACTIVITY}>{a => <ActivityCard a={a} s={p.s} onOpen={() => p.onActivity?.(a.label)} />}</For>
         </Match>
       </Switch>
-    </div>
+    </StatGrid>
   );
 }
+
+const toneClass = (h: Health | null) => (h ? `dk-tone-${h}` : undefined);
 
 function zoneDetail(role: SensorRole, z?: Zone) {
   if (!z) return 'Not linked';
@@ -174,15 +158,13 @@ export function ZoneList(p: {s: SnakeStatus; snake?: Snake; onPick: (role: Senso
   return (
     <Accordion
       open
-      label={
-        <>
-          <span class="grow">Zones</span>
-          <Show when={amb().tempF != null}>
-            <span class={`value tone-${ambTone() ?? 'none'}`} title="Ambient average">
-              {amb().tempF!.toFixed(1)}°
-            </span>
-          </Show>
-        </>
+      label="Zones"
+      value={
+        <Show when={amb().tempF != null}>
+          <span class={toneClass(ambTone())} title="Ambient average">
+            {amb().tempF!.toFixed(1)}°
+          </span>
+        </Show>
       }
     >
       <For each={SENSOR_ROLES}>
@@ -192,19 +174,23 @@ export function ZoneList(p: {s: SnakeStatus; snake?: Snake; onPick: (role: Senso
           const rhTone = () =>
             role === 'hot' || role === 'cold' ? rate(z()?.humidity ?? null, ranges().minHumidity, ranges().maxHumidity, 5) : null;
           return (
-            <button type="button" class={`cell zone-row ${role} ${z() ? '' : 'empty'} ${z()?.stale ? 'stale' : ''}`} onClick={() => p.onPick(role)}>
-              <span class="zone-ic">{ZONE_GLYPH[role]()}</span>
-              <span class="grow">
-                <span class="title">{ROLE_LABEL[role]}</span>
+            <Cell
+              class={`zone-row ${role} ${z() ? '' : 'empty'} ${z()?.stale ? 'stale' : ''}`}
+              onClick={() => p.onPick(role)}
+              lead={<span class="zone-ic">{ZONE_GLYPH[role]()}</span>}
+              title={ROLE_LABEL[role]}
+              detail={
                 <Show when={zoneDetail(role, z())}>
-                  {d => <span class={`detail ${rhTone() === 'bad' || rhTone() === 'warn' ? `tone-${rhTone()}` : ''}`}>{d()}</span>}
+                  {d => <span class={rhTone() === 'bad' || rhTone() === 'warn' ? toneClass(rhTone()) : undefined}>{d()}</span>}
                 </Show>
-              </span>
-              <Show when={z()?.tempF != null}>
-                <span class={`value tone-${tone() ?? 'none'}`}>{z()!.tempF!.toFixed(1)}°</span>
-              </Show>
-              {Icon.chevron()}
-            </button>
+              }
+              value={
+                <Show when={z()?.tempF != null}>
+                  <span class={toneClass(tone())}>{z()!.tempF!.toFixed(1)}°</span>
+                </Show>
+              }
+              chevron
+            />
           );
         }}
       </For>

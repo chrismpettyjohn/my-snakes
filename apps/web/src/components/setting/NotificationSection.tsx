@@ -1,11 +1,10 @@
 import {api} from '../../lib/api';
-import {Section} from '../../lib/ui';
+import {TILE} from '../../lib/icons';
 import {startSignIn} from '../../lib/signin';
 import {createResource, Show} from 'solid-js';
-import {createAction} from '../../lib/action';
 import {refetchUnread} from '../../lib/notifications';
-import {Glyph, IconTile, TILE} from '../../lib/icons';
 import type {DiscordNotificationSettings} from '@snake/shared';
+import {Cell, createAction, Icon, IconTile, ListSection, Row} from 'my-design-kit';
 
 const PATH = '/notifications/discord';
 
@@ -18,7 +17,7 @@ const foot = (s: DiscordNotificationSettings | undefined) => {
   if (!s) return undefined;
   if (!s.available) return 'Discord DMs aren’t set up on this server yet.';
   if (s.enabled && s.blocked)
-    return <span class="error">Discord wouldn’t deliver the DM. Check that you allow DMs from apps in Discord’s privacy settings.</span>;
+    return <span class="dk-error">Discord wouldn’t deliver the DM. Check that you allow DMs from apps in Discord’s privacy settings.</span>;
   if (s.enabled && !s.needsSignIn) return 'The MySnakes bot sends you alerts as Discord DMs.';
   return 'Get alerts as Discord DMs from the MySnakes app.';
 };
@@ -30,13 +29,13 @@ export function NotificationSection(p: {onError: (msg: string) => void}) {
   const on = () => settings()?.enabled && !settings()?.needsSignIn;
 
   return (
-    <Section
+    <ListSection
       collapse="setup-notifications"
       title={
-        <span class="st">
-          <IconTile color={TILE.notifications}>{Glyph.bell()}</IconTile>
+        <Row gap={8}>
+          <IconTile color={TILE.notifications}>{Icon.bell()}</IconTile>
           Notifications
-        </span>
+        </Row>
       }
       foot={foot(settings())}
     >
@@ -44,19 +43,19 @@ export function NotificationSection(p: {onError: (msg: string) => void}) {
         <Show
           when={on()}
           fallback={
-            <button type="button" class="cell action" disabled={busy()} onClick={() => (settings()?.needsSignIn ? run(startSignIn) : update('POST'))}>
+            <Cell action disabled={busy()} onClick={() => (settings()?.needsSignIn ? run(startSignIn) : update('POST'))}>
               Turn On Discord DMs
-            </button>
+            </Cell>
           }
         >
-          <button type="button" class="cell action" disabled={busy()} onClick={() => run(sendTest)}>
+          <Cell action disabled={busy()} onClick={() => run(sendTest)}>
             Send Test Notification
-          </button>
-          <button type="button" class="cell action danger" disabled={busy()} onClick={() => update('DELETE')}>
+          </Cell>
+          <Cell danger disabled={busy()} onClick={() => update('DELETE')}>
             Turn Off Discord DMs
-          </button>
+          </Cell>
         </Show>
       </Show>
-    </Section>
+    </ListSection>
   );
 }

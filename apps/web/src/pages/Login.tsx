@@ -1,27 +1,16 @@
-import {Show} from 'solid-js';
 import {startSignIn} from '../lib/signin';
-import {createAction} from '../lib/action';
 import {useSearchParams} from '@solidjs/router';
+import {AuthCard, Button, createAction} from 'my-design-kit';
 
 export default function Login() {
   const [params] = useSearchParams<{error?: string}>();
   const {busy, error, run} = createAction();
 
-  const signIn = () => void run(startSignIn);
-
   return (
-    <div class="auth">
-      <div class="auth-card">
-        <img class="login-avatar login-logo" src="/logo.png" alt="MySnakes" />
-        <h1>MySnakes</h1>
-        <p class="lede">Sign in to check on your snakes.</p>
-        <Show when={error() || params.error}>
-          <p class="error">{error() || params.error}</p>
-        </Show>
-        <button class="btn block discord" disabled={busy()} onClick={signIn}>
-          Continue with Discord
-        </button>
-      </div>
-    </div>
+    <AuthCard logo={<img src="/logo.png" alt="MySnakes" />} title="MySnakes" lede="Sign in to check on your snakes." error={error() || params.error}>
+      <Button block class="discord" disabled={busy()} onClick={() => void run(startSignIn)}>
+        Continue with Discord
+      </Button>
+    </AuthCard>
   );
 }

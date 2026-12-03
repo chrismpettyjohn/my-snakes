@@ -1,16 +1,18 @@
 import {api} from '../../lib/api';
-import {Icon} from '../../lib/icons';
 import {homeId} from '../../lib/home';
 import {SnakePic} from '../../lib/art';
 import {toThumb} from '../../lib/image';
-import {createAction} from '../../lib/action';
 import {createSignal, For, Show} from 'solid-js';
-import {Section, Segmented, formValue} from '../../lib/ui';
 import {findSpecies, SPECIES, type SpeciesPreset} from '../../lib/species';
 import type {AlertRanges, Sex, Snake, UpsertSnakeInput} from '@snake/shared';
+import {Button, Cell, createAction, formValue, Icon, ListSection, Segmented} from 'my-design-kit';
 
 const OTHER = '__other';
-const SEXES = ['unknown', 'male', 'female'] as const;
+const SEXES = [
+  {value: 'unknown', label: 'Unknown'},
+  {value: 'male', label: 'Male'},
+  {value: 'female', label: 'Female'},
+] as const satisfies readonly {value: Sex; label: string}[];
 
 const presetRanges = (p: SpeciesPreset): AlertRanges => ({
   minTempF: p.minTempF,
@@ -22,21 +24,24 @@ const presetRanges = (p: SpeciesPreset): AlertRanges => ({
 function RangeInput(p: {label: string; unit: '°F' | '%'; value: number | null; onInput: (v: number | null) => void}) {
   const temp = p.unit === '°F';
   return (
-    <label class="cell">
-      <span class="grow">{p.label}</span>
-      <input
-        class="value range-input"
-        type="number"
-        step={temp ? '0.1' : undefined}
-        inputmode={temp ? 'decimal' : 'numeric'}
-        placeholder={p.unit}
-        value={p.value ?? ''}
-        onInput={e => {
-          const v = e.currentTarget.value;
-          p.onInput(v === '' ? null : Number(v));
-        }}
-      />
-    </label>
+    <Cell
+      title={p.label}
+      trailing={
+        <input
+          class="narrow"
+          aria-label={p.label}
+          type="number"
+          step={temp ? '0.1' : undefined}
+          inputmode={temp ? 'decimal' : 'numeric'}
+          placeholder={p.unit}
+          value={p.value ?? ''}
+          onInput={e => {
+            const v = e.currentTarget.value;
+            p.onInput(v === '' ? null : Number(v));
+          }}
+        />
+      }
+    />
   );
 }
 
@@ -127,77 +132,72 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
           </button>
         </Show>
       </div>
-      <Section>
-        <label class="cell">
+      <ListSection>
+        <Cell>
           <input name="name" required placeholder="Name" value={a?.name ?? ''} autofocus={!a} onInput={e => setName(e.currentTarget.value)} />
-        </label>
-        <label class="cell">
-          <span class="grow">Species</span>
-          <select value={custom() ? OTHER : species()} onChange={e => pickSpecies(e.currentTarget.value)}>
-            <option value="">Not set</option>
-            <For each={SPECIES}>{sp => <option value={sp.name}>{sp.name}</option>}</For>
-            <option value={OTHER}>Other…</option>
-          </select>
-        </label>
+        </Cell>
+        <Cell
+          title="Species"
+          trailing={
+            <select aria-label="Species" value={custom() ? OTHER : species()} onChange={e => pickSpecies(e.currentTarget.value)}>
+              <option value="">Not set</option>
+              <For each={SPECIES}>{sp => <option value={sp.name}>{sp.name}</option>}</For>
+              <option value={OTHER}>Other…</option>
+            </select>
+          }
+        />
         <Show when={morphs().length > 1}>
-          <div class="cell">
-            <span class="label">Morph</span>
-            <Segmented value={morph()} options={morphs()} onChange={setMorph} />
-          </div>
+          <Cell label="Morph">
+            <Segmented label="Morph" value={morph()} options={morphs()} onChange={setMorph} />
+          </Cell>
         </Show>
         <Show when={morphs().length === 1}>
-          <div class="cell">
-            <span class="grow">Morph</span>
-            <span class="value">{morphs()[0]}</span>
-          </div>
+          <Cell title="Morph" value={morphs()[0]} />
         </Show>
         <Show when={custom()}>
-          <label class="cell">
-            <input placeholder="Species name" value={species()} onInput={e => setSpecies(e.currentTarget.value)} />
-          </label>
+          <Cell>
+            <input placeholder="Species name" aria-label="Species name" value={species()} onInput={e => setSpecies(e.currentTarget.value)} />
+          </Cell>
         </Show>
-      </Section>
+      </ListSection>
 
-      <details class="section more" open={!!a}>
-        <summary class="section-title">
-          <span>Details</span>
+      <details class="dk-list-section" open={!!a}>
+        <summary class="dk-list-title">
+          <span class="dk-list-title-text">Details</span>
           {Icon.chevron()}
         </summary>
-        <div class="group">
+        <div class="dk-group">
           <Show when={!morphs().length}>
-            <label class="cell">
-              <span class="label">Morph</span>
-              <input placeholder="Optional" value={morph()} onInput={e => setMorph(e.currentTarget.value)} />
-            </label>
+            <Cell label="Morph">
+              <input placeholder="Optional" aria-label="Morph" value={morph()} onInput={e => setMorph(e.currentTarget.value)} />
+            </Cell>
           </Show>
-          <div class="cell">
-            <span class="label">Sex</span>
-            <Segmented value={sex()} options={SEXES} onChange={setSex} />
-          </div>
-          <label class="cell">
-            <span class="label">Hatched</span>
-            <input name="hatchDate" type="date" value={a?.hatchDate ?? ''} />
-          </label>
-          <label class="cell">
-            <textarea name="notes" rows="2" placeholder="Notes">
+          <Cell label="Sex">
+            <Segmented label="Sex" value={sex()} options={SEXES} onChange={setSex} />
+          </Cell>
+          <Cell label="Hatched">
+            <input name="hatchDate" type="date" aria-label="Hatched" value={a?.hatchDate ?? ''} />
+          </Cell>
+          <Cell>
+            <textarea name="notes" rows="2" placeholder="Notes" aria-label="Notes">
               {a?.notes ?? ''}
             </textarea>
-          </label>
+          </Cell>
         </div>
       </details>
 
-      <details class="section more">
-        <summary class="section-title">
-          <span>Alert ranges</span>
+      <details class="dk-list-section">
+        <summary class="dk-list-title">
+          <span class="dk-list-title-text">Alert ranges</span>
           {Icon.chevron()}
         </summary>
-        <div class="group">
+        <div class="dk-group">
           <RangeInput label="Min temperature" unit="°F" value={range().minTempF} onInput={setBound('minTempF')} />
           <RangeInput label="Max temperature" unit="°F" value={range().maxTempF} onInput={setBound('maxTempF')} />
           <RangeInput label="Min humidity" unit="%" value={range().minHumidity} onInput={setBound('minHumidity')} />
           <RangeInput label="Max humidity" unit="%" value={range().maxHumidity} onInput={setBound('maxHumidity')} />
         </div>
-        <p class="section-foot">
+        <p class="dk-list-foot">
           Picking a species fills these in. You'll get an alert when a linked sensor reads outside them.
           <Show when={findSpecies(species())}>
             {sp => (
@@ -213,17 +213,17 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
       </details>
 
       <Show when={error()}>
-        <p class="error" style={{'margin-bottom': '12px'}}>
+        <p class="dk-error" style={{'margin-bottom': '12px'}}>
           {error()}
         </p>
       </Show>
-      <button class="btn block" disabled={busy()}>
+      <Button type="submit" block disabled={busy()}>
         {a ? 'Save' : 'Add Snake'}
-      </button>
+      </Button>
       <Show when={a}>
-        <button type="button" class="btn block gray danger" style={{'margin-top': '12px'}} disabled={busy()} onClick={remove}>
+        <Button variant="gray" block class="destructive" style={{'margin-top': '12px'}} disabled={busy()} onClick={remove}>
           Delete Snake
-        </button>
+        </Button>
       </Show>
     </form>
   );

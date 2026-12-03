@@ -1,5 +1,5 @@
-import {storage} from './storage';
 import {API_URL} from '../config';
+import {storage} from 'my-design-kit';
 
 const VERSION: string = import.meta.env.VITE_APP_VERSION;
 const ENABLED = import.meta.env.PROD && VERSION.length > 0;

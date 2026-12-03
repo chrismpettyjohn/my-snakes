@@ -1,5 +1,5 @@
 import {onMount} from 'solid-js';
-import {storage} from '../lib/storage';
+import {storage} from 'my-design-kit';
 import {refetchHomes} from '../lib/home';
 import {api, setToken} from '../lib/api';
 import {OAUTH_STATE_KEY} from '../lib/signin';
@@ -27,9 +27,9 @@ export default function AuthCallback() {
   });
 
   return (
-    <div class="auth">
-      <div class="auth-card">
-        <p class="lede">Signing you in…</p>
+    <div class="dk-auth">
+      <div class="dk-auth-card">
+        <p>Signing you in…</p>
       </div>
     </div>
   );

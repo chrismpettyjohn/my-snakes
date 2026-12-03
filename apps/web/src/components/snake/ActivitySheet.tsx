@@ -3,12 +3,10 @@ import {QUICK_LOG} from './QuickLog';
 import {LOG_STYLE} from '../../lib/art';
 import {longDay} from '../../lib/format';
 import {createLogs, LogRows} from './logs';
-import {Section, Sheet} from '../../lib/ui';
-import {createAction} from '../../lib/action';
-import {MonthCalendar} from '../../lib/MonthCalendar';
 import {createMemo, createSignal, For, Show} from 'solid-js';
 import {addMonths, midnight, monthOf, onDay, sameDay} from '../../lib/date';
 import type {CreateLogInput, LogEventType, SnakeStatus} from '@snake/shared';
+import {Cell, createAction, ListSection, MonthCalendar, Sheet} from 'my-design-kit';
 
 type Group = (typeof QUICK_LOG)[number];
 
@@ -46,33 +44,31 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
 
   return (
     <div class="activity">
-      <Section title={p.snakeName}>
+      <ListSection title={p.snakeName}>
         <MonthCalendar selected={selected()} onSelect={setSelected} dots={logs.dots} describe={logs.describe} />
-      </Section>
-      <Section title={sameDay(selected(), new Date()) ? 'Today' : longDay(selected())}>
-        <Show
-          when={logs.on(selected()).length}
-          fallback={
-            <div class="cell">
-              <span class="grow muted">{logs.loading() ? ' ' : 'Nothing logged'}</span>
-            </div>
-          }
-        >
+      </ListSection>
+      <ListSection title={sameDay(selected(), new Date()) ? 'Today' : longDay(selected())}>
+        <Show when={logs.on(selected()).length} fallback={<Cell title={<span class="muted">{logs.loading() ? ' ' : 'Nothing logged'}</span>} />}>
           <LogRows logs={logs.on(selected())} onDeleted={changed} />
         </Show>
-      </Section>
-      <Section foot={error() ? <span class="error">{error()}</span> : undefined}>
+      </ListSection>
+      <ListSection foot={error() ? <span class="dk-error">{error()}</span> : undefined}>
         <For each={p.group.items}>
           {it => (
-            <button type="button" class="cell action" disabled={busy()} onClick={() => log(it.type)}>
-              <span class="log-ic" style={{'--c': LOG_STYLE[it.type].color}}>
-                {LOG_STYLE[it.type].emoji}
-              </span>
-              <span class="grow">{it.label}</span>
-            </button>
+            <Cell
+              action
+              disabled={busy()}
+              onClick={() => log(it.type)}
+              lead={
+                <span class="log-ic" style={{'--c': LOG_STYLE[it.type].color}}>
+                  {LOG_STYLE[it.type].emoji}
+                </span>
+              }
+              title={it.label}
+            />
           )}
         </For>
-      </Section>
+      </ListSection>
     </div>
   );
 }

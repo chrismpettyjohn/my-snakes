@@ -1,11 +1,9 @@
 import {ago} from '../lib/format';
-import {Icon} from '../lib/icons';
-import {createAction} from '../lib/action';
 import {useNavigate} from '@solidjs/router';
-import {PageHead, Section} from '../lib/ui';
 import {createResource, For, Show} from 'solid-js';
 import type {UserNotification} from '@snake/shared';
 import {fetchInbox, markAllRead, markRead, setUnread} from '../lib/notifications';
+import {Button, Cell, createAction, Icon, IconButton, ListSection, PageHead} from 'my-design-kit';
 
 export default function Notifications() {
   const nav = useNavigate();
@@ -44,33 +42,37 @@ export default function Notifications() {
     <>
       <PageHead title="Notifications" sub={unread() ? `${unread()} unread` : 'All caught up'}>
         <Show when={unread() > 0}>
-          <button type="button" class="btn gray" disabled={busy()} onClick={readAll}>
+          <Button variant="gray" disabled={busy()} onClick={readAll}>
             Mark All as Read
-          </button>
+          </Button>
         </Show>
       </PageHead>
       <Show when={error()}>
-        <p class="error">{error()}</p>
+        <p class="dk-error">{error()}</p>
       </Show>
-      <Section foot="Marking a notification as read removes its Discord DM. It stays here in your history.">
-        <For each={items()} fallback={<div class="cell detail">No notifications yet.</div>}>
+      <ListSection foot="Marking a notification as read removes its Discord DM. It stays here in your history.">
+        <For each={items()} fallback={<Cell detail="No notifications yet." />}>
           {n => (
-            <div class={`cell notification ${n.readAt ? 'read' : 'unread'}`}>
+            <Cell
+              class={`notification ${n.readAt ? 'read' : 'unread'}`}
+              trailing={
+                <Show when={!n.readAt}>
+                  <IconButton label="Mark as read" disabled={busy()} onClick={() => void read(n)}>
+                    {Icon.check()}
+                  </IconButton>
+                </Show>
+              }
+            >
               <span class="notification-dot" />
-              <button type="button" class="grow notification-body" onClick={() => void open(n)}>
-                <span class="title">{n.title}</span>
-                <span class="detail">{n.body}</span>
-                <span class="detail">{ago(n.createdAt)}</span>
+              <button type="button" class="notification-body" onClick={() => void open(n)}>
+                <span class="dk-cell-title">{n.title}</span>
+                <span class="dk-cell-detail">{n.body}</span>
+                <span class="dk-cell-detail">{ago(n.createdAt)}</span>
               </button>
-              <Show when={!n.readAt}>
-                <button type="button" class="icon-btn" aria-label="Mark as read" title="Mark as read" disabled={busy()} onClick={() => void read(n)}>
-                  {Icon.check()}
-                </button>
-              </Show>
-            </div>
+            </Cell>
           )}
         </For>
-      </Section>
+      </ListSection>
     </>
   );
 }

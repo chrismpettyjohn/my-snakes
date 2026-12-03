@@ -1,5 +1,5 @@
 import {api} from './api';
-import {storage} from './storage';
+import {storage} from 'my-design-kit';
 import type {DiscordAuthUrl} from '@snake/shared';
 
 export const OAUTH_STATE_KEY = 'snake.oauthState';
