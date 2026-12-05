@@ -1,26 +1,6 @@
-import postgres from 'postgres';
-import * as schema from './schema';
-import {DATABASE_URL} from '../config';
-import {runMigrations} from './migrate';
-import {Global, Module} from '@nestjs/common';
-import {drizzle, type PostgresJsDatabase} from 'drizzle-orm/postgres-js';
+import type * as schema from './schema';
+import type {PostgresJsDatabase} from 'drizzle-orm/postgres-js';
 
-export const DB = Symbol('DB');
+export {DB} from '@ex-operato/api-kit';
 export type Db = PostgresJsDatabase<typeof schema>;
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
-
-@Global()
-@Module({
-  providers: [
-    {
-      provide: DB,
-      useFactory: async (): Promise<Db> => {
-        const db = drizzle(postgres(DATABASE_URL, {onnotice: () => {}}), {schema});
-        await runMigrations(db);
-        return db;
-      },
-    },
-  ],
-  exports: [DB],
-})
-export class DbModule {}

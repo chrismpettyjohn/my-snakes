@@ -1,5 +1,5 @@
 import {Show, type JSX} from 'solid-js';
-import {CellContent, Icon, IconButton} from 'my-design-kit';
+import {CellContent, Icon, IconButton} from '@ex-operato/design-kit';
 
 const onActivate = (fn: () => void) => (e: KeyboardEvent) => {
   if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {

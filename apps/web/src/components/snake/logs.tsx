@@ -3,7 +3,7 @@ import {dayKey} from '../../lib/date';
 import {clock} from '../../lib/format';
 import {LOG_STYLE} from '../../lib/art';
 import type {SnakeLog} from '@snake/shared';
-import {CellContent, createAction, SwipeRow} from 'my-design-kit';
+import {CellContent, createAction, SwipeRow} from '@ex-operato/design-kit';
 import {createMemo, createResource, createSignal, For, Show} from 'solid-js';
 
 export function createLogs(p: {path: () => string; from: () => Date; to: () => Date; keep?: (l: SnakeLog) => boolean}) {

@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import type {User} from './auth';
+import type {User} from '@ex-operato/api-kit/contracts';
 
 export const HomeRole = z.enum(['owner', 'member']);
 export type HomeRole = z.infer<typeof HomeRole>;

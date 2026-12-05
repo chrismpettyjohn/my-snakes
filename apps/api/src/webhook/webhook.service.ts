@@ -1,7 +1,7 @@
 import {API_URL} from '../config';
+import {randomToken} from '@ex-operato/api-kit';
 import {and, eq, sql} from 'drizzle-orm';
 import {timingSafeEqual} from 'node:crypto';
-import {randomToken} from '../common/crypto';
 import {DB, type Db, type Tx} from '../db/db.module';
 import type {WebhookProviderName} from '@snake/shared';
 import {DiscoveryService, Reflector} from '@nestjs/core';

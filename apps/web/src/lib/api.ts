@@ -1,5 +1,5 @@
 import {API_URL} from '../config';
-import {storage} from 'my-design-kit';
+import {storage} from '@ex-operato/design-kit';
 import type {Me} from '@snake/shared';
 import {checkVersion} from './version';
 import {createResource, createSignal} from 'solid-js';

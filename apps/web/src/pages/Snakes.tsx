@@ -28,7 +28,7 @@ import {
   Sheet,
   StatusDot,
   storage,
-} from 'my-design-kit';
+} from '@ex-operato/design-kit';
 
 const STATUS_REFRESH_MS = 30_000;
 const COLLAPSED_KEY = 'collapsed';

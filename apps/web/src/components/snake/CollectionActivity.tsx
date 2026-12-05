@@ -2,7 +2,7 @@ import {monthSpan} from '../../lib/format';
 import {createLogs, LogRows} from './logs';
 import {createMemo, createSignal, Show} from 'solid-js';
 import {addDays, addMonths, midnight, monthOf, weekOf} from '../../lib/date';
-import {Cell, createStoredSignal, Icon, ListSection, MonthCalendar, PillButton, WeekStrip} from 'my-design-kit';
+import {Cell, createStoredSignal, Icon, ListSection, MonthCalendar, PillButton, WeekStrip} from '@ex-operato/design-kit';
 
 const isSpan = (v: string): v is 'week' | 'month' => v === 'week' || v === 'month';
 

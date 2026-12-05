@@ -1,4 +1,4 @@
-import 'my-design-kit/styles.css';
+import '@ex-operato/design-kit/styles.css';
 import './styles.css';
 import Login from './pages/Login';
 import {homeId} from './lib/home';
@@ -13,7 +13,7 @@ import {watchUnread} from './lib/notifications';
 import AuthCallback from './pages/AuthCallback';
 import Notifications from './pages/Notifications';
 import {createEffect, Show, type JSX} from 'solid-js';
-import {Brand, Container, Navbar} from 'my-design-kit';
+import {Brand, Container, Navbar} from '@ex-operato/design-kit';
 import {Router, Route, Navigate, type RouteSectionProps} from '@solidjs/router';
 
 function Layout(props: RouteSectionProps) {

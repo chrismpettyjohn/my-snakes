@@ -1,3 +1,4 @@
+import {userColumns} from '@ex-operato/api-kit';
 import {CollectionColor, CollectionIcon, DeviceKind, HomeRole, LogEventType, Sex, WebhookProviderName, type SensorRole} from '@snake/shared';
 import {
   pgTable,
@@ -13,7 +14,6 @@ import {
   index,
   uniqueIndex,
   pgEnum,
-  boolean,
 } from 'drizzle-orm/pg-core';
 
 const id = () => uuid('id').primaryKey().defaultRandom();
@@ -26,49 +26,12 @@ export const logType = pgEnum('log_type', LogEventType.options);
 export const webhookProvider = pgEnum('webhook_provider', WebhookProviderName.options);
 
 export const users = pgTable('users', {
-  id: id(),
-  discordId: text('discord_id').unique(),
-  username: text('username'),
-  email: text('email').notNull().unique(),
-  displayName: text('display_name').notNull(),
-  avatar: text('avatar'),
+  ...userColumns(),
   goveeApiKeyEnc: text('govee_api_key_enc'),
   goveeAccountEmail: text('govee_account_email'),
   goveeLastSyncAt: timestamp('govee_last_sync_at', {withTimezone: true}),
   goveeLastError: text('govee_last_error'),
-  discordAppInstalled: boolean('discord_app_installed').notNull().default(false),
-  discordDmEnabled: boolean('discord_dm_enabled').notNull().default(true),
-  discordDmBlocked: boolean('discord_dm_blocked').notNull().default(false),
-  createdAt: createdAt(),
 });
-
-export const notifications = pgTable(
-  'notifications',
-  {
-    id: id(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id, {onDelete: 'cascade'}),
-    title: text('title').notNull(),
-    body: text('body').notNull(),
-    url: text('url'),
-    readAt: timestamp('read_at', {withTimezone: true}),
-    createdAt: createdAt(),
-  },
-  t => [index('notifications_user_created_idx').on(t.userId, t.createdAt)],
-);
-
-export const notificationDeliveries = pgTable(
-  'notification_deliveries',
-  {
-    notificationId: uuid('notification_id')
-      .notNull()
-      .references(() => notifications.id, {onDelete: 'cascade'}),
-    provider: text('provider').notNull(),
-    ref: text('ref').notNull(),
-  },
-  t => [primaryKey({columns: [t.notificationId, t.provider]})],
-);
 
 export const homes = pgTable('homes', {
   id: id(),
@@ -153,21 +116,6 @@ export const devices = pgTable(
   t => [index('devices_owner_idx').on(t.ownerId), uniqueIndex('devices_owner_kind_ext_idx').on(t.ownerId, t.kind, t.externalId)],
 );
 
-export const bridges = pgTable(
-  'bridges',
-  {
-    id: id(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id, {onDelete: 'cascade'}),
-    tokenHash: text('token_hash').notNull().unique(),
-    hostname: text('hostname'),
-    lastSeenAt: timestamp('last_seen_at', {withTimezone: true}),
-    createdAt: createdAt(),
-  },
-  t => [index('bridges_user_idx').on(t.userId)],
-);
-
 export const webhooks = pgTable(
   'webhooks',
   {
@@ -233,3 +181,5 @@ export const rawUploads = pgTable('raw_uploads', {
   body: text('body').notNull(),
   receivedAt: timestamp('received_at', {withTimezone: true}).notNull().defaultNow(),
 });
+
+export {bridges, notificationDeliveries, notifications} from '@ex-operato/api-kit';

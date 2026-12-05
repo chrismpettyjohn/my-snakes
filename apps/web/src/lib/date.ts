@@ -1,4 +1,4 @@
-import {date} from 'my-design-kit';
+import {date} from '@ex-operato/design-kit';
 
 export const {addDays, addMonths, dayKey, midnight, monthOf, sameDay, weekOf} = date;
 

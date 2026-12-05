@@ -1,6 +1,6 @@
+import {errorMessage} from '@ex-operato/api-kit';
 import {DB, type Db} from '../db/db.module';
 import {devices, users} from '../db/schema';
-import {errorMessage} from '../common/errors';
 import {and, eq, isNotNull} from 'drizzle-orm';
 import {govee, type GoveeDevice} from './govee.client';
 import {ReadingService} from '../reading/reading.service';

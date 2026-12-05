@@ -25,14 +25,4 @@ export interface BridgeSyncResult {
   herpstats: {mac: string; deviceId: string; name: string; webhook: {url: string; apiKey: string}}[];
 }
 
-export interface Bridge {
-  id: string;
-  hostname: string | null;
-  createdAt: string;
-  lastSeenAt: string | null;
-}
-
-export interface CreatedBridge {
-  bridge: Bridge;
-  install: {unix: string; windows: string};
-}
+export type {Bridge, CreatedBridge} from '@ex-operato/api-kit/contracts';

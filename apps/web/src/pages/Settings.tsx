@@ -24,7 +24,7 @@ import {
   Row,
   StatusDot,
   type SheetAction,
-} from 'my-design-kit';
+} from '@ex-operato/design-kit';
 
 const ONLINE_MS = 5 * 60_000;
 const GOVEE_ACCOUNT = 'govee-account';

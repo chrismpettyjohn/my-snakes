@@ -1,6 +1,6 @@
-import {ZodPipe} from '../common/zod.pipe';
+import {UserId} from '@ex-operato/api-kit';
+import {ZodPipe} from '@ex-operato/api-kit';
 import {HomeService} from './home.service';
-import {UserId} from '../auth/auth.decorators';
 import {StatusService} from './status.service';
 import {AccessService} from '../common/access.service';
 import {Body, Controller, Get, Param, Post, Put} from '@nestjs/common';

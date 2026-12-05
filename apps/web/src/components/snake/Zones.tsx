@@ -2,7 +2,7 @@ import {LOG_STYLE} from '../../lib/art';
 import {ago, day, since} from '../../lib/format';
 import {Icon, ZONE_GLYPH} from '../../lib/icons';
 import {For, Match, Show, Switch, type JSX} from 'solid-js';
-import {Accordion, Cell, Stat, StatGrid, type StatState} from 'my-design-kit';
+import {Accordion, Cell, Stat, StatGrid, type StatState} from '@ex-operato/design-kit';
 import {ambientHealth, rangesFor, rate, zoneHealth, type Health} from './health';
 import {ROLE_LABEL, SENSOR_ROLES, ambient, type LogEventType, type Snake, type SnakeStatus, type SensorRole, type Zone} from '@snake/shared';
 
