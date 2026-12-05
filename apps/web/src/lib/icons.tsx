@@ -1,4 +1,4 @@
-import {Icon as KitIcon, IconTile, svgIcon, type GradientName} from 'my-design-kit';
+import {Icon as KitIcon, IconTile, svgIcon, type GradientName} from '@ex-operato/design-kit';
 import type {CollectionColor, CollectionIcon, DeviceKind, SensorRole} from '@snake/shared';
 
 export const Icon = {

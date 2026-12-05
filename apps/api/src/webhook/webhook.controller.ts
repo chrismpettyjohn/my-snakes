@@ -1,6 +1,6 @@
+import {Public} from '@ex-operato/api-kit';
 import type {Request} from 'express';
-import {bearerToken} from '../auth/bearer';
-import {Public} from '../auth/auth.decorators';
+import {bearerToken} from '@ex-operato/api-kit';
 import {WebhookService} from './webhook.service';
 import {Controller, HttpCode, Param, Post, Req, UnauthorizedException} from '@nestjs/common';
 

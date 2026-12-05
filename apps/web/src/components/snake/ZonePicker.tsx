@@ -5,7 +5,7 @@ import {plural} from '../../lib/format';
 import {DeviceTile, ZONE_GLYPH} from '../../lib/icons';
 import {assignSensor, fetchDevices} from '../../lib/device';
 import {createEffect, createResource, createSignal, For, Show} from 'solid-js';
-import {Accordion, AccordionGroup, Cell, createAction, Icon, ListSection, Sheet, SheetHero} from 'my-design-kit';
+import {Accordion, AccordionGroup, Cell, createAction, Icon, ListSection, Sheet, SheetHero} from '@ex-operato/design-kit';
 import {ROLE_KIND, ROLE_LABEL, type Device, type DeviceChannel, type SensorRole, type Snake, type SnakeStatus} from '@snake/shared';
 
 export type ZonePick = {s: SnakeStatus; role: SensorRole; homeId?: string; snake?: Snake};

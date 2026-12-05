@@ -1,5 +1,6 @@
 import {ago, plural} from '../lib/format';
 import {api, logout, me} from '../lib/api';
+import {onRealtime} from '../lib/realtime';
 import {assignSensor, fetchDevices} from '../lib/device';
 import {DeviceHead} from '../components/setting/DeviceHead';
 import {ChannelCell} from '../components/setting/ChannelCell';
@@ -24,7 +25,7 @@ import {
   Row,
   StatusDot,
   type SheetAction,
-} from 'my-design-kit';
+} from '@ex-operato/design-kit';
 
 const ONLINE_MS = 5 * 60_000;
 const GOVEE_ACCOUNT = 'govee-account';
@@ -35,6 +36,7 @@ type SheetId = 'govee' | 'member' | 'home';
 
 export default function Settings() {
   const [data, {refetch}] = createResource(homeId, fetchDevices);
+  onRealtime('devices', () => void refetch());
   const [members, {refetch: refetchMembers}] = createResource(homeId, id => api<Member[]>(`/homes/${id}/members`));
   const herpstats = () => data()?.devices.filter(d => d.kind === 'herpstat') ?? [];
   const govees = () => data()?.devices.filter(d => d.kind === 'govee') ?? [];

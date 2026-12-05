@@ -2,7 +2,7 @@ import {logout, me} from './api';
 import {For, Show} from 'solid-js';
 import {badgeText, unread} from './notifications';
 import {homeId, homes, selectAll, selectHome, showAll} from './home';
-import {Avatar, Menu, MenuHeader, MenuItem, MenuLabel, MenuSeparator, MenuTrigger} from 'my-design-kit';
+import {Avatar, Menu, MenuHeader, MenuItem, MenuLabel, MenuSeparator, MenuTrigger} from '@ex-operato/design-kit';
 
 function CountBadge(p: {count: number; onAvatar?: boolean}) {
   return (

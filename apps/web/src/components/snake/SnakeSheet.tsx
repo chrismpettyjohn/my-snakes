@@ -7,7 +7,7 @@ import {createSignal, For, Match, Show, Switch} from 'solid-js';
 import {findSpecies, type SpeciesPreset} from '../../lib/species';
 import type {SensorRole, Snake, SnakeStatus} from '@snake/shared';
 import {ActivityLog, AddActivityForm, ADD_ACTIVITY_FORM} from './ActivityLog';
-import {Accordion, AccordionGroup, Alert, Cell, ListSection, Sheet, SheetHero} from 'my-design-kit';
+import {Accordion, AccordionGroup, Alert, Cell, ListSection, Sheet, SheetHero} from '@ex-operato/design-kit';
 
 type Mode = 'view' | 'edit' | 'add';
 const TITLES: Record<Mode, string> = {view: '', edit: 'Edit', add: 'Add Activity'};

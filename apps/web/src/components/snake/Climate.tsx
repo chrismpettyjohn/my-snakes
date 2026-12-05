@@ -1,6 +1,6 @@
 import {api} from '../../lib/api';
 import {rangesFor} from './health';
-import {Accordion, AccordionGroup, createStoredSignal, ListSection, Segmented} from 'my-design-kit';
+import {Accordion, AccordionGroup, createStoredSignal, ListSection, Segmented} from '@ex-operato/design-kit';
 import {createMemo, createResource, createSignal, For, onCleanup, onMount, Show, type JSX} from 'solid-js';
 import {
   CLIMATE_RANGES,

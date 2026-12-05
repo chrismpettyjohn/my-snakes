@@ -6,7 +6,7 @@ import {createLogs, LogRows} from './logs';
 import {createMemo, createSignal, For, Show} from 'solid-js';
 import {addDays, midnight, onDay, toLocalInput, weekOf} from '../../lib/date';
 import {isFutureLog, type CreateLogInput, type LogEventType} from '@snake/shared';
-import {Accordion, Cell, createAction, Icon, ListSection, PillButton, WeekStrip} from 'my-design-kit';
+import {Accordion, Cell, createAction, Icon, ListSection, PillButton, WeekStrip} from '@ex-operato/design-kit';
 
 export const ADD_ACTIVITY_FORM = 'add-activity';
 const ADDABLE = QUICK_LOG.flatMap(g => g.items);

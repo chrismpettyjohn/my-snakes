@@ -2,7 +2,7 @@ import {api} from '../../lib/api';
 import {LOG_STYLE} from '../../lib/art';
 import type {LogEventType} from '@snake/shared';
 import {createSignal, For, Show} from 'solid-js';
-import {Icon, IconButton, Menu, MenuItem, MenuLabel} from 'my-design-kit';
+import {Icon, IconButton, Menu, MenuItem, MenuLabel} from '@ex-operato/design-kit';
 
 export type LogItem = {label: string; type: LogEventType};
 

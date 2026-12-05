@@ -20,7 +20,12 @@ $Name = if ($local) { 'snake-bridge-local' } else { 'snake-bridge' }
 
 Write-Host "Building $Name image..."
 if ($local) {
-  "FROM oven/bun:1-alpine`nCOPY src/agent.ts /app/agent.ts`nCMD [`"bun`", `"/app/agent.ts`"]`n" | docker build --pull -q -t $Name -f - $local | Out-Null
+  if (-not (Get-Command bun -ErrorAction SilentlyContinue)) { Write-Error 'bun is required to build the bridge from source'; return }
+  $build = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid())
+  New-Item -ItemType Directory $build | Out-Null
+  bun build (Join-Path $local 'src\agent.ts') --target=bun --outfile (Join-Path $build 'agent.ts') | Out-Null
+  "FROM oven/bun:1-alpine`nCOPY agent.ts /app/agent.ts`nCMD [`"bun`", `"/app/agent.ts`"]`n" | docker build --pull -q -t $Name -f - $build | Out-Null
+  Remove-Item -Recurse -Force $build
 } else {
   "FROM oven/bun:1-alpine`nADD --chmod=644 $ApiUrl/bridge/agent.ts /app/agent.ts`nCMD [`"bun`", `"/app/agent.ts`"]`n" | docker build --pull --no-cache -q -t $Name - | Out-Null
 }

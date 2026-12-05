@@ -1,10 +1,12 @@
+import {env} from '../config';
 import postgres from 'postgres';
 import * as schema from './schema';
-import {DATABASE_URL} from '../config';
-import {runMigrations} from './migrate';
+import {migrator} from './migrate';
+import {setupTimescale} from './timescale';
 import {drizzle} from 'drizzle-orm/postgres-js';
 
-const client = postgres(DATABASE_URL, {max: 1, onnotice: () => {}});
-await runMigrations(drizzle(client, {schema}));
+for (const name of await migrator.up()) console.log(`migrated ${name}`);
+const client = postgres(env.databaseUrl, {max: 1, onnotice: () => {}});
+await setupTimescale(drizzle(client, {schema}));
 await client.end();
 console.log('Migrations applied');

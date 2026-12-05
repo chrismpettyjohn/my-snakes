@@ -1,4 +1,4 @@
-import {UserId} from '../auth/auth.decorators';
+import {UserId} from '@ex-operato/api-kit';
 import {HerpstatService} from './herpstat.service';
 import {Controller, Get, Param} from '@nestjs/common';
 import {AccessService} from '../common/access.service';

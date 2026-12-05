@@ -6,7 +6,7 @@ import {createLogs, LogRows} from './logs';
 import {createMemo, createSignal, For, Show} from 'solid-js';
 import {addMonths, midnight, monthOf, onDay, sameDay} from '../../lib/date';
 import type {CreateLogInput, LogEventType, SnakeStatus} from '@snake/shared';
-import {Cell, createAction, ListSection, MonthCalendar, Sheet} from 'my-design-kit';
+import {Cell, createAction, ListSection, MonthCalendar, Sheet} from '@ex-operato/design-kit';
 
 type Group = (typeof QUICK_LOG)[number];
 

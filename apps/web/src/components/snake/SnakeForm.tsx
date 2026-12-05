@@ -5,7 +5,7 @@ import {toThumb} from '../../lib/image';
 import {createSignal, For, Show} from 'solid-js';
 import {findSpecies, SPECIES, type SpeciesPreset} from '../../lib/species';
 import type {AlertRanges, Sex, Snake, UpsertSnakeInput} from '@snake/shared';
-import {Button, Cell, createAction, formValue, Icon, ListSection, Segmented} from 'my-design-kit';
+import {Button, Cell, createAction, formValue, Icon, ListSection, Segmented} from '@ex-operato/design-kit';
 
 const OTHER = '__other';
 const SEXES = [

@@ -37,8 +37,12 @@ NAME=snake-bridge${LOCAL:+-local}
 
 echo "Building $NAME image${LOCAL:+ from $LOCAL}…"
 if [ -n "$LOCAL" ]; then
-  printf 'FROM oven/bun:1-alpine\nCOPY src/agent.ts /app/agent.ts\nCMD ["bun", "/app/agent.ts"]\n' |
-    docker build --pull -q -t "$NAME" -f - "$LOCAL" >/dev/null
+  command -v bun >/dev/null 2>&1 || fail "bun is required to build the bridge from source"
+  BUILD="$(mktemp -d)"
+  trap 'rm -rf "$BUILD"' EXIT
+  bun build "$LOCAL/src/agent.ts" --target=bun --outfile "$BUILD/agent.ts" >/dev/null
+  printf 'FROM oven/bun:1-alpine\nCOPY agent.ts /app/agent.ts\nCMD ["bun", "/app/agent.ts"]\n' |
+    docker build --pull -q -t "$NAME" -f - "$BUILD" >/dev/null
 else
   printf 'FROM oven/bun:1-alpine\nADD --chmod=644 %s/bridge/agent.ts /app/agent.ts\nCMD ["bun", "/app/agent.ts"]\n' "$API_URL" |
     docker build --pull --no-cache -q -t "$NAME" - >/dev/null

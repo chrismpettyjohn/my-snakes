@@ -1,7 +1,7 @@
+import {UserId} from '@ex-operato/api-kit';
+import {ZodPipe} from '@ex-operato/api-kit';
 import {LogService} from './log.service';
-import {ZodPipe} from '../common/zod.pipe';
 import {SnakeService} from './snake.service';
-import {UserId} from '../auth/auth.decorators';
 import {AccessService} from '../common/access.service';
 import {Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Query} from '@nestjs/common';
 import {CreateLogInput, LogRangeQuery, MoveSnakeInput, ReorderSnakesInput, UpsertSnakeInput} from '@snake/shared';

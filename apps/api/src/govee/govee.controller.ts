@@ -1,6 +1,6 @@
-import {ZodPipe} from '../common/zod.pipe';
+import {UserId} from '@ex-operato/api-kit';
+import {ZodPipe} from '@ex-operato/api-kit';
 import {GoveeService} from './govee.service';
-import {UserId} from '../auth/auth.decorators';
 import {SetGoveeKeyInput} from '@snake/shared';
 import {BadRequestException, Body, Controller, Delete, Post, Put} from '@nestjs/common';
 

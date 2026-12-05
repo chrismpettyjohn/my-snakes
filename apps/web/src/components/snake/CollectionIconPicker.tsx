@@ -1,6 +1,6 @@
 import {createEffect, createSignal, Show} from 'solid-js';
 import {CollectionColor, CollectionIcon} from '@snake/shared';
-import {Cell, GlyphPicker, gradient, Icon, SwatchPicker} from 'my-design-kit';
+import {Cell, GlyphPicker, gradient, Icon, SwatchPicker} from '@ex-operato/design-kit';
 import {COLLECTION_GLYPH, COLLECTION_ICON_LABEL, CollectionTile} from '../../lib/icons';
 
 const COLOR_OPTIONS = CollectionColor.options.map(c => ({value: c, color: gradient(c), label: c}));

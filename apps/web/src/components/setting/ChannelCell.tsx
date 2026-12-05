@@ -1,6 +1,6 @@
 import {For, Show} from 'solid-js';
 import {SnakePic} from '../../lib/art';
-import {CellContent, Icon, IconButton} from 'my-design-kit';
+import {CellContent, Icon, IconButton} from '@ex-operato/design-kit';
 import {ROLE_LABEL, rolesFor, type Device, type DeviceChannel, type LinkableSnake, type SensorRole} from '@snake/shared';
 
 const optionValue = (snakeId: string, role: SensorRole | null) => `${snakeId}|${role ?? ''}`;

@@ -1,7 +1,8 @@
 import {DB, type Db} from '../db/db.module';
 import {devices, users} from '../db/schema';
-import {errorMessage} from '../common/errors';
 import {and, eq, isNotNull} from 'drizzle-orm';
+import {errorMessage} from '@ex-operato/api-kit';
+import {LiveService} from '../common/live.service';
 import {govee, type GoveeDevice} from './govee.client';
 import {ReadingService} from '../reading/reading.service';
 import {decryptSecret, encryptSecret} from '../common/crypto';
@@ -25,6 +26,7 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
   constructor(
     @Inject(DB) private db: Db,
     private reading: ReadingService,
+    private live: LiveService,
   ) {}
 
   onApplicationBootstrap() {
@@ -135,6 +137,7 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
     const now = new Date();
     await this.reading.record(d.id, rows, now);
     await this.setDevice(d.id, {lastSeenAt: now, lastError: null});
+    this.live.readingsArrived(d.id);
   }
 
   private async setUserError(userId: string, msg: string) {

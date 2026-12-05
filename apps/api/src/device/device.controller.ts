@@ -1,5 +1,5 @@
-import {ZodPipe} from '../common/zod.pipe';
-import {UserId} from '../auth/auth.decorators';
+import {UserId} from '@ex-operato/api-kit';
+import {ZodPipe} from '@ex-operato/api-kit';
 import {DeviceService} from './device.service';
 import {AssignSensorInput} from '@snake/shared';
 import {AccessService} from '../common/access.service';
