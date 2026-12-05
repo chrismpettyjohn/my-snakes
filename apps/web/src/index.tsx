@@ -8,6 +8,7 @@ import {render} from 'solid-js/web';
 import Settings from './pages/Settings';
 import {UserMenu} from './lib/UserMenu';
 import {watchVersion} from './lib/version';
+import {startRealtime} from './lib/realtime';
 import {reconnectDiscord} from './lib/signin';
 import {watchUnread} from './lib/notifications';
 import AuthCallback from './pages/AuthCallback';
@@ -35,6 +36,7 @@ function Layout(props: RouteSectionProps) {
 }
 
 watchVersion();
+startRealtime();
 watchUnread();
 
 render(

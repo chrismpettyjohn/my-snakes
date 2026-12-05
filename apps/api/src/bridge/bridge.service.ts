@@ -2,17 +2,37 @@ import {and, eq, isNull} from 'drizzle-orm';
 import {DB, type Db} from '../db/db.module';
 import {devices, webhooks} from '../db/schema';
 import {Inject, Injectable} from '@nestjs/common';
+import {LiveService} from '../common/live.service';
 import {toWebhook, WebhookService} from '../webhook/webhook.service';
-import type {BridgeSyncInput, BridgeSyncResult} from '@snake/shared';
+import type {BridgeHerpstatsInput, BridgeHerpstatsResult, BridgeStatusInput, BridgeSyncInput, BridgeSyncResult} from '@snake/shared';
 
-type Herpstat = BridgeSyncInput['herpstats'][number];
+type Herpstat = Pick<BridgeSyncInput['herpstats'][number], 'mac' | 'nickname' | 'outputs'>;
 
 @Injectable()
 export class BridgeService {
   constructor(
     @Inject(DB) private db: Db,
     private webhook: WebhookService,
+    private live: LiveService,
   ) {}
+
+  async herpstats(userId: string, input: BridgeHerpstatsInput): Promise<BridgeHerpstatsResult> {
+    const out: BridgeHerpstatsResult['herpstats'] = [];
+    for (const h of input.herpstats) {
+      const d = await this.deviceFor(userId, h);
+      out.push({mac: h.mac, name: d.name});
+    }
+    this.live.devicesChanged(userId);
+    return {herpstats: out};
+  }
+
+  async status(userId: string, input: BridgeStatusInput) {
+    const [d] = await this.db
+      .select()
+      .from(devices)
+      .where(and(eq(devices.ownerId, userId), eq(devices.kind, 'herpstat'), eq(devices.externalId, input.mac)));
+    await this.webhook.receiveForDevice(d ?? (await this.deviceFor(userId, {mac: input.mac})), input.body);
+  }
 
   async sync(userId: string, input: BridgeSyncInput): Promise<BridgeSyncResult> {
     const out: BridgeSyncResult['herpstats'] = [];

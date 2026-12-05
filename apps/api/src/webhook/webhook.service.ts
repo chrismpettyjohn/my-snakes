@@ -1,7 +1,8 @@
 import {API_URL} from '../config';
-import {randomToken} from '@ex-operato/api-kit';
 import {and, eq, sql} from 'drizzle-orm';
 import {timingSafeEqual} from 'node:crypto';
+import {randomToken} from '@ex-operato/api-kit';
+import {LiveService} from '../common/live.service';
 import {DB, type Db, type Tx} from '../db/db.module';
 import type {WebhookProviderName} from '@snake/shared';
 import {DiscoveryService, Reflector} from '@nestjs/core';
@@ -40,6 +41,7 @@ export class WebhookService implements OnModuleInit {
     @Inject(DB) private db: Db,
     private discovery: DiscoveryService,
     private reflector: Reflector,
+    private live: LiveService,
   ) {}
 
   onModuleInit() {
@@ -58,9 +60,13 @@ export class WebhookService implements OnModuleInit {
   }
 
   async create(d: DeviceRow, tx: Db | Tx = this.db) {
+    return toWebhook(await this.createRow(d, tx));
+  }
+
+  private async createRow(d: DeviceRow, tx: Db | Tx = this.db) {
     const provider = this.providerFor(d);
     const [w] = await tx.insert(webhooks).values({userId: d.ownerId, deviceId: d.id, provider, apiKey: randomToken()}).returning();
-    return toWebhook(w!);
+    return w!;
   }
 
   async receive(u: Delivery) {
@@ -71,7 +77,16 @@ export class WebhookService implements OnModuleInit {
       .innerJoin(devices, and(eq(devices.id, webhooks.deviceId), eq(devices.ownerId, webhooks.userId)))
       .where(eq(webhooks.id, u.webhookId));
     if (!row || !sameKey(u.apiKey, row.webhook.apiKey)) throw new UnauthorizedException('Unknown webhook');
-    const {device, webhook} = row;
+    return this.ingest(row.webhook, row.device, u);
+  }
+
+  async receiveForDevice(device: DeviceRow, body: string, contentType = 'application/json') {
+    const [w] = await this.db.select().from(webhooks).where(eq(webhooks.deviceId, device.id)).orderBy(webhooks.createdAt).limit(1);
+    const webhook = w ?? (await this.createRow(device));
+    return this.ingest(webhook, device, {body, contentType, headers: {}});
+  }
+
+  private async ingest(webhook: WebhookRow, device: DeviceRow, u: Pick<Delivery, 'body' | 'contentType' | 'headers'>) {
     const provider = this.providers.get(webhook.provider);
     if (!provider || provider.deviceKind !== device.kind) throw new UnauthorizedException('Unknown webhook');
 
@@ -89,6 +104,7 @@ export class WebhookService implements OnModuleInit {
       return r;
     });
     await this.pruneRaw(device.id);
+    this.live.readingsArrived(device.id);
     return {ok: true, ...result};
   }
 

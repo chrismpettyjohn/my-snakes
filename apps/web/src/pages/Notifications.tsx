@@ -1,4 +1,5 @@
 import {ago} from '../lib/format';
+import {onRealtime} from '../lib/realtime';
 import {useNavigate} from '@solidjs/router';
 import {createResource, For, Show} from 'solid-js';
 import type {UserNotification} from '@snake/shared';
@@ -7,7 +8,8 @@ import {Button, Cell, createAction, Icon, IconButton, ListSection, PageHead} fro
 
 export default function Notifications() {
   const nav = useNavigate();
-  const [inbox, {mutate}] = createResource(fetchInbox);
+  const [inbox, {mutate, refetch}] = createResource(fetchInbox);
+  onRealtime('notifications', () => void refetch());
   const {busy, error, run} = createAction();
   const items = () => inbox()?.items ?? [];
   const unread = () => inbox()?.unread ?? 0;

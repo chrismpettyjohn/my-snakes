@@ -1,6 +1,7 @@
 import {api} from '../../lib/api';
 import {ago} from '../../lib/format';
 import {TILE} from '../../lib/icons';
+import {onRealtime} from '../../lib/realtime';
 import type {Bridge, CreatedBridge} from '@snake/shared';
 import {createResource, createSignal, For, Show} from 'solid-js';
 import {Cell, CopyCell, createAction, Icon, IconButton, IconTile, ListSection, Row, Sheet, StatusDot} from '@ex-operato/design-kit';
@@ -10,6 +11,7 @@ const online = (b: Bridge) => !!b.lastSeenAt && Date.now() - new Date(b.lastSeen
 
 export function BridgeSection(p: {onChange: () => void; onError: (msg: string) => void}) {
   const [bridges, {refetch}] = createResource(() => api<Bridge[]>('/bridges'));
+  onRealtime('devices', () => void refetch());
   const [created, setCreated] = createSignal<CreatedBridge | null>(null);
   const {busy, run: act} = createAction(p.onError);
 

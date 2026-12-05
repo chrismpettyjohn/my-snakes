@@ -1,6 +1,6 @@
 # MySnakes LAN Bridge
 
-Herpstat SpyderWeb units can't send HTTPS, so the bridge runs on a computer on the same network, reads each Herpstat's status, and forwards it to MySnakes.
+Herpstat SpyderWeb units can't send HTTPS, so the bridge runs on a computer on the same network, reads each Herpstat's status, and forwards it to MySnakes. It keeps a live connection to MySnakes (MQTT over a WebSocket at `/mqtt`), so each reading shows up in the app as soon as it's read, without the page polling.
 
 ## Before you start
 - Install [Docker](https://docs.docker.com/get-docker/) on a computer that stays on and is on the same network as your Herpstats.

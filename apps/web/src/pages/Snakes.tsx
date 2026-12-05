@@ -1,6 +1,7 @@
 import {api} from '../lib/api';
 import {A} from '@solidjs/router';
 import {plural} from '../lib/format';
+import {onRealtime} from '../lib/realtime';
 import {EmptyScene, SnakePic} from '../lib/art';
 import {CollectionTile, Icon} from '../lib/icons';
 import type {Snake, SnakeStatus} from '@snake/shared';
@@ -12,8 +13,8 @@ import {ActivitySheet} from '../components/snake/ActivitySheet';
 import {createReorder} from '../components/snake/createReorder';
 import {ZonePicker, type ZonePick} from '../components/snake/ZonePicker';
 import {CollectionActivity} from '../components/snake/CollectionActivity';
+import {createMemo, createResource, createSignal, For, Show} from 'solid-js';
 import {CollectionIconPicker} from '../components/snake/CollectionIconPicker';
-import {createMemo, createResource, createSignal, For, onCleanup, Show} from 'solid-js';
 import {currentHome, cycleHome, homeId, homes, isOwner, nextHome, refetchHomes, showAll} from '../lib/home';
 import {
   Button,
@@ -30,7 +31,6 @@ import {
   storage,
 } from '@ex-operato/design-kit';
 
-const STATUS_REFRESH_MS = 30_000;
 const COLLAPSED_KEY = 'collapsed';
 
 export default function Snakes() {
@@ -39,8 +39,7 @@ export default function Snakes() {
     (await Promise.all(ids.split(',').map(id => api<T[]>(`/homes/${id}/${path}`).then(l => l.map(x => ({...x, homeId: id})))))).flat();
   const [status, {refetch: refetchStatus}] = createResource(scope, ids => fromEach<SnakeStatus>(ids, 'status'));
   const [snakes, {refetch: refetchSnakes}] = createResource(scope, ids => fromEach<Snake>(ids, 'snakes'));
-  const timer = setInterval(refetchStatus, STATUS_REFRESH_MS);
-  onCleanup(() => clearInterval(timer));
+  onRealtime('status', e => (e.type === 'ready' || scope().split(',').includes(String(e.homeId))) && void refetchStatus());
   const refresh = () => {
     void refetchStatus();
     void refetchSnakes();

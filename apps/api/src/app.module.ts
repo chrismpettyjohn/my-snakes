@@ -14,13 +14,14 @@ import {WebhookModule} from './webhook/webhook.module';
 import {HerpstatModule} from './herpstat/herpstat.module';
 import {agentSource, agentVersion} from '@snake/lan-bridge';
 import {HusbandryModule} from './husbandry/husbandry.module';
-import {ApiKitModule, AuthModule, BridgeModule as KitBridgeModule, DatabaseModule, NotificationModule} from '@ex-operato/api-kit';
+import {ApiKitModule, AuthModule, BridgeModule as KitBridgeModule, DatabaseModule, NotificationModule, RealtimeModule} from '@ex-operato/api-kit';
 
 @Module({
   imports: [
     ApiKitModule.forRoot(kitOptions),
     DatabaseModule.forRoot({url: env.databaseUrl, schema, migrator, afterMigrate: setupTimescale}),
     NotificationModule.forRoot(),
+    RealtimeModule.forRoot(),
     AuthModule.forRoot({
       hooks: SnakeAuthHooks,
       imports: [HomeModule],
@@ -28,7 +29,7 @@ import {ApiKitModule, AuthModule, BridgeModule as KitBridgeModule, DatabaseModul
     }),
     KitBridgeModule.forRoot({
       mode: 'multiple',
-      agent: {contentType: 'text/plain', source: agentSource, version: agentVersion},
+      agent: {contentType: 'text/javascript', source: agentSource, version: agentVersion},
       agentFile: 'agent.ts',
       install: {url: 'https://raw.githubusercontent.com/chrismpettyjohn/my-snakes/main/packages/lan-bridge/install', localPath: env.bridgePath},
     }),
