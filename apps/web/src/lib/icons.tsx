@@ -3,7 +3,10 @@ import {Icon as KitIcon, IconTile, svgIcon, type GradientName} from '@ex-operato
 
 export const Icon = {
   ...KitIcon,
-  dots: () => svgIcon(<>{[5, 12, 19].flatMap(y => [5, 12, 19].map(x => <rect x={x - 2} y={y - 2} width="4" height="4" rx="1" />))}</>, {width: 1.9}),
+  dots: () =>
+    svgIcon(<>{[5, 12, 19].flatMap(y => [5, 12, 19].map(x => <rect key={`${x},${y}`} x={x - 2} y={y - 2} width="4" height="4" rx="1" />))}</>, {
+      width: 1.9,
+    }),
 };
 
 export const ZONE_GLYPH: Record<SensorRole, typeof KitIcon.bulb> = {

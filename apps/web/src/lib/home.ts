@@ -1,37 +1,66 @@
-import {api, token} from './api';
+import {create} from 'zustand';
 import type {Home} from '@snake/shared';
-import {createResource, createRoot} from 'solid-js';
-import {createStoredSignal} from '@ex-operato/design-kit';
+import {api, token, useAuth} from './api';
+import {createResourceStore, storage} from '@ex-operato/design-kit';
 
-const [selected, setSelected] = createStoredSignal<string>('snake.home', '');
-const [all, setAll] = createStoredSignal<string>('snake.home.all', '');
+const SELECTED_KEY = 'snake.home';
+const ALL_KEY = 'snake.home.all';
 
-export const [homes, {refetch: refetchHomes}] = createRoot(() => createResource(token, () => api<Home[]>('/homes')));
+const homes = createResourceStore(() => api<Home[]>('/homes'), {key: token, watch: [useAuth]});
+export const refetchHomes = homes.load;
 
-export const homeId = () => {
-  const list = homes() ?? [];
-  return list.find(h => h.id === selected())?.id ?? list[0]?.id ?? null;
+const useSelection = create<{selected: string; all: boolean}>(() => ({
+  selected: storage.get(SELECTED_KEY) ?? '',
+  all: storage.get(ALL_KEY) === '1',
+}));
+
+type HomeView = {
+  homes: Home[];
+  homeId: string | null;
+  current: Home | undefined;
+  isOwner: boolean;
+  showAll: boolean;
+  next: {id: string; name: string} | 'all' | undefined;
 };
-export const currentHome = () => homes()?.find(h => h.id === homeId());
-export const isOwner = () => currentHome()?.role === 'owner';
 
-export const showAll = () => all() === '1' && (homes()?.length ?? 0) > 1;
+function view(list: Home[], selected: string, all: boolean): HomeView {
+  const homeId = list.find(h => h.id === selected)?.id ?? list[0]?.id ?? null;
+  const current = list.find(h => h.id === homeId);
+  const showAll = all && list.length > 1;
+  let next: HomeView['next'];
+  if (list.length >= 2) {
+    const i = list.findIndex(h => h.id === homeId);
+    next = showAll ? list[0] : i === list.length - 1 ? 'all' : list[i + 1];
+  }
+  return {homes: list, homeId, current, isOwner: current?.role === 'owner', showAll, next};
+}
 
-export const selectHome = (id: string) => {
-  setAll('');
-  setSelected(id);
+const snapshot = () => {
+  const {selected, all} = useSelection.getState();
+  return view(homes.getState().data ?? [], selected, all);
 };
-export const selectAll = () => setAll('1');
 
-export const nextHome = (): {id: string; name: string} | 'all' | undefined => {
-  const list = homes() ?? [];
-  if (list.length < 2) return undefined;
-  if (showAll()) return list[0];
-  const i = list.findIndex(h => h.id === homeId());
-  return i === list.length - 1 ? 'all' : list[i + 1];
-};
-export const cycleHome = () => {
-  const n = nextHome();
+export const homeId = () => snapshot().homeId;
+
+export function useHome(): HomeView {
+  const list = homes(s => s.data);
+  const {selected, all} = useSelection();
+  return view(list ?? [], selected, all);
+}
+
+export function selectHome(id: string) {
+  storage.set(ALL_KEY, null);
+  storage.set(SELECTED_KEY, id);
+  useSelection.setState({selected: id, all: false});
+}
+
+export function selectAll() {
+  storage.set(ALL_KEY, '1');
+  useSelection.setState({all: true});
+}
+
+export function cycleHome() {
+  const n = snapshot().next;
   if (n === 'all') selectAll();
   else if (n) selectHome(n.id);
-};
+}

@@ -1,73 +1,76 @@
 import {api} from '../../lib/api';
 import {QUICK_LOG} from './QuickLog';
 import {LOG_STYLE} from '../../lib/art';
+import {LogRows, useLogs} from './logs';
 import {longDay} from '../../lib/format';
-import {createLogs, LogRows} from './logs';
-import {createMemo, createSignal, For, Show} from 'solid-js';
+import {useCallback, useState} from 'react';
 import {addMonths, midnight, monthOf, onDay, sameDay} from '../../lib/date';
-import type {CreateLogInput, LogEventType, SnakeStatus} from '@snake/shared';
-import {Cell, createAction, ListSection, MonthCalendar, Sheet} from '@ex-operato/design-kit';
+import type {CreateLogInput, LogEventType, SnakeLog, SnakeStatus} from '@snake/shared';
+import {Cell, ListSection, MonthCalendar, Sheet, useAction, vars} from '@ex-operato/design-kit';
 
 type Group = (typeof QUICK_LOG)[number];
 
 export function ActivitySheet(p: {snake?: SnakeStatus; group?: string; onClose: () => void; onChange: () => void}) {
-  const group = () => QUICK_LOG.find(g => g.group === p.group);
-  const target = () => (p.snake && group() ? {s: p.snake, g: group()!} : undefined);
+  const group = QUICK_LOG.find(g => g.group === p.group);
+  const target = p.snake && group ? {s: p.snake, g: group} : undefined;
   return (
-    <Sheet open={!!target()} onClose={p.onClose} title={group()?.group}>
-      <Show when={target()} keyed>
-        {t => <GroupLog snakeId={t.s.id} snakeName={t.s.name} group={t.g} onChange={p.onChange} />}
-      </Show>
+    <Sheet open={!!target} onClose={p.onClose} title={group?.group}>
+      {target && (
+        <GroupLog key={`${target.s.id}:${target.g.group}`} snakeId={target.s.id} snakeName={target.s.name} group={target.g} onChange={p.onChange} />
+      )}
     </Sheet>
   );
 }
 
 function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange: () => void}) {
-  const types = new Set(p.group.items.map(it => it.type));
-  const [selected, setSelected] = createSignal(midnight(new Date()));
-  const month = createMemo(() => monthOf(selected()));
-  const logs = createLogs({path: () => `/snakes/${p.snakeId}`, from: month, to: () => addMonths(month(), 1), keep: l => types.has(l.type)});
+  const items = p.group.items;
+  const keep = useCallback((l: SnakeLog) => items.some(it => it.type === l.type), [items]);
+  const [selected, setSelected] = useState(() => midnight(new Date()));
+  const month = monthOf(selected);
+  const logs = useLogs({path: `/snakes/${p.snakeId}`, from: month, to: addMonths(month, 1), keep});
   const changed = () => {
     void logs.refetch();
     p.onChange();
   };
 
-  const {busy, error, run} = createAction();
+  const {busy, error, run} = useAction();
   const log = (type: LogEventType) => {
-    if (busy()) return;
-    const body: CreateLogInput = {type, at: onDay(selected()).toISOString()};
+    if (busy) return;
+    const body: CreateLogInput = {type, at: onDay(selected).toISOString()};
     void run(async () => {
       await api(`/snakes/${p.snakeId}/logs`, {body});
       changed();
     });
   };
+  const today = logs.on(selected);
 
   return (
-    <div class="activity">
+    <div className="activity">
       <ListSection title={p.snakeName}>
-        <MonthCalendar selected={selected()} onSelect={setSelected} dots={logs.dots} describe={logs.describe} />
+        <MonthCalendar selected={selected} onSelect={setSelected} dots={logs.dots} describe={logs.describe} />
       </ListSection>
-      <ListSection title={sameDay(selected(), new Date()) ? 'Today' : longDay(selected())}>
-        <Show when={logs.on(selected()).length} fallback={<Cell title={<span class="muted">{logs.loading() ? ' ' : 'Nothing logged'}</span>} />}>
-          <LogRows logs={logs.on(selected())} onDeleted={changed} />
-        </Show>
+      <ListSection title={sameDay(selected, new Date()) ? 'Today' : longDay(selected)}>
+        {today.length ? (
+          <LogRows logs={today} onDeleted={changed} />
+        ) : (
+          <Cell title={<span className="muted">{logs.loading ? ' ' : 'Nothing logged'}</span>} />
+        )}
       </ListSection>
-      <ListSection foot={error() ? <span class="dk-error">{error()}</span> : undefined}>
-        <For each={p.group.items}>
-          {it => (
-            <Cell
-              action
-              disabled={busy()}
-              onClick={() => log(it.type)}
-              lead={
-                <span class="log-ic" style={{'--c': LOG_STYLE[it.type].color}}>
-                  {LOG_STYLE[it.type].emoji}
-                </span>
-              }
-              title={it.label}
-            />
-          )}
-        </For>
+      <ListSection foot={error ? <span className="dk-error">{error}</span> : undefined}>
+        {p.group.items.map(it => (
+          <Cell
+            key={it.type}
+            action
+            disabled={busy}
+            onClick={() => log(it.type)}
+            lead={
+              <span className="log-ic" style={vars({'--c': LOG_STYLE[it.type].color})}>
+                {LOG_STYLE[it.type].emoji}
+              </span>
+            }
+            title={it.label}
+          />
+        ))}
       </ListSection>
     </div>
   );

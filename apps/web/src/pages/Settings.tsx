@@ -1,21 +1,20 @@
+import {Fragment, useState} from 'react';
 import {ago, plural} from '../lib/format';
-import {api, logout, me} from '../lib/api';
-import {onRealtime} from '../lib/realtime';
+import {useRealtime} from '../lib/realtime';
+import {api, logout, useAuth} from '../lib/api';
 import {assignSensor, fetchDevices} from '../lib/device';
 import {DeviceHead} from '../components/setting/DeviceHead';
 import {ChannelCell} from '../components/setting/ChannelCell';
 import {CollectionTile, DeviceTile, TILE} from '../lib/icons';
-import {createResource, createSignal, For, Show} from 'solid-js';
+import {refetchHomes, selectHome, useHome} from '../lib/home';
 import {BridgeSection} from '../components/setting/BridgeSection';
 import {NotificationSection} from '../components/setting/NotificationSection';
 import {GOVEE_CHANNEL, type Device, type Member, type SensorRole} from '@snake/shared';
-import {currentHome, homeId, homes, isOwner, refetchHomes, selectHome} from '../lib/home';
 import {
   ActionSheet,
   Avatar,
   Badge,
   Cell,
-  createAction,
   FormSheet,
   formValue,
   Icon,
@@ -24,6 +23,8 @@ import {
   PageHead,
   Row,
   StatusDot,
+  useAction,
+  useResource,
   type SheetAction,
 } from '@ex-operato/design-kit';
 
@@ -35,27 +36,29 @@ const updated = (d: Device, first: string | null) => [first, `updated ${ago(d.la
 type SheetId = 'govee' | 'member' | 'home';
 
 export default function Settings() {
-  const [data, {refetch}] = createResource(homeId, fetchDevices);
-  onRealtime('devices', () => void refetch());
-  const [members, {refetch: refetchMembers}] = createResource(homeId, id => api<Member[]>(`/homes/${id}/members`));
-  const herpstats = () => data()?.devices.filter(d => d.kind === 'herpstat') ?? [];
-  const govees = () => data()?.devices.filter(d => d.kind === 'govee') ?? [];
-  const govee = () => data()?.govee;
+  const {homes, homeId, current, isOwner} = useHome();
+  const me = useAuth(s => s.me);
+  const {data, refetch} = useResource(homeId, fetchDevices);
+  useRealtime('devices', () => void refetch());
+  const {data: members, refetch: refetchMembers} = useResource(homeId, id => api<Member[]>(`/homes/${id}/members`));
+  const herpstats = data?.devices.filter(d => d.kind === 'herpstat') ?? [];
+  const govees = data?.devices.filter(d => d.kind === 'govee') ?? [];
+  const govee = data?.govee;
 
-  const {busy, error, setError, run: runAction} = createAction();
+  const {busy, error, setError, run: runAction} = useAction();
   const run = (fn: () => Promise<unknown>) =>
     runAction(async () => {
       await fn();
       void refetch();
     });
+
+  const [sheet, setSheet] = useState<SheetId | null>(null);
+  const [menu, setMenu] = useState<{title: string; actions: SheetAction[]} | null>(null);
   const submit = async (fn: () => Promise<unknown>) => {
     await fn();
     void refetch();
     setSheet(null);
   };
-
-  const [sheet, setSheet] = createSignal<SheetId | null>(null);
-  const [menu, setMenu] = createSignal<{title: string; actions: SheetAction[]} | null>(null);
 
   const deviceMenu = (d: Device) =>
     setMenu({
@@ -78,23 +81,25 @@ export default function Settings() {
       ],
     });
 
-  const [expanded, setExpanded] = createSignal(new Set<string>());
-  const toggle = (id: string) => {
-    const next = new Set(expanded());
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setExpanded(next);
-  };
+  const [expanded, setExpanded] = useState(new Set<string>());
+  const toggle = (id: string) =>
+    setExpanded(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
-  const Channel = (p: {d: Device; c: Device['channels'][number]; title?: string; detail?: string; menu?: boolean}) => (
+  const channel = (p: {d: Device; c: Device['channels'][number]; title?: string; detail?: string; menu?: boolean}) => (
     <ChannelCell
+      key={`${p.d.id}:${p.c.channel}`}
       d={p.d}
       c={p.c}
-      snakes={data()?.snakes ?? []}
-      busy={busy()}
+      snakes={data?.snakes ?? []}
+      busy={busy}
       title={p.title}
       detail={p.detail}
-      onMenu={p.menu && isOwner() ? () => deviceMenu(p.d) : undefined}
+      onMenu={p.menu && isOwner ? () => deviceMenu(p.d) : undefined}
       onAssign={(snakeId, role: SensorRole | null) =>
         run(() => assignSensor({deviceId: p.d.id, channel: p.c.channel, snakeIds: snakeId ? [snakeId] : [], role}))
       }
@@ -103,20 +108,18 @@ export default function Settings() {
 
   return (
     <>
-      <PageHead title="Settings" sub={currentHome()?.name} />
-      <Show when={error()}>
-        <p class="dk-error" style={{margin: '0 16px 16px'}}>
-          {error()}
+      <PageHead title="Settings" sub={current?.name} />
+      {error && (
+        <p className="dk-error" style={{margin: '0 16px 16px'}}>
+          {error}
         </p>
-      </Show>
+      )}
 
-      <Show when={me()}>
-        {u => (
-          <ListSection title="Account">
-            <Cell lead={<Avatar name={u().displayName} src={u().avatarUrl} />} title={u().displayName} detail={u().email} />
-          </ListSection>
-        )}
-      </Show>
+      {me && (
+        <ListSection title="Account">
+          <Cell lead={<Avatar name={me.displayName} src={me.avatarUrl} />} title={me.displayName} detail={me.email} />
+        </ListSection>
+      )}
 
       <NotificationSection onError={setError} />
 
@@ -130,35 +133,29 @@ export default function Settings() {
         }
         foot={<>Units show up here once a bridge finds them. Assign each output to a snake's basking bulb or RHP.</>}
       >
-        <For each={herpstats()}>
-          {d => (
-            <>
-              <DeviceHead
-                expanded={expanded().has(d.id)}
-                onToggle={() => toggle(d.id)}
-                tile={
-                  <>
-                    <DeviceTile kind={d.kind} />
-                    <StatusDot corner tone={d.lastError ? 'bad' : online(d) ? 'ok' : 'idle'} />
-                  </>
-                }
-                title={d.name}
-                detail={d.lastSeenAt ? updated(d, d.model) : 'Waiting for a bridge to find it'}
-                menuLabel={`${d.name} options`}
-                onMenu={isOwner() ? () => deviceMenu(d) : undefined}
-              />
-              <For each={expanded().has(d.id) ? d.channels : []}>{c => <Channel d={d} c={c} />}</For>
-            </>
-          )}
-        </For>
-        <Show when={!herpstats().length}>
-          <Cell title={<span class="muted">No Herpstats yet. Install a bridge to find them.</span>} />
-        </Show>
+        {herpstats.map(d => (
+          <Fragment key={d.id}>
+            <DeviceHead
+              expanded={expanded.has(d.id)}
+              onToggle={() => toggle(d.id)}
+              tile={
+                <>
+                  <DeviceTile kind={d.kind} />
+                  <StatusDot corner tone={d.lastError ? 'bad' : online(d) ? 'ok' : 'idle'} />
+                </>
+              }
+              title={d.name}
+              detail={d.lastSeenAt ? updated(d, d.model) : 'Waiting for a bridge to find it'}
+              menuLabel={`${d.name} options`}
+              onMenu={isOwner ? () => deviceMenu(d) : undefined}
+            />
+            {expanded.has(d.id) && d.channels.map(c => channel({d, c}))}
+          </Fragment>
+        ))}
+        {!herpstats.length && <Cell title={<span className="muted">No Herpstats yet. Install a bridge to find them.</span>} />}
       </ListSection>
 
-      <Show when={isOwner()}>
-        <BridgeSection onChange={() => void refetch()} onError={setError} />
-      </Show>
+      {isOwner && <BridgeSection onChange={() => void refetch()} onError={setError} />}
 
       <ListSection
         collapse="setup-govee"
@@ -169,45 +166,43 @@ export default function Settings() {
           </Row>
         }
         foot={
-          govee()?.configured ? undefined : (
+          govee?.configured ? undefined : (
             <>
               Get a key in the Govee Home app under <b>Profile → Settings → Apply for API Key</b>. Assign each sensor to a snake's hot or cold side.
             </>
           )
         }
       >
-        <Show
-          when={govee()?.configured}
-          fallback={
-            <Show when={isOwner()} fallback={<Cell title={<span class="muted">Not connected</span>} />}>
-              <Cell action onClick={() => setSheet('govee')}>
-                Connect Govee Account…
-              </Cell>
-            </Show>
-          }
-        >
-          <DeviceHead
-            expanded={expanded().has(GOVEE_ACCOUNT)}
-            onToggle={() => toggle(GOVEE_ACCOUNT)}
-            tile={<IconTile color={TILE.govee}>{Icon.cloud()}</IconTile>}
-            title={govee()?.email ?? 'Govee account'}
-            detail={govee()?.lastError ?? `${plural(govees().length, 'sensor')} · synced ${ago(govee()?.lastSyncAt)}`}
-            badge={<Badge tone={govee()?.lastError ? 'bad' : 'ok'}>{govee()?.lastError ? 'Error' : 'Connected'}</Badge>}
-            menuLabel="Govee options"
-            onMenu={isOwner() ? goveeMenu : undefined}
-          />
-          <For each={expanded().has(GOVEE_ACCOUNT) ? govees() : []}>
-            {d => (
-              <Channel
-                d={d}
-                c={d.channels.find(c => c.channel === GOVEE_CHANNEL) ?? {channel: GOVEE_CHANNEL, label: null, snakeIds: [], role: null}}
-                title={d.name}
-                menu
-                detail={d.lastError ?? updated(d, d.model)}
-              />
-            )}
-          </For>
-        </Show>
+        {govee?.configured ? (
+          <>
+            <DeviceHead
+              expanded={expanded.has(GOVEE_ACCOUNT)}
+              onToggle={() => toggle(GOVEE_ACCOUNT)}
+              tile={<IconTile color={TILE.govee}>{Icon.cloud()}</IconTile>}
+              title={govee.email ?? 'Govee account'}
+              detail={govee.lastError ?? `${plural(govees.length, 'sensor')} · synced ${ago(govee.lastSyncAt)}`}
+              badge={<Badge tone={govee.lastError ? 'bad' : 'ok'}>{govee.lastError ? 'Error' : 'Connected'}</Badge>}
+              menuLabel="Govee options"
+              onMenu={isOwner ? goveeMenu : undefined}
+            />
+            {expanded.has(GOVEE_ACCOUNT) &&
+              govees.map(d =>
+                channel({
+                  d,
+                  c: d.channels.find(c => c.channel === GOVEE_CHANNEL) ?? {channel: GOVEE_CHANNEL, label: null, snakeIds: [], role: null},
+                  title: d.name,
+                  menu: true,
+                  detail: d.lastError ?? updated(d, d.model),
+                }),
+              )}
+          </>
+        ) : isOwner ? (
+          <Cell action onClick={() => setSheet('govee')}>
+            Connect Govee Account…
+          </Cell>
+        ) : (
+          <Cell title={<span className="muted">Not connected</span>} />
+        )}
       </ListSection>
 
       <ListSection
@@ -220,21 +215,20 @@ export default function Settings() {
         }
         foot="Everyone here sees these snakes and sensors. Only owners can change devices."
       >
-        <For each={members()}>
-          {m => (
-            <Cell
-              lead={<Avatar name={m.displayName} src={m.avatarUrl} />}
-              title={m.displayName}
-              detail={m.username && `@${m.username}`}
-              value={<span class="member-role">{m.role}</span>}
-            />
-          )}
-        </For>
-        <Show when={isOwner()}>
+        {members?.map(m => (
+          <Cell
+            key={m.id}
+            lead={<Avatar name={m.displayName} src={m.avatarUrl} />}
+            title={m.displayName}
+            detail={m.username && `@${m.username}`}
+            value={<span className="member-role">{m.role}</span>}
+          />
+        ))}
+        {isOwner && (
           <Cell action onClick={() => setSheet('member')}>
             Add Person…
           </Cell>
-        </Show>
+        )}
       </ListSection>
 
       <ListSection
@@ -246,31 +240,30 @@ export default function Settings() {
           </Row>
         }
       >
-        <For each={homes()}>
-          {h => (
-            <Cell
-              lead={<CollectionTile icon={h.icon} color={h.color} />}
-              title={h.name}
-              checked={h.id === homeId()}
-              onClick={() => selectHome(h.id)}
-            />
-          )}
-        </For>
+        {homes.map(h => (
+          <Cell
+            key={h.id}
+            lead={<CollectionTile icon={h.icon} color={h.color} />}
+            title={h.name}
+            checked={h.id === homeId}
+            onClick={() => selectHome(h.id)}
+          />
+        ))}
         <Cell action onClick={() => setSheet('home')}>
           New Collection…
         </Cell>
       </ListSection>
 
       <ListSection>
-        <Cell danger style={{'justify-content': 'center'}} onClick={logout}>
+        <Cell danger style={{justifyContent: 'center'}} onClick={logout}>
           Sign Out
         </Cell>
       </ListSection>
 
-      <ActionSheet open={!!menu()} onClose={() => setMenu(null)} title={menu()?.title} actions={menu()?.actions ?? []} />
+      <ActionSheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title} actions={menu?.actions ?? []} />
 
       <FormSheet
-        open={sheet() === 'govee'}
+        open={sheet === 'govee'}
         title="Govee"
         onClose={() => setSheet(null)}
         onSubmit={e => {
@@ -284,7 +277,15 @@ export default function Settings() {
         }
       >
         <Cell>
-          <input name="email" type="email" required placeholder="Govee account email" value={govee()?.email ?? ''} autofocus />
+          <input
+            key={govee?.email ?? ''}
+            name="email"
+            type="email"
+            required
+            placeholder="Govee account email"
+            defaultValue={govee?.email ?? ''}
+            data-autofocus
+          />
         </Cell>
         <Cell>
           <input name="apiKey" type="password" required placeholder="API key" />
@@ -292,11 +293,11 @@ export default function Settings() {
       </FormSheet>
 
       <FormSheet
-        open={sheet() === 'member'}
+        open={sheet === 'member'}
         title="Add Person"
         onClose={() => setSheet(null)}
         onSubmit={async e => {
-          await api(`/homes/${homeId()}/members`, {body: {username: formValue(e, 'username')}});
+          await api(`/homes/${homeId}/members`, {body: {username: formValue(e, 'username')}});
           void refetchMembers();
           setSheet(null);
         }}
@@ -309,15 +310,15 @@ export default function Settings() {
             minLength={2}
             maxLength={33}
             placeholder="Discord username"
-            autocapitalize="off"
-            autocomplete="off"
-            autofocus
+            autoCapitalize="off"
+            autoComplete="off"
+            data-autofocus
           />
         </Cell>
       </FormSheet>
 
       <FormSheet
-        open={sheet() === 'home'}
+        open={sheet === 'home'}
         title="New Collection"
         onClose={() => setSheet(null)}
         onSubmit={async e => {
@@ -329,7 +330,7 @@ export default function Settings() {
         foot="Use a separate collection for another location, like a breeding room."
       >
         <Cell>
-          <input name="name" required placeholder="Name" autofocus />
+          <input name="name" required placeholder="Name" data-autofocus />
         </Cell>
       </FormSheet>
     </>

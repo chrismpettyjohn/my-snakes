@@ -1,60 +1,59 @@
-import {logout, me} from './api';
-import {For, Show} from 'solid-js';
-import {badgeText, unread} from './notifications';
-import {homeId, homes, selectAll, selectHome, showAll} from './home';
+import {logout, useAuth} from './api';
+import {badgeText, useUnread} from './notifications';
+import {selectAll, selectHome, useHome} from './home';
 import {Avatar, Menu, MenuHeader, MenuItem, MenuLabel, MenuSeparator, MenuTrigger} from '@ex-operato/design-kit';
 
 function CountBadge(p: {count: number; onAvatar?: boolean}) {
   return (
-    <span class={p.onAvatar ? 'count-badge on-avatar' : 'count-badge'} role="img" aria-label={`${p.count} unread`}>
+    <span className={p.onAvatar ? 'count-badge on-avatar' : 'count-badge'} role="img" aria-label={`${p.count} unread`}>
       {badgeText(p.count)}
     </span>
   );
 }
 
 export function UserMenu() {
+  const u = useAuth(s => s.me);
+  const unread = useUnread(s => s.count);
+  const {homes, homeId, showAll} = useHome();
+  if (!u) return null;
   return (
-    <Show when={me()}>
-      {u => (
-        <Menu
-          trigger={t => (
-            <MenuTrigger
-              {...t}
-              label={u().username ?? u().displayName}
-              avatar={
-                <span class="avatar-wrap">
-                  <Avatar name={u().displayName} src={u().avatarUrl} size={28} />
-                  <Show when={unread()}>{n => <CountBadge count={n()} onAvatar />}</Show>
-                </span>
-              }
-            />
-          )}
-        >
-          <MenuHeader title={u().username ?? u().displayName} detail={u().email} />
-          <Show when={(homes()?.length ?? 0) > 1}>
-            <MenuLabel>Collections</MenuLabel>
-            <For each={homes()}>
-              {h => (
-                <MenuItem checked={!showAll() && h.id === homeId()} onSelect={() => selectHome(h.id)}>
-                  {h.name}
-                </MenuItem>
-              )}
-            </For>
-            <MenuItem checked={showAll()} onSelect={selectAll}>
-              All collections
-            </MenuItem>
-            <MenuSeparator />
-          </Show>
-          <MenuItem href="/notifications" class="menu-count">
-            Notifications
-            <Show when={unread()}>{n => <CountBadge count={n()} />}</Show>
-          </MenuItem>
-          <MenuItem href="/settings">Settings</MenuItem>
-          <MenuItem danger onSelect={logout}>
-            Log Out
-          </MenuItem>
-        </Menu>
+    <Menu
+      trigger={t => (
+        <MenuTrigger
+          {...t}
+          label={u.username ?? u.displayName}
+          avatar={
+            <span className="avatar-wrap">
+              <Avatar name={u.displayName} src={u.avatarUrl} size={28} />
+              {!!unread && <CountBadge count={unread} onAvatar />}
+            </span>
+          }
+        />
       )}
-    </Show>
+    >
+      <MenuHeader title={u.username ?? u.displayName} detail={u.email} />
+      {homes.length > 1 && (
+        <>
+          <MenuLabel>Collections</MenuLabel>
+          {homes.map(h => (
+            <MenuItem key={h.id} checked={!showAll && h.id === homeId} onSelect={() => selectHome(h.id)}>
+              {h.name}
+            </MenuItem>
+          ))}
+          <MenuItem checked={showAll} onSelect={selectAll}>
+            All collections
+          </MenuItem>
+          <MenuSeparator />
+        </>
+      )}
+      <MenuItem href="/notifications" className="menu-count">
+        Notifications
+        {!!unread && <CountBadge count={unread} />}
+      </MenuItem>
+      <MenuItem href="/settings">Settings</MenuItem>
+      <MenuItem danger onSelect={logout}>
+        Log Out
+      </MenuItem>
+    </Menu>
   );
 }

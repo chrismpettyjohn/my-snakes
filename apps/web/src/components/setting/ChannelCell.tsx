@@ -1,4 +1,3 @@
-import {For, Show} from 'solid-js';
 import {SnakePic} from '../../lib/art';
 import {CellContent, Icon, IconButton} from '@ex-operato/design-kit';
 import {ROLE_LABEL, rolesFor, type Device, type DeviceChannel, type LinkableSnake, type SensorRole} from '@snake/shared';
@@ -15,16 +14,13 @@ export function ChannelCell(p: {
   detail?: string;
   onMenu?: () => void;
 }) {
-  const linked = () => p.snakes.find(s => s.id === p.c.snakeIds[0]);
-  const multi = () => new Set(p.snakes.map(s => s.collection)).size > 1;
+  const linked = p.snakes.find(s => s.id === p.c.snakeIds[0]);
+  const multi = new Set(p.snakes.map(s => s.collection)).size > 1;
+  const onMenu = p.onMenu;
   return (
-    <label class="dk-cell indent">
+    <label className="dk-cell indent">
       <CellContent
-        lead={
-          <Show when={linked()} fallback={<span class="chan-empty" />}>
-            {s => <SnakePic s={s()} size={28} />}
-          </Show>
-        }
+        lead={linked ? <SnakePic s={linked} size={28} /> : <span className="chan-empty" />}
         title={p.title ?? p.c.label ?? p.c.channel}
         detail={p.detail}
         chevron
@@ -38,39 +34,31 @@ export function ChannelCell(p: {
             }}
           >
             <option value="">Not linked</option>
-            <Show when={linked() && !p.c.role}>
-              <option value={optionValue(p.c.snakeIds[0]!, null)}>{linked()!.name} · pick a zone</option>
-            </Show>
-            <For each={p.snakes}>
-              {s => (
-                <optgroup label={multi() ? `${s.name} · ${s.collection}` : s.name}>
-                  <For each={rolesFor(p.d.kind)}>
-                    {r => (
-                      <option value={optionValue(s.id, r)}>
-                        {s.name} · {ROLE_LABEL[r]}
-                      </option>
-                    )}
-                  </For>
-                </optgroup>
-              )}
-            </For>
+            {linked && !p.c.role && <option value={optionValue(p.c.snakeIds[0]!, null)}>{linked.name} · pick a zone</option>}
+            {p.snakes.map(s => (
+              <optgroup key={s.id} label={multi ? `${s.name} · ${s.collection}` : s.name}>
+                {rolesFor(p.d.kind).map(r => (
+                  <option key={r} value={optionValue(s.id, r)}>
+                    {s.name} · {ROLE_LABEL[r]}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
           </select>
         }
       />
-      <Show when={p.onMenu}>
-        {open => (
-          <IconButton
-            label={`${p.d.name} options`}
-            onClick={e => {
-              e.preventDefault();
-              e.stopPropagation();
-              open()();
-            }}
-          >
-            {Icon.more()}
-          </IconButton>
-        )}
-      </Show>
+      {onMenu && (
+        <IconButton
+          label={`${p.d.name} options`}
+          onClick={e => {
+            e.preventDefault();
+            e.stopPropagation();
+            onMenu();
+          }}
+        >
+          {Icon.more()}
+        </IconButton>
+      )}
     </label>
   );
 }

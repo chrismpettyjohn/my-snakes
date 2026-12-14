@@ -1,37 +1,43 @@
 import '@ex-operato/design-kit/styles.css';
 import './styles.css';
 import Login from './pages/Login';
-import {homeId} from './lib/home';
-import {me, token} from './lib/api';
+import {useAuth} from './lib/api';
+import {useHome} from './lib/home';
 import Snakes from './pages/Snakes';
-import {render} from 'solid-js/web';
 import Settings from './pages/Settings';
 import {UserMenu} from './lib/UserMenu';
 import {watchVersion} from './lib/version';
+import {createRoot} from 'react-dom/client';
 import {startRealtime} from './lib/realtime';
 import {reconnectDiscord} from './lib/signin';
 import {watchUnread} from './lib/notifications';
 import AuthCallback from './pages/AuthCallback';
 import Notifications from './pages/Notifications';
-import {createEffect, Show, type JSX} from 'solid-js';
-import {Brand, Container, Navbar} from '@ex-operato/design-kit';
-import {Router, Route, Navigate, type RouteSectionProps} from '@solidjs/router';
+import {Redirect, Route, Switch, useLocation} from 'wouter';
+import {Fragment, StrictMode, useEffect, type ReactNode} from 'react';
+import {Brand, Container, interceptLinks, Navbar} from '@ex-operato/design-kit';
 
-function Layout(props: RouteSectionProps) {
-  createEffect(() => {
-    if (me()?.discordAppInstalled === false) reconnectDiscord();
-  });
+function Links() {
+  const [, navigate] = useLocation();
+  useEffect(() => interceptLinks(navigate), [navigate]);
+  return null;
+}
+
+function Layout(props: {children: ReactNode}) {
+  const token = useAuth(s => s.token);
+  const discordAppInstalled = useAuth(s => s.me?.discordAppInstalled);
+  const {homeId} = useHome();
+  useEffect(() => {
+    if (discordAppInstalled === false) reconnectDiscord();
+  }, [discordAppInstalled]);
+  if (!token) return <Redirect to="/login" />;
   return (
-    <Show when={token()} fallback={<Navigate href="/login" />}>
+    <>
       <Navbar tone="tinted" brand={<Brand href="/" mark={<img src="/logo.png" alt="" />} name="MySnakes" />}>
         <UserMenu />
       </Navbar>
-      <Container>
-        <Show when={homeId()} keyed>
-          {_id => props.children as JSX.Element}
-        </Show>
-      </Container>
-    </Show>
+      <Container>{homeId && <Fragment key={homeId}>{props.children}</Fragment>}</Container>
+    </>
   );
 }
 
@@ -39,19 +45,27 @@ watchVersion();
 startRealtime();
 watchUnread();
 
-render(
-  () => (
-    <Router>
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Links />
+    <Switch>
       <Route path="/login" component={Login} />
       <Route path="/auth/callback" component={AuthCallback} />
-      <Route path="/" component={Layout}>
-        <Route path="/" component={Snakes} />
-        <Route path="/setup" component={() => <Navigate href="/settings" />} />
-        <Route path="/settings" component={Settings} />
-        <Route path="/notifications" component={Notifications} />
-        <Route path="*" component={() => <Navigate href="/" />} />
+      <Route>
+        <Layout>
+          <Switch>
+            <Route path="/" component={Snakes} />
+            <Route path="/setup">
+              <Redirect to="/settings" />
+            </Route>
+            <Route path="/settings" component={Settings} />
+            <Route path="/notifications" component={Notifications} />
+            <Route>
+              <Redirect to="/" />
+            </Route>
+          </Switch>
+        </Layout>
       </Route>
-    </Router>
-  ),
-  document.getElementById('root')!,
+    </Switch>
+  </StrictMode>,
 );

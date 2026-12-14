@@ -1,14 +1,20 @@
-import {api, token} from './api';
+import {create} from 'zustand';
 import {onRealtime} from './realtime';
-import {createResource, createRoot} from 'solid-js';
+import {api, token, useAuth} from './api';
 import type {NotificationInbox, UnreadCount} from '@snake/shared';
 
 const MAX_BADGE = 99;
 
-const [unread, {refetch: refetchUnread, mutate: setUnread}] = createRoot(() =>
-  createResource(token, () => api<UnreadCount>('/notifications/unread').then(r => r.count)),
-);
-export {unread, refetchUnread, setUnread};
+export const useUnread = create<{count: number | undefined}>(() => ({count: undefined}));
+
+export const setUnread = (count: number) => useUnread.setState({count});
+
+export async function refetchUnread() {
+  const t = token();
+  if (!t) return useUnread.setState({count: undefined});
+  const r = await api<UnreadCount>('/notifications/unread').catch(() => undefined);
+  if (r && token() === t) useUnread.setState({count: r.count});
+}
 
 export const badgeText = (n: number) => (n > MAX_BADGE ? `${MAX_BADGE}+` : String(n));
 
@@ -23,5 +29,7 @@ export const markRead = (id: string) => api(`/notifications/${id}/read`, {method
 export const markAllRead = () => api('/notifications/read', {method: 'POST'});
 
 export function watchUnread() {
+  void refetchUnread();
+  useAuth.subscribe((s, prev) => s.token !== prev.token && void refetchUnread());
   onRealtime('notifications', () => token() && void refetchUnread());
 }

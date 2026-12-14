@@ -1,4 +1,4 @@
-import {Show, type JSX} from 'solid-js';
+import type {KeyboardEvent, ReactNode} from 'react';
 import {CellContent, Icon, IconButton} from '@ex-operato/design-kit';
 
 const onActivate = (fn: () => void) => (e: KeyboardEvent) => {
@@ -11,18 +11,19 @@ const onActivate = (fn: () => void) => (e: KeyboardEvent) => {
 export function DeviceHead(p: {
   expanded: boolean;
   onToggle: () => void;
-  tile: JSX.Element;
+  tile: ReactNode;
   title: string;
   detail: string;
-  badge?: JSX.Element;
+  badge?: ReactNode;
   menuLabel: string;
   onMenu?: () => void;
 }) {
+  const onMenu = p.onMenu;
   return (
     <div
-      class="dk-cell lead device-head"
+      className="dk-cell lead device-head"
       role="button"
-      tabindex="0"
+      tabIndex={0}
       aria-expanded={p.expanded}
       onClick={p.onToggle}
       onKeyDown={onActivate(p.onToggle)}
@@ -34,19 +35,17 @@ export function DeviceHead(p: {
         trailing={
           <>
             {p.badge}
-            <Show when={p.onMenu}>
-              {open => (
-                <IconButton
-                  label={p.menuLabel}
-                  onClick={e => {
-                    e.stopPropagation();
-                    open()();
-                  }}
-                >
-                  {Icon.more()}
-                </IconButton>
-              )}
-            </Show>
+            {onMenu && (
+              <IconButton
+                label={p.menuLabel}
+                onClick={e => {
+                  e.stopPropagation();
+                  onMenu();
+                }}
+              >
+                {Icon.more()}
+              </IconButton>
+            )}
           </>
         }
       />

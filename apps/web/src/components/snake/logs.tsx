@@ -1,31 +1,32 @@
 import {api} from '../../lib/api';
 import {dayKey} from '../../lib/date';
 import {clock} from '../../lib/format';
+import {useMemo, useState} from 'react';
 import {LOG_STYLE} from '../../lib/art';
 import type {SnakeLog} from '@snake/shared';
-import {CellContent, createAction, SwipeRow} from '@ex-operato/design-kit';
-import {createMemo, createResource, createSignal, For, Show} from 'solid-js';
+import {CellContent, SwipeRow, useAction, useResource, vars} from '@ex-operato/design-kit';
 
-export function createLogs(p: {path: () => string; from: () => Date; to: () => Date; keep?: (l: SnakeLog) => boolean}) {
-  const range = createMemo(() => ({path: p.path(), from: p.from().getTime(), to: p.to().getTime()}), undefined, {
-    equals: (a, b) => a.path === b.path && a.from === b.from && a.to === b.to,
+export function useLogs(p: {path: string; from: Date; to: Date; keep?: (l: SnakeLog) => boolean}) {
+  const from = p.from.getTime();
+  const to = p.to.getTime();
+  const {data, refetch} = useResource(`${p.path}|${from}|${to}`, async key => {
+    const [path, f, t] = key.split('|');
+    const q = new URLSearchParams({from: new Date(Number(f)).toISOString(), to: new Date(Number(t)).toISOString()});
+    return {from: Number(f), rows: await api<SnakeLog[]>(`${path}/logs?${q}`)};
   });
-  const [logs, {refetch}] = createResource(range, async ({path, from, to}) => {
-    const q = new URLSearchParams({from: new Date(from).toISOString(), to: new Date(to).toISOString()});
-    return {from, rows: await api<SnakeLog[]>(`${path}/logs?${q}`)};
-  });
-  const loading = () => logs.latest?.from !== p.from().getTime();
-  const byDay = createMemo(() => {
+  const loading = data?.from !== from;
+  const keep = p.keep;
+  const byDay = useMemo(() => {
     const m = new Map<number, SnakeLog[]>();
-    if (loading()) return m;
-    for (const l of logs.latest!.rows) {
-      if (p.keep && !p.keep(l)) continue;
+    if (loading || !data) return m;
+    for (const l of data.rows) {
+      if (keep && !keep(l)) continue;
       const k = dayKey(new Date(l.at));
       m.set(k, [...(m.get(k) ?? []), l]);
     }
     return m;
-  });
-  const on = (d: Date) => byDay().get(dayKey(d)) ?? [];
+  }, [data, loading, keep]);
+  const on = (d: Date) => byDay.get(dayKey(d)) ?? [];
   return {
     loading,
     refetch,
@@ -36,8 +37,8 @@ export function createLogs(p: {path: () => string; from: () => Date; to: () => D
 }
 
 export function LogRows(p: {logs: SnakeLog[]; name?: (l: SnakeLog) => string | undefined; onDeleted: () => void}) {
-  const [openId, setOpenId] = createSignal<string | null>(null);
-  const del = createAction();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const del = useAction();
   const remove = (l: SnakeLog) =>
     del.run(async () => {
       await api(`/snakes/${l.snakeId}/logs/${l.id}`, {method: 'DELETE'});
@@ -46,31 +47,27 @@ export function LogRows(p: {logs: SnakeLog[]; name?: (l: SnakeLog) => string | u
     });
   return (
     <>
-      <For each={p.logs}>
-        {l => (
-          <SwipeRow open={openId() === l.id} onOpen={o => setOpenId(o ? l.id : null)} onAction={() => void remove(l)} busy={del.busy()}>
-            <LogLine log={l} name={p.name?.(l)} />
-          </SwipeRow>
-        )}
-      </For>
-      <Show when={del.error()}>
-        <div class="dk-cell dk-error">{del.error()}</div>
-      </Show>
+      {p.logs.map(l => (
+        <SwipeRow key={l.id} open={openId === l.id} onOpen={o => setOpenId(o ? l.id : null)} onAction={() => void remove(l)} busy={del.busy}>
+          <LogLine log={l} name={p.name?.(l)} />
+        </SwipeRow>
+      ))}
+      {del.error && <div className="dk-cell dk-error">{del.error}</div>}
     </>
   );
 }
 
 function LogLine(p: {log: SnakeLog; name?: string}) {
-  const st = () => LOG_STYLE[p.log.type];
-  const detail = () => [p.log.value != null ? `${p.log.value} g` : null, p.log.notes].filter(Boolean);
+  const st = LOG_STYLE[p.log.type];
+  const detail = [p.log.value != null ? `${p.log.value} g` : null, p.log.notes].filter(Boolean);
   return (
     <CellContent
       lead={
-        <span class="log-ic" style={{'--c': st().color}}>
-          {st().emoji}
+        <span className="log-ic" style={vars({'--c': st.color})}>
+          {st.emoji}
         </span>
       }
-      title={[st().label, ...detail()].join(' · ')}
+      title={[st.label, ...detail].join(' · ')}
       detail={p.name}
       value={clock(p.log.at)}
     />

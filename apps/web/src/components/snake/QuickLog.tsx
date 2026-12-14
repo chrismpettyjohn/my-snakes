@@ -1,7 +1,7 @@
 import {api} from '../../lib/api';
 import {LOG_STYLE} from '../../lib/art';
 import type {LogEventType} from '@snake/shared';
-import {createSignal, For, Show} from 'solid-js';
+import {Fragment, useRef, useState} from 'react';
 import {Icon, IconButton, Menu, MenuItem, MenuLabel} from '@ex-operato/design-kit';
 
 export type LogItem = {label: string; type: LogEventType};
@@ -37,12 +37,12 @@ export const QUICK_LOG: {group: string; emoji: string; items: LogItem[]}[] = [
 const CONFIRM_MS = 650;
 
 export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => void}) {
-  const [group, setGroup] = createSignal<string | null>(null);
-  const [done, setDone] = createSignal<LogEventType | null>(null);
-  let menu: {open: boolean; toggle: () => void} | undefined;
+  const [group, setGroup] = useState<string | null>(null);
+  const [done, setDone] = useState<LogEventType | null>(null);
+  const menu = useRef<{open: boolean; toggle: () => void} | undefined>(undefined);
   const close = () => {
     setGroup(null);
-    if (menu?.open) menu.toggle();
+    if (menu.current?.open) menu.current.toggle();
   };
 
   async function log(type: LogEventType) {
@@ -56,17 +56,17 @@ export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => voi
   }
 
   const item = (it: LogItem) => (
-    <MenuItem keepOpen disabled={!!done()} icon={done() === it.type ? '✓' : LOG_STYLE[it.type].emoji} onSelect={() => void log(it.type)}>
+    <MenuItem key={it.type} keepOpen disabled={!!done} icon={done === it.type ? '✓' : LOG_STYLE[it.type].emoji} onSelect={() => void log(it.type)}>
       {it.label}
     </MenuItem>
   );
 
   return (
-    <span class="log-menu" onPointerDown={e => e.stopPropagation()}>
+    <span className="log-menu" onPointerDown={e => e.stopPropagation()}>
       <Menu
         minWidth={200}
         trigger={t => {
-          menu = t;
+          menu.current = t;
           return (
             <IconButton
               size={36}
@@ -84,31 +84,29 @@ export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => voi
         }}
       >
         <MenuLabel>Activity Log</MenuLabel>
-        <For each={QUICK_LOG}>
-          {g =>
-            g.items.length === 1 ? (
-              item(g.items[0]!)
-            ) : (
-              <>
-                <MenuItem
-                  keepOpen
-                  class="log-group-head"
-                  icon={g.emoji}
-                  aria-expanded={group() === g.group}
-                  onSelect={() => setGroup(group() === g.group ? null : g.group)}
-                >
-                  {g.group}
-                  {Icon.chevron()}
-                </MenuItem>
-                <Show when={group() === g.group}>
-                  <div class="log-group-items" role="group" aria-label={g.group}>
-                    <For each={g.items}>{item}</For>
-                  </div>
-                </Show>
-              </>
-            )
-          }
-        </For>
+        {QUICK_LOG.map(g =>
+          g.items.length === 1 ? (
+            item(g.items[0]!)
+          ) : (
+            <Fragment key={g.group}>
+              <MenuItem
+                keepOpen
+                className="log-group-head"
+                icon={g.emoji}
+                aria-expanded={group === g.group}
+                onSelect={() => setGroup(group === g.group ? null : g.group)}
+              >
+                {g.group}
+                {Icon.chevron()}
+              </MenuItem>
+              {group === g.group && (
+                <div className="log-group-items" role="group" aria-label={g.group}>
+                  {g.items.map(item)}
+                </div>
+              )}
+            </Fragment>
+          ),
+        )}
       </Menu>
     </span>
   );
