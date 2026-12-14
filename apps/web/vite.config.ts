@@ -1,7 +1,7 @@
 import {defineConfig} from 'vite';
 import solid from 'vite-plugin-solid';
 import {fileURLToPath} from 'node:url';
-import {appVersion} from '../../scripts/app-version';
+import {appVersion} from '../../scripts/app-version.ts';
 
 export default defineConfig({
   plugins: [solid()],

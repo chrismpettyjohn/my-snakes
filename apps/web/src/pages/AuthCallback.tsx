@@ -1,8 +1,8 @@
 import {onMount} from 'solid-js';
-import {storage} from '@ex-operato/design-kit';
 import {refetchHomes} from '../lib/home';
 import {api, setToken} from '../lib/api';
 import {OAUTH_STATE_KEY} from '../lib/signin';
+import {storage} from '@ex-operato/design-kit';
 import type {AuthResponse} from '@snake/shared';
 import {useNavigate, useSearchParams} from '@solidjs/router';
 

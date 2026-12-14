@@ -1,6 +1,7 @@
 {
   "name": "snake-keeper",
   "private": true,
+  "type": "module",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -26,13 +27,13 @@
     "db:create": "bun run --filter api db:create"
   },
   "devDependencies": {
-    "eslint": "9",
+    "eslint": "^9.39.5",
     "eslint-plugin-perfectionist": "^5.14.0",
     "eslint-plugin-unused-imports": "^4.4.1",
     "gts": "^7.0.0",
-    "knip": "^6.45.1",
-    "pm2": "7.0.4",
-    "typescript": "^5.7.3",
-    "typescript-eslint": "^8.73.0"
+    "knip": "^6.56.0",
+    "pm2": "7.1.4",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
   }
 }
