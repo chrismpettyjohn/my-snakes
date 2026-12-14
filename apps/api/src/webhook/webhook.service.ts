@@ -13,6 +13,8 @@ import {BadRequestException, Inject, Injectable, UnauthorizedException, type OnM
 const MAX_RAW_PER_DEVICE = 200;
 const MAX_RAW_BODY = 64_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SECRET_HEADERS = ['x-api-key', 'apikey', 'api-key', 'authorization'];
+const REDACTED = '[redacted]';
 
 type DeviceRow = typeof devices.$inferSelect;
 type WebhookRow = typeof webhooks.$inferSelect;
@@ -26,6 +28,11 @@ export interface Delivery {
 }
 
 export const toWebhook = (w: WebhookRow) => ({url: `${API_URL.replace(/\/$/, '')}/webhook/${w.id}`, apiKey: w.apiKey});
+
+const redact = (text: string, secret: string) => text.split(secret).join(REDACTED);
+
+const safeHeaders = (headers: Record<string, unknown>, secret: string) =>
+  JSON.parse(redact(JSON.stringify(Object.fromEntries(Object.entries(headers).filter(([k]) => !SECRET_HEADERS.includes(k.toLowerCase())))), secret));
 
 const sameKey = (a: string, b: string) => {
   const x = Buffer.from(a),
@@ -95,8 +102,8 @@ export class WebhookService implements OnModuleInit {
       await tx.insert(rawUploads).values({
         deviceId: device.id,
         contentType: u.contentType ?? null,
-        headers: u.headers,
-        body: u.body.slice(0, MAX_RAW_BODY),
+        headers: safeHeaders(u.headers, webhook.apiKey),
+        body: redact(u.body, webhook.apiKey).slice(0, MAX_RAW_BODY),
       });
       const r = await provider.receive({webhook, device, body: u.body, contentType: u.contentType, receivedAt, tx});
       await tx.update(webhooks).set({lastReceivedAt: receivedAt}).where(eq(webhooks.id, webhook.id));

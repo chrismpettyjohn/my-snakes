@@ -1,12 +1,12 @@
 import {api, token} from './api';
-import {createResource} from 'solid-js';
 import type {Home} from '@snake/shared';
+import {createResource, createRoot} from 'solid-js';
 import {createStoredSignal} from '@ex-operato/design-kit';
 
 const [selected, setSelected] = createStoredSignal<string>('snake.home', '');
 const [all, setAll] = createStoredSignal<string>('snake.home.all', '');
 
-export const [homes, {refetch: refetchHomes}] = createResource(token, () => api<Home[]>('/homes'));
+export const [homes, {refetch: refetchHomes}] = createRoot(() => createResource(token, () => api<Home[]>('/homes')));
 
 export const homeId = () => {
   const list = homes() ?? [];

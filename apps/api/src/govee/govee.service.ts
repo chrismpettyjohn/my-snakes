@@ -76,7 +76,9 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
     const running = this.inFlight.get(userId);
     if (running) {
       if (!opts.fresh) return running;
-      await running;
+      await running.catch(() => {});
+      const next = this.inFlight.get(userId);
+      if (next) return next;
     }
     const p = this.doPoll(userId).finally(() => {
       if (this.inFlight.get(userId) === p) this.inFlight.delete(userId);

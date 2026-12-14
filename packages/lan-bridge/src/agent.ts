@@ -58,12 +58,31 @@ function localSubnets(): string[] {
     .map(a => a.cidr!);
 }
 
+async function readCapped(res: Response): Promise<string | null> {
+  const reader = res.body?.getReader();
+  if (!reader) return '';
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_STATUS_BYTES) {
+      void reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
 async function readStatus(host: string, timeoutMs: number): Promise<{text: string; status: Status} | 'disabled' | null> {
   try {
     const res = await fetch(`http://${host}/RAWSTATUS`, {signal: AbortSignal.timeout(timeoutMs)});
     if (res.status === 501) return 'disabled';
     if (!res.ok || Number(res.headers.get('content-length') ?? 0) > MAX_STATUS_BYTES) return null;
-    const text = await res.text();
+    const text = await readCapped(res);
+    if (text === null) return null;
     const status = JSON.parse(text) as Status;
     return typeof status?.system?.mac === 'string' ? {text, status} : null;
   } catch {

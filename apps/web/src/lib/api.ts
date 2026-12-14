@@ -1,8 +1,8 @@
 import {API_URL} from '../config';
-import {storage} from '@ex-operato/design-kit';
 import type {Me} from '@snake/shared';
 import {checkVersion} from './version';
-import {createResource, createSignal} from 'solid-js';
+import {storage} from '@ex-operato/design-kit';
+import {createResource, createRoot, createSignal} from 'solid-js';
 
 const TOKEN_KEY = 'snake.token';
 
@@ -45,4 +45,4 @@ export async function api<T = unknown>(path: string, init: {method?: string; bod
   return data as T;
 }
 
-export const [me] = createResource(token, () => api<Me>('/auth/me'));
+export const [me] = createRoot(() => createResource(token, () => api<Me>('/auth/me')));
