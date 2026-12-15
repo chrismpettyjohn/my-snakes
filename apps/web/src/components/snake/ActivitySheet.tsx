@@ -1,4 +1,4 @@
-import {api} from '../../lib/api';
+import {api} from '../../lib/client';
 import {QUICK_LOG} from './QuickLog';
 import {LOG_STYLE} from '../../lib/art';
 import {LogRows, useLogs} from './logs';

@@ -1,12 +1,11 @@
 import {Fragment, useState} from 'react';
 import {ago, plural} from '../lib/format';
-import {useRealtime} from '../lib/realtime';
-import {api, logout, useAuth} from '../lib/api';
 import {assignSensor, fetchDevices} from '../lib/device';
 import {DeviceHead} from '../components/setting/DeviceHead';
 import {ChannelCell} from '../components/setting/ChannelCell';
 import {CollectionTile, DeviceTile, TILE} from '../lib/icons';
 import {refetchHomes, selectHome, useHome} from '../lib/home';
+import {useRealtime, api, logout, useAuth} from '../lib/client';
 import {BridgeSection} from '../components/setting/BridgeSection';
 import {NotificationSection} from '../components/setting/NotificationSection';
 import {GOVEE_CHANNEL, type Device, type Member, type SensorRole} from '@snake/shared';

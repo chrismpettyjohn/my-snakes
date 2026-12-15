@@ -1,6 +1,6 @@
 import {create} from 'zustand';
 import type {Home} from '@snake/shared';
-import {api, token, useAuth} from './api';
+import {api, token, useAuth} from './client';
 import {createResourceStore, storage} from '@ex-operato/design-kit';
 
 const SELECTED_KEY = 'snake.home';

@@ -1,0 +1,90 @@
+import {useMemo} from 'react';
+import {api} from '../../lib/client';
+import {SnakePic} from '../../lib/art';
+import {plural} from '../../lib/format';
+import type {Snake} from '@snake/shared';
+import {refetchHomes, useHome} from '../../lib/home';
+import {CollectionActivity} from './CollectionActivity';
+import {CollectionIconPicker} from './CollectionIconPicker';
+import {Cell, FormSheet, formValue, ListSection} from '@ex-operato/design-kit';
+
+export function CollectionSheet(p: {open: boolean; snakes: Snake[]; onClose: () => void; onMoved: () => void; onLogChange: () => void}) {
+  const {homes, homeId, current, isOwner} = useHome();
+  const names = useMemo(() => new Map(p.snakes.map(a => [a.id, a.name])), [p.snakes]);
+  const otherHomes = homes.filter(h => h.id !== homeId);
+  async function move(snake: Snake, toId: string) {
+    const to = otherHomes.find(h => h.id === toId);
+    if (!to || !confirm(`Move ${snake.name} to ${to.name}?`)) return false;
+    await api(`/snakes/${snake.id}/home`, {method: 'PUT', body: {homeId: to.id}});
+    p.onMoved();
+    return true;
+  }
+
+  return (
+    <FormSheet
+      open={p.open}
+      title="Collection"
+      onClose={p.onClose}
+      onSubmit={async e => {
+        if (!isOwner) return p.onClose();
+        await api(`/homes/${homeId}`, {
+          method: 'PUT',
+          body: {name: formValue(e, 'name'), icon: formValue(e, 'icon'), color: formValue(e, 'color')},
+        });
+        await refetchHomes();
+        p.onClose();
+      }}
+      after={
+        <>
+          {p.open && homeId && <CollectionActivity homeId={homeId} names={names} onChange={p.onLogChange} />}
+          <ListSection
+            title={plural(p.snakes.length, 'Snake')}
+            foot={otherHomes.length ? undefined : 'Create another collection in Settings to move snakes between them.'}
+          >
+            {p.snakes.length ? (
+              p.snakes.map(sn => (
+                <Cell key={sn.id} lead={<SnakePic s={sn} size={32} />} title={sn.name} detail={sn.species || 'Species not set'}>
+                  {otherHomes.length > 0 && (
+                    <select
+                      aria-label={`Move ${sn.name} to another collection`}
+                      defaultValue=""
+                      onChange={e => {
+                        const el = e.currentTarget;
+                        move(sn, el.value).then(
+                          ok => {
+                            if (!ok) el.value = '';
+                          },
+                          (err: Error) => {
+                            el.value = '';
+                            alert(err.message);
+                          },
+                        );
+                      }}
+                    >
+                      <option value="">Move to…</option>
+                      {otherHomes.map(h => (
+                        <option key={h.id} value={h.id}>
+                          {h.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </Cell>
+              ))
+            ) : (
+              <Cell title={<span className="muted">No snakes yet</span>} />
+            )}
+          </ListSection>
+        </>
+      }
+    >
+      <CollectionIconPicker
+        key={`${current?.icon}|${current?.color}`}
+        readOnly={!isOwner}
+        name={current?.name}
+        icon={current?.icon}
+        color={current?.color}
+      />
+    </FormSheet>
+  );
+}

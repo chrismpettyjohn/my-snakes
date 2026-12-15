@@ -1,6 +1,5 @@
-import {logout, useAuth} from './api';
-import {badgeText, useUnread} from './notifications';
 import {selectAll, selectHome, useHome} from './home';
+import {logout, useAuth, badgeText, useUnread} from './client';
 import {Avatar, Menu, MenuHeader, MenuItem, MenuLabel, MenuSeparator, MenuTrigger} from '@ex-operato/design-kit';
 
 function CountBadge(p: {count: number; onAvatar?: boolean}) {

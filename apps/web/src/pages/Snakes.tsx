@@ -1,35 +1,19 @@
-import {api} from '../lib/api';
 import {plural} from '../lib/format';
-import {useRealtime} from '../lib/realtime';
+import {api, useRealtime} from '../lib/client';
 import {useMemo, useRef, useState} from 'react';
 import {EmptyScene, SnakePic} from '../lib/art';
 import {CollectionTile, Icon} from '../lib/icons';
 import type {Snake, SnakeStatus} from '@snake/shared';
 import {QuickLog} from '../components/snake/QuickLog';
+import {cycleHome, homeId, useHome} from '../lib/home';
 import {SnakeForm} from '../components/snake/SnakeForm';
 import {SnakeSheet} from '../components/snake/SnakeSheet';
 import {useReorder} from '../components/snake/useReorder';
 import {VIEWS, Zones, isView} from '../components/snake/Zones';
 import {ActivitySheet} from '../components/snake/ActivitySheet';
-import {cycleHome, homeId, refetchHomes, useHome} from '../lib/home';
+import {CollectionSheet} from '../components/snake/CollectionSheet';
 import {ZonePicker, type ZonePick} from '../components/snake/ZonePicker';
-import {CollectionActivity} from '../components/snake/CollectionActivity';
-import {CollectionIconPicker} from '../components/snake/CollectionIconPicker';
-import {
-  Button,
-  Cell,
-  EmptyState,
-  FormSheet,
-  formValue,
-  IconTile,
-  ListSection,
-  PageHead,
-  Sheet,
-  StatusDot,
-  storage,
-  useResource,
-  useStoredState,
-} from '@ex-operato/design-kit';
+import {Button, EmptyState, IconTile, PageHead, Sheet, StatusDot, storage, useResource, useStoredState} from '@ex-operato/design-kit';
 
 const COLLAPSED_KEY = 'collapsed';
 const NONE: (SnakeStatus & {homeId: string})[] = [];
@@ -39,24 +23,21 @@ const fromEach = async <T,>(ids: string, path: string) =>
 
 export default function Snakes() {
   const home = useHome();
-  const {homes, showAll, current, isOwner} = home;
+  const {homes, showAll, current} = home;
   const scope = showAll ? homes.map(h => h.id).join(',') : home.homeId;
   const statusRes = useResource(scope, ids => fromEach<SnakeStatus>(ids, 'status'));
   const snakesRes = useResource(scope, ids => fromEach<Snake>(ids, 'snakes'));
   const status = statusRes.data;
   const snakes = snakesRes.data;
   const refetchStatus = statusRes.refetch;
-  const scopeRef = useRef(scope);
-  scopeRef.current = scope;
   useRealtime('status', e => {
-    if (e.type === 'ready' || (scopeRef.current ?? '').split(',').includes(String(e.homeId))) void refetchStatus();
+    if (e.type === 'ready' || (scope ?? '').split(',').includes(String(e.homeId))) void refetchStatus();
   });
   const refresh = () => {
     void refetchStatus();
     void snakesRes.refetch();
   };
   const byId = useMemo(() => new Map((snakes ?? []).map(a => [a.id, a])), [snakes]);
-  const names = useMemo(() => new Map((snakes ?? []).map(a => [a.id, a.name])), [snakes]);
   const homeOf = (snakeId: string) => status?.find(s => s.id === snakeId)?.homeId;
   const homeName = (id: string) => homes.find(h => h.id === id)?.name;
   const next = home.next === 'all' ? 'All collections' : home.next?.name;
@@ -98,15 +79,6 @@ export default function Snakes() {
       {plural(status.length, 'snake')} · {alerting ? `${alerting} need${alerting === 1 ? 's' : ''} attention` : 'all good'}
     </>
   ) : undefined;
-
-  const otherHomes = homes.filter(h => h.id !== home.homeId);
-  async function move(snake: Snake, toId: string) {
-    const to = otherHomes.find(h => h.id === toId);
-    if (!to || !confirm(`Move ${snake.name} to ${to.name}?`)) return false;
-    await api(`/snakes/${snake.id}/home`, {method: 'PUT', body: {homeId: to.id}});
-    refresh();
-    return true;
-  }
 
   return (
     <>
@@ -226,65 +198,13 @@ export default function Snakes() {
         onChange={() => void refetchStatus()}
       />
       <ZonePicker pick={pick} onClose={() => setPick(null)} onChange={refresh} />
-      <FormSheet
+      <CollectionSheet
         open={renaming}
-        title="Collection"
+        snakes={snakes ?? []}
         onClose={() => setRenaming(false)}
-        onSubmit={async e => {
-          if (!isOwner) return setRenaming(false);
-          await api(`/homes/${homeId()}`, {
-            method: 'PUT',
-            body: {name: formValue(e, 'name'), icon: formValue(e, 'icon'), color: formValue(e, 'color')},
-          });
-          await refetchHomes();
-          setRenaming(false);
-        }}
-        after={
-          <>
-            {renaming && home.homeId && <CollectionActivity homeId={home.homeId} names={names} onChange={() => void refetchStatus()} />}
-            <ListSection
-              title={plural(snakes?.length ?? 0, 'Snake')}
-              foot={otherHomes.length ? undefined : 'Create another collection in Settings to move snakes between them.'}
-            >
-              {snakes?.length ? (
-                snakes.map(sn => (
-                  <Cell key={sn.id} lead={<SnakePic s={sn} size={32} />} title={sn.name} detail={sn.species || 'Species not set'}>
-                    {otherHomes.length > 0 && (
-                      <select
-                        aria-label={`Move ${sn.name} to another collection`}
-                        defaultValue=""
-                        onChange={e => {
-                          const el = e.currentTarget;
-                          move(sn, el.value).then(
-                            ok => {
-                              if (!ok) el.value = '';
-                            },
-                            (err: Error) => {
-                              el.value = '';
-                              alert(err.message);
-                            },
-                          );
-                        }}
-                      >
-                        <option value="">Move to…</option>
-                        {otherHomes.map(h => (
-                          <option key={h.id} value={h.id}>
-                            {h.name}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </Cell>
-                ))
-              ) : (
-                <Cell title={<span className="muted">No snakes yet</span>} />
-              )}
-            </ListSection>
-          </>
-        }
-      >
-        <CollectionIconPicker readOnly={!isOwner} name={current?.name} icon={current?.icon} color={current?.color} />
-      </FormSheet>
+        onMoved={refresh}
+        onLogChange={() => void refetchStatus()}
+      />
       <Sheet open={adding} onClose={() => setAdding(false)} title="New Snake">
         <SnakeForm
           onDone={() => {

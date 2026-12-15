@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useState} from 'react';
 import {CollectionColor, CollectionIcon} from '@snake/shared';
 import {COLLECTION_GLYPH, COLLECTION_ICON_LABEL, CollectionTile} from '../../lib/icons';
 import {Cell, cx, GlyphPicker, gradient, Icon, SwatchPicker} from '@ex-operato/design-kit';
@@ -7,12 +7,8 @@ const COLOR_OPTIONS = CollectionColor.options.map(c => ({value: c, color: gradie
 const ICON_OPTIONS = CollectionIcon.options.map(g => ({value: g, glyph: COLLECTION_GLYPH[g], label: COLLECTION_ICON_LABEL[g]}));
 
 export function CollectionIconPicker(p: {name?: string; icon?: CollectionIcon; color?: CollectionColor; readOnly?: boolean}) {
-  const [icon, setIcon] = useState<CollectionIcon>('house');
-  const [color, setColor] = useState<CollectionColor>('indigo');
-  useEffect(() => {
-    setIcon(CollectionIcon.safeParse(p.icon).data ?? 'house');
-    setColor(CollectionColor.safeParse(p.color).data ?? 'indigo');
-  }, [p.icon, p.color]);
+  const [icon, setIcon] = useState(() => CollectionIcon.safeParse(p.icon).data ?? 'house');
+  const [color, setColor] = useState(() => CollectionColor.safeParse(p.color).data ?? 'indigo');
 
   const [open, setOpen] = useState(false);
   const toggle = () => setOpen(o => !o);

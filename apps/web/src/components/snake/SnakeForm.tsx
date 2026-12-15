@@ -1,4 +1,4 @@
-import {api} from '../../lib/api';
+import {api} from '../../lib/client';
 import {homeId} from '../../lib/home';
 import {SnakePic} from '../../lib/art';
 import {toThumb} from '../../lib/image';

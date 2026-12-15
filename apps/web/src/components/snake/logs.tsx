@@ -1,4 +1,4 @@
-import {api} from '../../lib/api';
+import {api} from '../../lib/client';
 import {dayKey} from '../../lib/date';
 import {clock} from '../../lib/format';
 import {useMemo, useState} from 'react';

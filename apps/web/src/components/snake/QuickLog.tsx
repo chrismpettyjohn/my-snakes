@@ -1,7 +1,7 @@
-import {api} from '../../lib/api';
+import {api} from '../../lib/client';
 import {LOG_STYLE} from '../../lib/art';
 import type {LogEventType} from '@snake/shared';
-import {Fragment, useRef, useState} from 'react';
+import {Fragment, useEffect, useEffectEvent, useRef, useState} from 'react';
 import {Icon, IconButton, Menu, MenuItem, MenuLabel} from '@ex-operato/design-kit';
 
 export type LogItem = {label: string; type: LogEventType};
@@ -40,19 +40,21 @@ export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => voi
   const [group, setGroup] = useState<string | null>(null);
   const [done, setDone] = useState<LogEventType | null>(null);
   const menu = useRef<{open: boolean; toggle: () => void} | undefined>(undefined);
-  const close = () => {
+  const finish = useEffectEvent(() => {
+    setDone(null);
     setGroup(null);
     if (menu.current?.open) menu.current.toggle();
-  };
+  });
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(finish, CONFIRM_MS);
+    return () => clearTimeout(t);
+  }, [done]);
 
   async function log(type: LogEventType) {
     await api(`/snakes/${p.snakeId}/logs`, {body: {type}});
     setDone(type);
     p.onLogged?.();
-    setTimeout(() => {
-      setDone(null);
-      close();
-    }, CONFIRM_MS);
   }
 
   const item = (it: LogItem) => (

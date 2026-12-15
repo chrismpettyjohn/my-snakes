@@ -1,8 +1,7 @@
 import {useState} from 'react';
-import {api} from '../../lib/api';
 import {ago} from '../../lib/format';
 import {TILE} from '../../lib/icons';
-import {useRealtime} from '../../lib/realtime';
+import {api, useRealtime} from '../../lib/client';
 import type {Bridge, CreatedBridge} from '@snake/shared';
 import {Cell, CopyCell, Icon, IconButton, IconTile, ListSection, Row, Sheet, StatusDot, useAction, useResource} from '@ex-operato/design-kit';
 

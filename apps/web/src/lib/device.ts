@@ -1,4 +1,4 @@
-import {api} from './api';
+import {api} from './client';
 import type {AssignSensorInput, DeviceList} from '@snake/shared';
 
 export const fetchDevices = (homeId: string) => api<DeviceList>(`/homes/${homeId}/devices`);

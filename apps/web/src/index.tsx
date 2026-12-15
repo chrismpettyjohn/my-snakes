@@ -1,19 +1,15 @@
 import '@ex-operato/design-kit/styles.css';
 import './styles.css';
 import Login from './pages/Login';
-import {useAuth} from './lib/api';
 import {useHome} from './lib/home';
 import Snakes from './pages/Snakes';
 import Settings from './pages/Settings';
 import {UserMenu} from './lib/UserMenu';
-import {watchVersion} from './lib/version';
 import {createRoot} from 'react-dom/client';
-import {startRealtime} from './lib/realtime';
-import {reconnectDiscord} from './lib/signin';
-import {watchUnread} from './lib/notifications';
 import AuthCallback from './pages/AuthCallback';
 import Notifications from './pages/Notifications';
 import {Redirect, Route, Switch, useLocation} from 'wouter';
+import {client, reconnectDiscord, useAuth} from './lib/client';
 import {Fragment, StrictMode, useEffect, type ReactNode} from 'react';
 import {Brand, Container, interceptLinks, Navbar} from '@ex-operato/design-kit';
 
@@ -41,9 +37,7 @@ function Layout(props: {children: ReactNode}) {
   );
 }
 
-watchVersion();
-startRealtime();
-watchUnread();
+client.start();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

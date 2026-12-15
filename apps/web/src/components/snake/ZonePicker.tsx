@@ -1,7 +1,7 @@
 import {Climate} from './Climate';
 import {useHome} from '../../lib/home';
 import {plural} from '../../lib/format';
-import {Fragment, useEffect, useState} from 'react';
+import {Fragment, useState} from 'react';
 import {DeviceTile, ZONE_GLYPH} from '../../lib/icons';
 import {assignSensor, fetchDevices} from '../../lib/device';
 import {ROLE_KIND, ROLE_LABEL, type Device, type DeviceChannel, type SensorRole, type Snake, type SnakeStatus} from '@snake/shared';
@@ -26,9 +26,11 @@ export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onCha
     return others ? `Also used by ${plural(others, 'other snake')}` : undefined;
   };
   const [showAll, setShowAll] = useState(false);
-  useEffect(() => {
+  const [pickedFor, setPickedFor] = useState(p.pick);
+  if (pickedFor !== p.pick) {
+    setPickedFor(p.pick);
     if (p.pick) setShowAll(false);
-  }, [p.pick]);
+  }
   const visible = (c: DeviceChannel) => showAll || isCurrent(c) || !sharedWith(c);
   type Chan = {d: Device; c: DeviceChannel};
   const more = (cs: Chan[]) => {

@@ -1,8 +1,6 @@
-import {api} from '../../lib/api';
 import {TILE} from '../../lib/icons';
-import {startSignIn} from '../../lib/signin';
-import {refetchUnread} from '../../lib/notifications';
 import type {DiscordNotificationSettings} from '@snake/shared';
+import {api, startSignIn, refetchUnread} from '../../lib/client';
 import {Cell, Icon, IconTile, ListSection, Row, useAction, useResource} from '@ex-operato/design-kit';
 
 const PATH = '/notifications/discord';

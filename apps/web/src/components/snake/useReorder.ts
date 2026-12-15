@@ -1,4 +1,13 @@
-import {useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject} from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from 'react';
 
 const DRAG_SLOP = 6;
 const LONG_PRESS_MS = 350;
@@ -17,8 +26,10 @@ export function useReorder<T extends {id: string}>(opts: Opts<T>) {
   }, [opts.items, order]);
 
   const live = useRef({opts, rows, order, dragId});
-  live.current.opts = opts;
-  live.current.rows = rows;
+  useLayoutEffect(() => {
+    live.current.opts = opts;
+    live.current.rows = rows;
+  });
 
   const [ctl] = useState(() => {
     const s = live.current;
