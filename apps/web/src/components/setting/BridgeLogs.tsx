@@ -4,6 +4,7 @@ import {BRIDGE_LOG_LABEL, BridgeLogKind, bridgeLogKinds, isBridgeLogKinds, type 
 import {Cell, cx, Icon, ListSection, Menu, MenuItem, MenuLabel, Sheet, useAction, useResource, useStoredState} from '@ex-operato/design-kit';
 
 const KINDS = BridgeLogKind.options;
+const tag = (k: BridgeLogKind) => (k === 'crash' ? 'Crash' : BRIDGE_LOG_LABEL[k]);
 
 const page = (path: string, kinds: string, before?: string) => {
   const q = new URLSearchParams();
@@ -100,7 +101,7 @@ function LogLines(p: {path: string; kinds: string; bridgeId?: string; empty: str
           {lines.map(l => (
             <div key={l.id} className={cx('bridge-log-line', `kind-${l.kind}`)}>
               <time dateTime={l.at}>{stamp(l.at)}</time>
-              <span className="bridge-log-kind">{BRIDGE_LOG_LABEL[l.kind]}</span>
+              <span className="bridge-log-kind">{tag(l.kind)}</span>
               <span>{l.message}</span>
             </div>
           ))}

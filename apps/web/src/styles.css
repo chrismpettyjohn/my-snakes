@@ -863,7 +863,7 @@
 
 .bridge-log-kind {
   flex: none;
-  width: 9ch;
+  width: 10ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -873,10 +873,6 @@
 .bridge-log-line.kind-crash .bridge-log-kind,
 .bridge-log-line.kind-error .bridge-log-kind {
   color: var(--dk-red);
-}
-
-.bridge-log-line.kind-reboot .bridge-log-kind {
-  color: var(--dk-green);
 }
 
 .bridge-log-line.kind-sync .bridge-log-kind {
