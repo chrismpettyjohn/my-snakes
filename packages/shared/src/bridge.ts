@@ -53,9 +53,41 @@ export const BridgeLogsInput = z.object({
 });
 export type BridgeLogsInput = z.infer<typeof BridgeLogsInput>;
 
+export const BridgeLogKind = z.enum(['crash', 'reboot', 'sync', 'discovery', 'connection', 'error', 'other']);
+export type BridgeLogKind = z.infer<typeof BridgeLogKind>;
+
+export const BRIDGE_LOG_PATTERNS: readonly {kind: Exclude<BridgeLogKind, 'other'>; pattern: string}[] = [
+  {kind: 'crash', pattern: 'failed reads|; retry [0-9]+/[0-9]+ in|exited with code|rolled back'},
+  {kind: 'reboot', pattern: 'recovered at| v[0-9]+ on .+ → |^Bridge updated to'},
+  {kind: 'sync', pattern: 'paused on the dashboard|resumed from the dashboard'},
+  {kind: 'discovery', pattern: '^Found Herpstat| moved |^Scanning |Herpstats? known$| → "|/RAWSTATUS disabled'},
+  {kind: 'connection', pattern: '^Connected to|^Disconnected|^Connection error|^Bridge connection|authentication failed|token accepted'},
+  {kind: 'error', pattern: 'failed|error|rejected|invalid|malformed'},
+];
+
+export const BRIDGE_LOG_LABEL: Record<BridgeLogKind, string> = {
+  crash: 'Crashes',
+  reboot: 'Reboots',
+  sync: 'Pause / Resume',
+  discovery: 'Discovery',
+  connection: 'Connection',
+  error: 'Errors',
+  other: 'Other',
+};
+
+export const isBridgeLogKinds = (v: string): v is string => v.split(',').every(k => !k || BridgeLogKind.safeParse(k).success);
+export const bridgeLogKinds = (v?: string) => (v ? v.split(',').filter(Boolean) : []) as BridgeLogKind[];
+
+export const BridgeLogQuery = z.object({
+  before: z.string().regex(/^\d+$/).optional(),
+  kinds: z.string().max(200).refine(isBridgeLogKinds, 'Unknown event kind').optional(),
+});
+export type BridgeLogQuery = z.infer<typeof BridgeLogQuery>;
+
 export interface BridgeLogLine {
   id: string;
   at: string;
+  kind: BridgeLogKind;
   message: string;
 }
 

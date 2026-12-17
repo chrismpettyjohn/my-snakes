@@ -1,6 +1,7 @@
 import {Fragment, useState} from 'react';
 import {ago, plural} from '../lib/format';
 import {DeviceHead} from '../components/setting/DeviceHead';
+import {BridgeLogs} from '../components/setting/BridgeLogs';
 import {ChannelCell} from '../components/setting/ChannelCell';
 import {CollectionTile, DeviceTile, TILE} from '../lib/icons';
 import {refetchHomes, selectHome, useHome} from '../lib/home';
@@ -53,6 +54,7 @@ export default function Settings() {
 
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [menu, setMenu] = useState<{title: string; actions: SheetAction[]} | null>(null);
+  const [activity, setActivity] = useState<Device | null>(null);
   const submit = async (fn: () => Promise<unknown>) => {
     await fn();
     void refetch();
@@ -63,6 +65,7 @@ export default function Settings() {
     setMenu({
       title: d.name,
       actions: [
+        ...(d.kind === 'herpstat' && d.externalId ? [{label: 'Activity Log', run: () => setActivity(d)}] : []),
         ...(d.syncPausedAt ? [{label: 'Resume Syncing', run: () => run(() => resumeSync(d.id))}] : []),
         {
           label: `Remove ${d.name}`,
@@ -272,6 +275,15 @@ export default function Settings() {
         </Cell>
       </ListSection>
 
+      {activity && (
+        <BridgeLogs
+          path={`/bridge/devices/${activity.id}/logs`}
+          title={`${activity.name} Activity`}
+          foot="Newest first. Everything the bridge logged about this Herpstat: failed reads, pauses, recoveries and discovery."
+          empty="Nothing logged for this Herpstat yet."
+          onClose={() => setActivity(null)}
+        />
+      )}
       <ActionSheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title} actions={menu?.actions ?? []} />
 
       <FormSheet

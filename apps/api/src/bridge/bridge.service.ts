@@ -1,14 +1,18 @@
 import {DB, type Db} from '../db/db.module';
 import {LiveService} from '../common/live.service';
-import {and, desc, eq, isNull, lt} from 'drizzle-orm';
 import {bridgeLogs, devices, webhooks} from '../db/schema';
 import {toWebhook, WebhookService} from '../webhook/webhook.service';
+import {and, desc, eq, inArray, isNull, lt, sql, type SQL} from 'drizzle-orm';
 import {BadRequestException, Inject, Injectable, Logger, NotFoundException} from '@nestjs/common';
 import {BridgeBrokerService, BridgeService as KitBridgeService, errorMessage, NotificationService, RealtimeService} from '@ex-operato/api-kit';
 import {
   BRIDGE_HERPSTATS,
+  BRIDGE_LOG_PATTERNS,
+  bridgeLogKinds,
   type BridgeFailedInput,
+  type BridgeLogKind,
   type BridgeLogPage,
+  type BridgeLogQuery,
   type BridgeLogsInput,
   type BridgeHerpstatsInput,
   type BridgeHerpstatsResult,
@@ -21,6 +25,11 @@ type Herpstat = Pick<BridgeSyncInput['herpstats'][number], 'mac' | 'nickname' | 
 type DeviceRow = typeof devices.$inferSelect;
 
 const LOG_PAGE = 500;
+
+const logKind = sql<BridgeLogKind>`case ${sql.join(
+  BRIDGE_LOG_PATTERNS.map(p => sql`when ${bridgeLogs.message} ~* ${p.pattern} then ${p.kind}`),
+  sql` `,
+)} else 'other' end`;
 
 const toHerpstat = (d: DeviceRow) => ({mac: d.externalId!, name: d.name, paused: !!d.syncPausedAt});
 
@@ -43,18 +52,30 @@ export class BridgeService {
     this.realtime.notify(userId, {type: 'bridge-logs', bridgeId});
   }
 
-  async logs(userId: string, bridgeId: string, before?: string): Promise<BridgeLogPage> {
+  async logs(userId: string, bridgeId: string, query: BridgeLogQuery): Promise<BridgeLogPage> {
     if (!(await this.bridges.list(userId)).some(b => b.id === bridgeId)) throw new NotFoundException();
-    const cursor = before && /^\d+$/.test(before) ? Number(before) : undefined;
+    return this.logPage(eq(bridgeLogs.bridgeId, bridgeId), query);
+  }
+
+  async deviceLogs(userId: string, d: DeviceRow, query: BridgeLogQuery): Promise<BridgeLogPage> {
+    if (d.kind !== 'herpstat' || !d.externalId) throw new BadRequestException('Only bridged Herpstats have activity logs');
+    const ids = (await this.bridges.list(userId)).map(b => b.id);
+    if (!ids.length) return {items: [], before: null};
+    return this.logPage(and(inArray(bridgeLogs.bridgeId, ids), sql`strpos(upper(${bridgeLogs.message}), ${d.externalId.toUpperCase()}) > 0`), query);
+  }
+
+  private async logPage(scope: SQL | undefined, query: BridgeLogQuery): Promise<BridgeLogPage> {
+    const cursor = query.before ? Number(query.before) : undefined;
+    const kinds = bridgeLogKinds(query.kinds);
     const rows = await this.db
-      .select()
+      .select({id: bridgeLogs.id, at: bridgeLogs.at, message: bridgeLogs.message, kind: logKind})
       .from(bridgeLogs)
-      .where(and(eq(bridgeLogs.bridgeId, bridgeId), cursor ? lt(bridgeLogs.id, cursor) : undefined))
+      .where(and(scope, cursor ? lt(bridgeLogs.id, cursor) : undefined, kinds.length ? inArray(logKind, kinds) : undefined))
       .orderBy(desc(bridgeLogs.id))
       .limit(LOG_PAGE + 1);
     const items = rows.slice(0, LOG_PAGE);
     return {
-      items: items.map(r => ({id: String(r.id), at: r.at.toISOString(), message: r.message})),
+      items: items.map(r => ({id: String(r.id), at: r.at.toISOString(), kind: r.kind, message: r.message})),
       before: rows.length > LOG_PAGE ? String(items.at(-1)!.id) : null,
     };
   }

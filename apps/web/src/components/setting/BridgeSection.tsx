@@ -97,7 +97,16 @@ export function BridgeSection(p: {onChange: () => void; onError: (msg: string) =
         }
       />
 
-      {logs && <BridgeLogs bridgeId={logs.id} title={name(logs)} onClose={() => setLogs(null)} />}
+      {logs && (
+        <BridgeLogs
+          path={`/bridge/bridges/${logs.id}/logs`}
+          bridgeId={logs.id}
+          title={`${name(logs)} Logs`}
+          foot="Newest first. Every line the bridge logged while it could reach MySnakes, including lines it held while offline."
+          empty="No logs yet. Bridges on an older version start sending logs once they update."
+          onClose={() => setLogs(null)}
+        />
+      )}
 
       {created && (
         <Sheet

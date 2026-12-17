@@ -1,9 +1,9 @@
 import type {Response} from 'express';
-import {BridgeSyncInput} from '@snake/shared';
 import {BridgeService} from './bridge.service';
 import {AccessService} from '../common/access.service';
+import {BridgeLogQuery, BridgeSyncInput} from '@snake/shared';
 import {Controller, Get, HttpCode, Param, Post, Query, Res} from '@nestjs/common';
-import {BridgeAuth, type BridgeRecord, BridgeService as KitBridgeService, CurrentBridge, UserId, ZodBody} from '@ex-operato/api-kit';
+import {BridgeAuth, type BridgeRecord, BridgeService as KitBridgeService, CurrentBridge, UserId, ZodBody, ZodPipe} from '@ex-operato/api-kit';
 
 @Controller('bridge')
 export class BridgeController {
@@ -14,8 +14,13 @@ export class BridgeController {
   ) {}
 
   @Get('bridges/:id/logs')
-  logs(@UserId() u: string, @Param('id') id: string, @Query('before') before?: string) {
-    return this.bridge.logs(u, id, before);
+  logs(@UserId() u: string, @Param('id') id: string, @Query(new ZodPipe(BridgeLogQuery)) query: BridgeLogQuery) {
+    return this.bridge.logs(u, id, query);
+  }
+
+  @Get('devices/:id/logs')
+  async deviceLogs(@UserId() u: string, @Param('id') id: string, @Query(new ZodPipe(BridgeLogQuery)) query: BridgeLogQuery) {
+    return this.bridge.deviceLogs(u, await this.access.ownedDevice(u, id), query);
   }
 
   @Post('devices/:id/resume')
