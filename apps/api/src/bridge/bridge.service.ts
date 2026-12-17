@@ -1,13 +1,15 @@
-import {and, eq, isNull} from 'drizzle-orm';
 import {DB, type Db} from '../db/db.module';
-import {devices, webhooks} from '../db/schema';
 import {LiveService} from '../common/live.service';
+import {and, desc, eq, isNull, lt} from 'drizzle-orm';
+import {bridgeLogs, devices, webhooks} from '../db/schema';
 import {toWebhook, WebhookService} from '../webhook/webhook.service';
-import {BadRequestException, Inject, Injectable, Logger} from '@nestjs/common';
-import {BridgeBrokerService, BridgeService as KitBridgeService, errorMessage, NotificationService} from '@ex-operato/api-kit';
+import {BadRequestException, Inject, Injectable, Logger, NotFoundException} from '@nestjs/common';
+import {BridgeBrokerService, BridgeService as KitBridgeService, errorMessage, NotificationService, RealtimeService} from '@ex-operato/api-kit';
 import {
   BRIDGE_HERPSTATS,
   type BridgeFailedInput,
+  type BridgeLogPage,
+  type BridgeLogsInput,
   type BridgeHerpstatsInput,
   type BridgeHerpstatsResult,
   type BridgeStatusInput,
@@ -17,6 +19,8 @@ import {
 
 type Herpstat = Pick<BridgeSyncInput['herpstats'][number], 'mac' | 'nickname' | 'outputs'>;
 type DeviceRow = typeof devices.$inferSelect;
+
+const LOG_PAGE = 500;
 
 const toHerpstat = (d: DeviceRow) => ({mac: d.externalId!, name: d.name, paused: !!d.syncPausedAt});
 
@@ -31,7 +35,29 @@ export class BridgeService {
     private broker: BridgeBrokerService,
     private bridges: KitBridgeService,
     private notifications: NotificationService,
+    private realtime: RealtimeService,
   ) {}
+
+  async appendLogs(bridgeId: string, userId: string, input: BridgeLogsInput) {
+    await this.db.insert(bridgeLogs).values(input.lines.map(l => ({bridgeId, at: new Date(l.at), message: l.message})));
+    this.realtime.notify(userId, {type: 'bridge-logs', bridgeId});
+  }
+
+  async logs(userId: string, bridgeId: string, before?: string): Promise<BridgeLogPage> {
+    if (!(await this.bridges.list(userId)).some(b => b.id === bridgeId)) throw new NotFoundException();
+    const cursor = before && /^\d+$/.test(before) ? Number(before) : undefined;
+    const rows = await this.db
+      .select()
+      .from(bridgeLogs)
+      .where(and(eq(bridgeLogs.bridgeId, bridgeId), cursor ? lt(bridgeLogs.id, cursor) : undefined))
+      .orderBy(desc(bridgeLogs.id))
+      .limit(LOG_PAGE + 1);
+    const items = rows.slice(0, LOG_PAGE);
+    return {
+      items: items.map(r => ({id: String(r.id), at: r.at.toISOString(), message: r.message})),
+      before: rows.length > LOG_PAGE ? String(items.at(-1)!.id) : null,
+    };
+  }
 
   async herpstats(userId: string, input: BridgeHerpstatsInput): Promise<BridgeHerpstatsResult> {
     const out: BridgeHerpstatsResult['herpstats'] = [];

@@ -1,3 +1,4 @@
+import {bridges} from '@ex-operato/api-kit';
 import {userColumns} from '@ex-operato/api-kit';
 import {CollectionColor, CollectionIcon, DeviceKind, HomeRole, LogEventType, Sex, WebhookProviderName, type SensorRole} from '@snake/shared';
 import {
@@ -14,6 +15,7 @@ import {
   index,
   uniqueIndex,
   pgEnum,
+  bigserial,
 } from 'drizzle-orm/pg-core';
 
 const id = () => uuid('id').primaryKey().defaultRandom();
@@ -183,4 +185,18 @@ export const rawUploads = pgTable('raw_uploads', {
   receivedAt: timestamp('received_at', {withTimezone: true}).notNull().defaultNow(),
 });
 
-export {bridges, notificationDeliveries, notifications} from '@ex-operato/api-kit';
+export const bridgeLogs = pgTable(
+  'bridge_logs',
+  {
+    id: bigserial('id', {mode: 'number'}).primaryKey(),
+    bridgeId: uuid('bridge_id')
+      .notNull()
+      .references(() => bridges.id, {onDelete: 'cascade'}),
+    at: timestamp('at', {withTimezone: true}).notNull(),
+    message: text('message').notNull(),
+  },
+  t => [index('bridge_logs_bridge_id_idx').on(t.bridgeId, t.id)],
+);
+
+export {bridges};
+export {notificationDeliveries, notifications} from '@ex-operato/api-kit';

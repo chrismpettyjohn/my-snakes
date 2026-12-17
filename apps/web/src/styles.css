@@ -840,3 +840,23 @@
   display: block;
   width: 100%;
 }
+
+.bridge-log {
+  padding: 8px 16px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+
+.bridge-log-line {
+  display: flex;
+  gap: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.bridge-log-line time {
+  flex: none;
+  color: var(--dk-text-2);
+}

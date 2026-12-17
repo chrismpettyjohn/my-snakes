@@ -1,9 +1,9 @@
 import {networkInterfaces} from 'node:os';
-import {env, errorMessage, list, startAgent} from '@ex-operato/bridge-kit';
-import {BRIDGE_FAILED, BRIDGE_HERPSTATS, BRIDGE_STATUS, type BridgeHerpstatsResult} from '@snake/shared';
+import {env, errorMessage, list, startAgent, type Agent} from '@ex-operato/bridge-kit';
+import {BRIDGE_FAILED, BRIDGE_HERPSTATS, BRIDGE_LOGS, BRIDGE_STATUS, type BridgeHerpstatsResult, type BridgeLogsInput} from '@snake/shared';
 
 const VERSION = 3;
-const POLL_MS = 30_000;
+const POLL_MS = 60_000;
 const MAX_ATTEMPTS = 4;
 const RETRY_BASE_MS = 60_000;
 const RETRY_MAX_MS = 5 * 60_000;
@@ -14,11 +14,54 @@ const READ_TIMEOUT_MS = 8_000;
 const PROBE_CONCURRENCY = 48;
 const MAX_SUBNET_HOSTS = 1024;
 const MAX_STATUS_BYTES = 64_000;
+const LOG_BUFFER = 5_000;
+const LOG_BATCH = 500;
+const LOG_MAX_CHARS = 2_000;
+const LOG_FLUSH_DELAY_MS = 2_000;
 
 const EXTRA_HOSTS = list(env('HERPSTAT_HOSTS'));
 const SUBNETS = list(env('SCAN_SUBNETS'));
 
-const agent = await startAgent({name: 'Snake bridge', version: VERSION, agentFile: 'agent.ts'});
+type LogLine = BridgeLogsInput['lines'][number];
+
+const pending: LogLine[] = [];
+let dropped = 0;
+let flushing = false;
+let flushTimer: ReturnType<typeof setTimeout> | undefined;
+const link: {agent?: Agent} = {};
+
+function shipLog(message: string) {
+  const at = new Date().toISOString();
+  console.log(at, message);
+  pending.push({at, message: message.slice(0, LOG_MAX_CHARS)});
+  if (pending.length > LOG_BUFFER) dropped += pending.splice(0, pending.length - LOG_BUFFER).length;
+  flushTimer ??= setTimeout(() => void flushLogs(), LOG_FLUSH_DELAY_MS);
+}
+
+async function flushLogs() {
+  clearTimeout(flushTimer);
+  flushTimer = undefined;
+  if (flushing || !link.agent?.connected) return;
+  flushing = true;
+  try {
+    if (dropped) {
+      pending.unshift({at: new Date().toISOString(), message: `${dropped} log lines dropped while offline`});
+      dropped = 0;
+    }
+    while (pending.length) {
+      const lines = pending.slice(0, LOG_BATCH);
+      if (!(await link.agent.publish(BRIDGE_LOGS, {lines}))) break;
+      pending.splice(0, lines.length);
+    }
+  } catch (e) {
+    console.log(new Date().toISOString(), `Log upload failed: ${errorMessage(e)}`);
+  } finally {
+    flushing = false;
+  }
+}
+
+const agent = await startAgent({name: 'Snake bridge', version: VERSION, agentFile: 'agent.ts', log: shipLog});
+link.agent = agent;
 const log = (...a: unknown[]) => agent.log(a.map(String).join(' '));
 
 interface Status {
@@ -236,6 +279,7 @@ agent.on<BridgeHerpstatsResult>(BRIDGE_HERPSTATS, ({herpstats}) => {
   }
 });
 agent.onReady(() => {
+  void flushLogs();
   needSync = true;
   agent.wake();
 });
@@ -251,5 +295,6 @@ await agent.run(async () => {
   const r = await poll();
   if (r.rediscover) nextDiscover = 0;
   if (r.resync) needSync = true;
+  void flushLogs();
   return Math.max(1_000, POLL_MS - (Date.now() - started));
 });

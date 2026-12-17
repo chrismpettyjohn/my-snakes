@@ -1,9 +1,23 @@
 import {useState} from 'react';
 import {ago} from '../../lib/format';
 import {TILE} from '../../lib/icons';
+import {BridgeLogs} from './BridgeLogs';
 import {api, useRealtime} from '../../lib/client';
 import type {Bridge, CreatedBridge} from '@snake/shared';
-import {Cell, CopyCell, Icon, IconButton, IconTile, ListSection, Row, Sheet, StatusDot, useAction, useResource} from '@ex-operato/design-kit';
+import {
+  ActionSheet,
+  Cell,
+  CopyCell,
+  Icon,
+  IconButton,
+  IconTile,
+  ListSection,
+  Row,
+  Sheet,
+  StatusDot,
+  useAction,
+  useResource,
+} from '@ex-operato/design-kit';
 
 const ONLINE_MS = 15 * 60_000;
 const online = (b: Bridge) => !!b.lastSeenAt && Date.now() - new Date(b.lastSeenAt).getTime() < ONLINE_MS;
@@ -12,6 +26,9 @@ export function BridgeSection(p: {onChange: () => void; onError: (msg: string) =
   const {data: bridges, refetch} = useResource(() => api<Bridge[]>('/bridges'));
   useRealtime('devices', () => void refetch());
   const [created, setCreated] = useState<CreatedBridge | null>(null);
+  const [menu, setMenu] = useState<Bridge | null>(null);
+  const [logs, setLogs] = useState<Bridge | null>(null);
+  const name = (b: Bridge) => b.hostname ?? 'New bridge';
   const {busy, run: act} = useAction(p.onError);
 
   const add = () =>
@@ -52,10 +69,10 @@ export function BridgeSection(p: {onChange: () => void; onError: (msg: string) =
                 <StatusDot corner tone={online(b) ? 'ok' : 'idle'} />
               </>
             }
-            title={b.hostname ?? 'New bridge'}
+            title={name(b)}
             detail={b.lastSeenAt ? `checked in ${ago(b.lastSeenAt)}` : 'Waiting for first check-in'}
             trailing={
-              <IconButton label="Remove bridge" disabled={busy} onClick={() => remove(b)}>
+              <IconButton label={`${name(b)} options`} disabled={busy} onClick={() => setMenu(b)}>
                 {Icon.more()}
               </IconButton>
             }
@@ -65,6 +82,22 @@ export function BridgeSection(p: {onChange: () => void; onError: (msg: string) =
           Install Bridge…
         </Cell>
       </ListSection>
+
+      <ActionSheet
+        open={!!menu}
+        onClose={() => setMenu(null)}
+        title={menu ? name(menu) : undefined}
+        actions={
+          menu
+            ? [
+                {label: 'Logs', run: () => setLogs(menu)},
+                {label: 'Remove Bridge', danger: true, run: () => remove(menu)},
+              ]
+            : []
+        }
+      />
+
+      {logs && <BridgeLogs bridgeId={logs.id} title={name(logs)} onClose={() => setLogs(null)} />}
 
       {created && (
         <Sheet
