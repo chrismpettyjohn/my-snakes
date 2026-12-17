@@ -2,7 +2,7 @@ import {BridgeService} from './bridge.service';
 import {LiveService} from '../common/live.service';
 import {BridgeBrokerService} from '@ex-operato/api-kit';
 import {Injectable, type OnModuleInit} from '@nestjs/common';
-import {BRIDGE_HERPSTATS, BRIDGE_STATUS, BridgeHerpstatsInput, BridgeStatusInput} from '@snake/shared';
+import {BRIDGE_FAILED, BRIDGE_HERPSTATS, BRIDGE_STATUS, BridgeFailedInput, BridgeHerpstatsInput, BridgeStatusInput} from '@snake/shared';
 
 @Injectable()
 export class BridgeLink implements OnModuleInit {
@@ -18,6 +18,9 @@ export class BridgeLink implements OnModuleInit {
     });
     this.broker.handle(BRIDGE_STATUS, BridgeStatusInput, async (b, input) => {
       await this.bridge.status(b.userId, input);
+    });
+    this.broker.handle(BRIDGE_FAILED, BridgeFailedInput, async (b, input) => {
+      await this.bridge.failed(b.userId, input);
     });
     this.broker.onReady(b => this.live.devicesChanged(b.userId));
     this.broker.onDisconnect(b => this.live.devicesChanged(b.userId));

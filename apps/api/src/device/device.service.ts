@@ -95,6 +95,7 @@ function toDevice(d: DeviceRow, seen: string[], assigns: Assignment[]): Device {
     lastSeenAt: d.lastSeenAt?.toISOString() ?? null,
     firmware: d.firmware,
     lastError: d.lastError,
+    syncPausedAt: d.syncPausedAt?.toISOString() ?? null,
     channels,
   };
 }

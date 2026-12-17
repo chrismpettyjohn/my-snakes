@@ -1,12 +1,12 @@
 import {Fragment, useState} from 'react';
 import {ago, plural} from '../lib/format';
-import {assignSensor, fetchDevices} from '../lib/device';
 import {DeviceHead} from '../components/setting/DeviceHead';
 import {ChannelCell} from '../components/setting/ChannelCell';
 import {CollectionTile, DeviceTile, TILE} from '../lib/icons';
 import {refetchHomes, selectHome, useHome} from '../lib/home';
 import {useRealtime, api, logout, useAuth} from '../lib/client';
 import {BridgeSection} from '../components/setting/BridgeSection';
+import {assignSensor, fetchDevices, resumeSync} from '../lib/device';
 import {NotificationSection} from '../components/setting/NotificationSection';
 import {GOVEE_CHANNEL, type Device, type Member, type SensorRole} from '@snake/shared';
 import {
@@ -63,6 +63,7 @@ export default function Settings() {
     setMenu({
       title: d.name,
       actions: [
+        ...(d.syncPausedAt ? [{label: 'Resume Syncing', run: () => run(() => resumeSync(d.id))}] : []),
         {
           label: `Remove ${d.name}`,
           danger: true,
@@ -144,10 +145,22 @@ export default function Settings() {
                 </>
               }
               title={d.name}
-              detail={d.lastSeenAt ? updated(d, d.model) : 'Waiting for a bridge to find it'}
+              detail={
+                d.syncPausedAt
+                  ? (d.lastError ?? `Sync paused ${ago(d.syncPausedAt)}`)
+                  : d.lastSeenAt
+                    ? updated(d, d.model)
+                    : 'Waiting for a bridge to find it'
+              }
+              badge={d.syncPausedAt ? <Badge tone="bad">Paused</Badge> : undefined}
               menuLabel={`${d.name} options`}
               onMenu={isOwner ? () => deviceMenu(d) : undefined}
             />
+            {d.syncPausedAt && isOwner && (
+              <Cell action onClick={() => !busy && run(() => resumeSync(d.id))}>
+                Resume Syncing {d.name}
+              </Cell>
+            )}
             {expanded.has(d.id) && d.channels.map(c => channel({d, c}))}
           </Fragment>
         ))}

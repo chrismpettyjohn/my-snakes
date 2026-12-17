@@ -29,15 +29,19 @@ export interface BridgeSyncResult {
 
 export const BRIDGE_HERPSTATS = 'herpstats';
 export const BRIDGE_STATUS = 'status';
+export const BRIDGE_FAILED = 'failed';
 
 export const BridgeHerpstatsInput = z.object({herpstats: Herpstats});
 export type BridgeHerpstatsInput = z.infer<typeof BridgeHerpstatsInput>;
 
 export interface BridgeHerpstatsResult {
-  herpstats: {mac: string; name: string}[];
+  herpstats: {mac: string; name: string; paused: boolean}[];
 }
 
 export const BridgeStatusInput = z.object({mac: Mac, body: z.string().min(1).max(64_000)});
 export type BridgeStatusInput = z.infer<typeof BridgeStatusInput>;
+
+export const BridgeFailedInput = z.object({mac: Mac, attempts: z.number().int().min(1).max(100), error: z.string().max(500)});
+export type BridgeFailedInput = z.infer<typeof BridgeFailedInput>;
 
 export type {Bridge, CreatedBridge} from '@ex-operato/api-kit/contracts';

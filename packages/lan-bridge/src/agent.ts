@@ -1,9 +1,12 @@
 import {networkInterfaces} from 'node:os';
 import {env, errorMessage, list, startAgent} from '@ex-operato/bridge-kit';
-import {BRIDGE_HERPSTATS, BRIDGE_STATUS, type BridgeHerpstatsResult} from '@snake/shared';
+import {BRIDGE_FAILED, BRIDGE_HERPSTATS, BRIDGE_STATUS, type BridgeHerpstatsResult} from '@snake/shared';
 
-const VERSION = 2;
+const VERSION = 3;
 const POLL_MS = 30_000;
+const MAX_ATTEMPTS = 4;
+const RETRY_BASE_MS = 60_000;
+const RETRY_MAX_MS = 5 * 60_000;
 const DISCOVER_MS = 10 * 60_000;
 const DISCOVER_IDLE_MS = 2 * 60_000;
 const PROBE_TIMEOUT_MS = 2_500;
@@ -11,7 +14,6 @@ const READ_TIMEOUT_MS = 8_000;
 const PROBE_CONCURRENCY = 48;
 const MAX_SUBNET_HOSTS = 1024;
 const MAX_STATUS_BYTES = 64_000;
-const LOST_AFTER_FAILURES = 4;
 
 const EXTRA_HOSTS = list(env('HERPSTAT_HOSTS'));
 const SUBNETS = list(env('SCAN_SUBNETS'));
@@ -28,11 +30,19 @@ interface Unit {
   nickname?: string;
   outputs?: number;
   failures: number;
+  retryAt: number;
+  lastError?: string;
+  paused: boolean;
+  reported: boolean;
 }
+
+type Read = {text: string; status: Status} | {error: string; disabled?: boolean};
 
 const units = new Map<string, Unit>();
 const disabledHosts = new Set<string>();
-const names = new Map<string, string>();
+const server = new Map<string, {name: string; paused: boolean}>();
+
+const retryDelay = (failures: number) => Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** (failures - 1));
 
 const ipToInt = (ip: string) => ip.split('.').reduce((n, o) => n * 256 + Number(o), 0);
 const intToIp = (n: number) => [24, 16, 8, 0].map(s => (n >>> s) & 255).join('.');
@@ -76,17 +86,27 @@ async function readCapped(res: Response): Promise<string | null> {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-async function readStatus(host: string, timeoutMs: number): Promise<{text: string; status: Status} | 'disabled' | null> {
+async function readStatus(host: string, timeoutMs: number): Promise<Read> {
   try {
-    const res = await fetch(`http://${host}/RAWSTATUS`, {signal: AbortSignal.timeout(timeoutMs)});
-    if (res.status === 501) return 'disabled';
-    if (!res.ok || Number(res.headers.get('content-length') ?? 0) > MAX_STATUS_BYTES) return null;
+    const res = await fetch(`http://${host}/RAWSTATUS`, {
+      signal: AbortSignal.timeout(timeoutMs),
+      keepalive: false,
+      headers: {Connection: 'close'},
+    });
+    if (res.status === 501) {
+      void res.body?.cancel().catch(() => {});
+      return {error: '/RAWSTATUS is disabled', disabled: true};
+    }
+    if (!res.ok || Number(res.headers.get('content-length') ?? 0) > MAX_STATUS_BYTES) {
+      void res.body?.cancel().catch(() => {});
+      return {error: res.ok ? 'response too large' : `HTTP ${res.status}`};
+    }
     const text = await readCapped(res);
-    if (text === null) return null;
+    if (text === null) return {error: 'response too large'};
     const status = JSON.parse(text) as Status;
-    return typeof status?.system?.mac === 'string' ? {text, status} : null;
-  } catch {
-    return null;
+    return typeof status?.system?.mac === 'string' ? {text, status} : {error: 'unrecognized response'};
+  } catch (e) {
+    return {error: e instanceof Error && e.name === 'TimeoutError' ? 'timed out' : errorMessage(e)};
   }
 }
 
@@ -104,24 +124,34 @@ function remember(host: string, s: Status) {
   const prev = units.get(mac);
   if (!prev) log(`Found Herpstat ${mac} (${s.system.nickname ?? 'no nickname'}) at ${host}`);
   else if (prev.host !== host) log(`Herpstat ${mac} moved ${prev.host} → ${host}`);
-  for (const u of units.values()) if (u.mac !== mac && u.host === host) u.failures = LOST_AFTER_FAILURES;
-  units.set(mac, {...prev, mac, host, nickname: s.system.nickname?.trim() || undefined, outputs: s.system.numberofoutputs, failures: 0});
+  for (const u of units.values()) if (u.mac !== mac && u.host === host) units.delete(u.mac);
+  const paused = prev?.paused ?? server.get(mac)?.paused ?? false;
+  units.set(mac, {
+    mac,
+    host,
+    nickname: s.system.nickname?.trim() || undefined,
+    outputs: s.system.numberofoutputs,
+    failures: 0,
+    retryAt: 0,
+    paused,
+    reported: prev?.reported ?? true,
+  });
 }
 
 async function discover() {
-  const healthy = new Set([...units.values()].filter(u => u.failures === 0).map(u => u.host));
+  const known = new Set([...units.values()].map(u => u.host));
   const subnets = SUBNETS.length ? SUBNETS : localSubnets();
-  const targets = [...new Set([...EXTRA_HOSTS, ...subnets.flatMap(hostsIn)])].filter(h => !healthy.has(h));
+  const targets = [...new Set([...EXTRA_HOSTS, ...subnets.flatMap(hostsIn)])].filter(h => !known.has(h));
   log(`Scanning ${targets.length} addresses on ${subnets.join(', ') || 'no subnets'}${EXTRA_HOSTS.length ? ` + ${EXTRA_HOSTS.join(', ')}` : ''}`);
   await pool(targets, PROBE_CONCURRENCY, async host => {
     const r = await readStatus(host, PROBE_TIMEOUT_MS);
-    if (r === 'disabled') {
+    if ('status' in r) {
+      disabledHosts.delete(host);
+      remember(host, r.status);
+    } else if (r.disabled) {
       if (!disabledHosts.has(host))
         log(`${host} has /RAWSTATUS disabled. On the Herpstat: ADMIN → Show Advanced Status Integration Options → Enable /RAWSTATUS Page`);
       disabledHosts.add(host);
-    } else if (r) {
-      disabledHosts.delete(host);
-      remember(host, r.status);
     }
   });
   log(`${units.size} Herpstat${units.size === 1 ? '' : 's'} known`);
@@ -132,34 +162,58 @@ async function sync() {
   return agent.publish(BRIDGE_HERPSTATS, {herpstats});
 }
 
+async function reportPaused() {
+  for (const u of units.values()) {
+    if (!u.paused || u.reported) continue;
+    try {
+      u.reported = await agent.publish(BRIDGE_FAILED, {mac: u.mac, attempts: MAX_ATTEMPTS, error: (u.lastError ?? 'unreachable').slice(0, 500)});
+    } catch (e) {
+      log(`Reporting ${u.mac} failed: ${errorMessage(e)}`);
+    }
+  }
+}
+
 async function poll(): Promise<{resync: boolean; rediscover: boolean}> {
   let resync = false;
   let rediscover = false;
+  const now = Date.now();
   await Promise.all(
-    [...units.values()].map(async u => {
-      const r = await readStatus(u.host, READ_TIMEOUT_MS);
-      if (!r || r === 'disabled') {
-        u.failures++;
-        if (u.failures === LOST_AFTER_FAILURES) {
-          log(`Lost Herpstat ${u.mac} at ${u.host}${r === 'disabled' ? ' (/RAWSTATUS disabled)' : ''}; rescanning`);
-          rediscover = true;
+    [...units.values()]
+      .filter(u => !u.paused && u.retryAt <= now)
+      .map(async u => {
+        const r = await readStatus(u.host, READ_TIMEOUT_MS);
+        if (!('status' in r)) {
+          u.failures++;
+          u.lastError = r.error;
+          if (u.failures >= MAX_ATTEMPTS) {
+            u.paused = true;
+            u.reported = false;
+            rediscover = true;
+            log(`Pausing Herpstat ${u.mac} at ${u.host} after ${u.failures} failed reads (${r.error}); resume it from the dashboard`);
+          } else {
+            u.retryAt = Date.now() + retryDelay(u.failures);
+            log(
+              `Herpstat ${u.mac} at ${u.host}: ${r.error}; retry ${u.failures + 1}/${MAX_ATTEMPTS} in ${Math.round(retryDelay(u.failures) / 1000)}s`,
+            );
+          }
+          return;
         }
-        return;
-      }
-      if (r.status.system.mac.toUpperCase() !== u.mac) {
-        remember(u.host, r.status);
-        rediscover = resync = true;
-        return;
-      }
-      if (u.failures >= LOST_AFTER_FAILURES) log(`Herpstat ${u.mac} is back at ${u.host}`);
-      u.failures = 0;
-      try {
-        if (!(await agent.publish(BRIDGE_STATUS, {mac: u.mac, body: r.text}))) resync = true;
-      } catch (e) {
-        log(`Status for ${u.mac} failed: ${errorMessage(e)}`);
-      }
-    }),
+        if (r.status.system.mac.toUpperCase() !== u.mac) {
+          remember(u.host, r.status);
+          rediscover = resync = true;
+          return;
+        }
+        if (u.failures) log(`Herpstat ${u.mac} recovered at ${u.host}`);
+        u.failures = 0;
+        u.retryAt = 0;
+        try {
+          if (!(await agent.publish(BRIDGE_STATUS, {mac: u.mac, body: r.text}))) resync = true;
+        } catch (e) {
+          log(`Status for ${u.mac} failed: ${errorMessage(e)}`);
+        }
+      }),
   );
+  await reportPaused();
   return {resync, rediscover};
 }
 
@@ -167,8 +221,18 @@ let nextDiscover = 0;
 let needSync = true;
 agent.on<BridgeHerpstatsResult>(BRIDGE_HERPSTATS, ({herpstats}) => {
   for (const h of herpstats) {
-    if (names.get(h.mac) !== h.name) log(`${h.mac} → "${h.name}"`);
-    names.set(h.mac, h.name);
+    if (server.get(h.mac)?.name !== h.name) log(`${h.mac} → "${h.name}"`);
+    server.set(h.mac, {name: h.name, paused: h.paused});
+    const u = units.get(h.mac);
+    if (!u) continue;
+    if (h.paused && !u.paused) {
+      u.paused = u.reported = true;
+      log(`Herpstat ${u.mac} is paused on the dashboard; not polling it`);
+    } else if (!h.paused && u.paused && u.reported) {
+      Object.assign(u, {paused: false, reported: true, failures: 0, retryAt: 0, lastError: undefined});
+      log(`Herpstat ${u.mac} resumed from the dashboard`);
+      agent.wake();
+    }
   }
 });
 agent.onReady(() => {

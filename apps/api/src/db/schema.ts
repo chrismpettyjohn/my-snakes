@@ -111,6 +111,7 @@ export const devices = pgTable(
     lastError: text('last_error'),
     channelLabels: jsonb('channel_labels').$type<Record<string, string>>(),
     lastSeenAt: timestamp('last_seen_at', {withTimezone: true}),
+    syncPausedAt: timestamp('sync_paused_at', {withTimezone: true}),
     createdAt: createdAt(),
   },
   t => [index('devices_owner_idx').on(t.ownerId), uniqueIndex('devices_owner_kind_ext_idx').on(t.ownerId, t.kind, t.externalId)],

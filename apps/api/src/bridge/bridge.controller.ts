@@ -1,15 +1,24 @@
 import type {Response} from 'express';
 import {BridgeSyncInput} from '@snake/shared';
 import {BridgeService} from './bridge.service';
-import {Controller, HttpCode, Post, Res} from '@nestjs/common';
-import {BridgeAuth, type BridgeRecord, BridgeService as KitBridgeService, CurrentBridge, ZodBody} from '@ex-operato/api-kit';
+import {AccessService} from '../common/access.service';
+import {Controller, HttpCode, Param, Post, Res} from '@nestjs/common';
+import {BridgeAuth, type BridgeRecord, BridgeService as KitBridgeService, CurrentBridge, UserId, ZodBody} from '@ex-operato/api-kit';
 
 @Controller('bridge')
 export class BridgeController {
   constructor(
     private bridge: BridgeService,
     private bridges: KitBridgeService,
+    private access: AccessService,
   ) {}
+
+  @Post('devices/:id/resume')
+  @HttpCode(200)
+  async resume(@UserId() u: string, @Param('id') id: string) {
+    await this.bridge.resume(await this.access.ownedDevice(u, id));
+    return {ok: true};
+  }
 
   @BridgeAuth()
   @Post('sync')

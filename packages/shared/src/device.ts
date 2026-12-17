@@ -48,6 +48,7 @@ export interface Device {
   lastSeenAt: string | null;
   firmware: string | null;
   lastError: string | null;
+  syncPausedAt: string | null;
   channels: DeviceChannel[];
 }
 

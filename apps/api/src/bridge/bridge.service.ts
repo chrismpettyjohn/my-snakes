@@ -1,37 +1,93 @@
 import {and, eq, isNull} from 'drizzle-orm';
 import {DB, type Db} from '../db/db.module';
 import {devices, webhooks} from '../db/schema';
-import {Inject, Injectable} from '@nestjs/common';
 import {LiveService} from '../common/live.service';
 import {toWebhook, WebhookService} from '../webhook/webhook.service';
-import type {BridgeHerpstatsInput, BridgeHerpstatsResult, BridgeStatusInput, BridgeSyncInput, BridgeSyncResult} from '@snake/shared';
+import {BadRequestException, Inject, Injectable, Logger} from '@nestjs/common';
+import {BridgeBrokerService, BridgeService as KitBridgeService, errorMessage, NotificationService} from '@ex-operato/api-kit';
+import {
+  BRIDGE_HERPSTATS,
+  type BridgeFailedInput,
+  type BridgeHerpstatsInput,
+  type BridgeHerpstatsResult,
+  type BridgeStatusInput,
+  type BridgeSyncInput,
+  type BridgeSyncResult,
+} from '@snake/shared';
 
 type Herpstat = Pick<BridgeSyncInput['herpstats'][number], 'mac' | 'nickname' | 'outputs'>;
+type DeviceRow = typeof devices.$inferSelect;
+
+const toHerpstat = (d: DeviceRow) => ({mac: d.externalId!, name: d.name, paused: !!d.syncPausedAt});
 
 @Injectable()
 export class BridgeService {
+  private readonly log = new Logger('Bridge');
+
   constructor(
     @Inject(DB) private db: Db,
     private webhook: WebhookService,
     private live: LiveService,
+    private broker: BridgeBrokerService,
+    private bridges: KitBridgeService,
+    private notifications: NotificationService,
   ) {}
 
   async herpstats(userId: string, input: BridgeHerpstatsInput): Promise<BridgeHerpstatsResult> {
     const out: BridgeHerpstatsResult['herpstats'] = [];
     for (const h of input.herpstats) {
-      const d = await this.deviceFor(userId, h);
-      out.push({mac: h.mac, name: d.name});
+      out.push(toHerpstat(await this.deviceFor(userId, h)));
     }
     this.live.devicesChanged(userId);
     return {herpstats: out};
   }
 
   async status(userId: string, input: BridgeStatusInput) {
+    const d = (await this.byMac(userId, input.mac)) ?? (await this.deviceFor(userId, {mac: input.mac}));
+    if (d.syncPausedAt) return;
+    await this.webhook.receiveForDevice(d, input.body);
+  }
+
+  async failed(userId: string, input: BridgeFailedInput) {
+    const d = (await this.byMac(userId, input.mac)) ?? (await this.deviceFor(userId, {mac: input.mac}));
+    const [paused] = await this.db
+      .update(devices)
+      .set({syncPausedAt: new Date(), lastError: `Sync paused after ${input.attempts} failed reads: ${input.error}`})
+      .where(and(eq(devices.id, d.id), isNull(devices.syncPausedAt)))
+      .returning();
+    if (!paused) return;
+    this.live.devicesChanged(userId);
+    await this.notifications.notify(userId, {
+      title: `${d.name} sync paused`,
+      body: `The bridge couldn't read ${d.name} after ${input.attempts} tries (${input.error}), so it stopped polling it. Check the unit, then resume syncing in Settings.`,
+      url: '/settings',
+    });
+  }
+
+  async resume(d: DeviceRow) {
+    if (d.kind !== 'herpstat') throw new BadRequestException('Only Herpstats sync through a bridge');
+    await this.db.update(devices).set({syncPausedAt: null, lastError: null}).where(eq(devices.id, d.id));
+    this.live.devicesChanged(d.ownerId);
+    await this.pushHerpstats(d.ownerId);
+  }
+
+  private async pushHerpstats(userId: string) {
+    const rows = await this.db
+      .select()
+      .from(devices)
+      .where(and(eq(devices.ownerId, userId), eq(devices.kind, 'herpstat')));
+    const payload: BridgeHerpstatsResult = {herpstats: rows.filter(d => d.externalId).map(toHerpstat)};
+    for (const b of await this.bridges.list(userId)) {
+      await this.broker.send(b.id, BRIDGE_HERPSTATS, payload).catch(e => this.log.warn(`push to bridge ${b.id} failed: ${errorMessage(e)}`));
+    }
+  }
+
+  private async byMac(userId: string, mac: string): Promise<DeviceRow | undefined> {
     const [d] = await this.db
       .select()
       .from(devices)
-      .where(and(eq(devices.ownerId, userId), eq(devices.kind, 'herpstat'), eq(devices.externalId, input.mac)));
-    await this.webhook.receiveForDevice(d ?? (await this.deviceFor(userId, {mac: input.mac})), input.body);
+      .where(and(eq(devices.ownerId, userId), eq(devices.kind, 'herpstat'), eq(devices.externalId, mac)));
+    return d;
   }
 
   async sync(userId: string, input: BridgeSyncInput): Promise<BridgeSyncResult> {
