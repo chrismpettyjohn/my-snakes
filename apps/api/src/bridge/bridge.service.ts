@@ -3,17 +3,19 @@ import {LiveService} from '../common/live.service';
 import {bridgeLogs, devices, webhooks} from '../db/schema';
 import {toWebhook, WebhookService} from '../webhook/webhook.service';
 import {and, desc, eq, inArray, isNull, lt, sql, type SQL} from 'drizzle-orm';
-import {BadRequestException, Inject, Injectable, Logger, NotFoundException} from '@nestjs/common';
+import {BadRequestException, Inject, Injectable, Logger, NotFoundException, ServiceUnavailableException} from '@nestjs/common';
 import {BridgeBrokerService, BridgeService as KitBridgeService, errorMessage, NotificationService, RealtimeService} from '@ex-operato/api-kit';
 import {
   BRIDGE_HERPSTATS,
   BRIDGE_LOG_PATTERNS,
+  BRIDGE_SCAN,
   bridgeLogKinds,
   type BridgeFailedInput,
   type BridgeLogKind,
   type BridgeLogPage,
   type BridgeLogQuery,
   type BridgeLogsInput,
+  type BridgeScannedInput,
   type BridgeHerpstatsInput,
   type BridgeHerpstatsResult,
   type BridgeStatusInput,
@@ -21,7 +23,7 @@ import {
   type BridgeSyncResult,
 } from '@snake/shared';
 
-type Herpstat = Pick<BridgeSyncInput['herpstats'][number], 'mac' | 'nickname' | 'outputs'>;
+type Herpstat = Pick<BridgeSyncInput['herpstats'][number], 'host' | 'mac' | 'nickname' | 'outputs'>;
 type DeviceRow = typeof devices.$inferSelect;
 
 const LOG_PAGE = 500;
@@ -31,7 +33,7 @@ const logKind = sql<BridgeLogKind>`case ${sql.join(
   sql` `,
 )} else 'other' end`;
 
-const toHerpstat = (d: DeviceRow) => ({mac: d.externalId!, name: d.name, paused: !!d.syncPausedAt});
+const toHerpstat = (d: DeviceRow) => ({mac: d.externalId!, name: d.name, paused: !!d.syncPausedAt, host: d.host});
 
 @Injectable()
 export class BridgeService {
@@ -81,12 +83,24 @@ export class BridgeService {
   }
 
   async herpstats(userId: string, input: BridgeHerpstatsInput): Promise<BridgeHerpstatsResult> {
-    const out: BridgeHerpstatsResult['herpstats'] = [];
-    for (const h of input.herpstats) {
-      out.push(toHerpstat(await this.deviceFor(userId, h)));
-    }
+    for (const h of input.herpstats) await this.deviceFor(userId, h);
     this.live.devicesChanged(userId);
-    return {herpstats: out};
+    return this.herpstatList(userId);
+  }
+
+  async scan(userId: string, bridgeId: string) {
+    if (!(await this.bridges.list(userId)).some(b => b.id === bridgeId)) throw new NotFoundException();
+    if (!(await this.broker.send(bridgeId, BRIDGE_SCAN, {}))) throw new ServiceUnavailableException('The bridge is offline');
+  }
+
+  async scanned(userId: string, hostname: string | null | undefined, input: BridgeScannedInput) {
+    this.live.devicesChanged(userId);
+    if (input.known) return;
+    await this.notifications.notify(userId, {
+      title: 'No Herpstats found',
+      body: `${hostname ?? 'Your bridge'} scanned the network and found no Herpstats. Turn on /RAWSTATUS (ADMIN → Show Advanced Status Integration Options → Enable /RAWSTATUS Page), then run Scan for Herpstats from the bridge menu in Settings.`,
+      url: '/settings',
+    });
   }
 
   async status(userId: string, input: BridgeStatusInput) {
@@ -118,12 +132,16 @@ export class BridgeService {
     await this.pushHerpstats(d.ownerId);
   }
 
-  private async pushHerpstats(userId: string) {
+  private async herpstatList(userId: string): Promise<BridgeHerpstatsResult> {
     const rows = await this.db
       .select()
       .from(devices)
       .where(and(eq(devices.ownerId, userId), eq(devices.kind, 'herpstat')));
-    const payload: BridgeHerpstatsResult = {herpstats: rows.filter(d => d.externalId).map(toHerpstat)};
+    return {herpstats: rows.filter(d => d.externalId).map(toHerpstat)};
+  }
+
+  private async pushHerpstats(userId: string) {
+    const payload = await this.herpstatList(userId);
     for (const b of await this.bridges.list(userId)) {
       await this.broker.send(b.id, BRIDGE_HERPSTATS, payload).catch(e => this.log.warn(`push to bridge ${b.id} failed: ${errorMessage(e)}`));
     }
@@ -152,6 +170,7 @@ export class BridgeService {
     const nickname = h.nickname?.trim();
     const name = nickname || `Herpstat ${h.mac.slice(-5)}`;
     const model = h.outputs ? `Herpstat ${h.outputs}` : null;
+    const host = h.host?.trim() || null;
 
     const [known] = await this.db
       .select({id: devices.id})
@@ -169,8 +188,11 @@ export class BridgeService {
 
     const [d] = await this.db
       .insert(devices)
-      .values({ownerId, kind: 'herpstat', name, externalId: h.mac, model})
-      .onConflictDoUpdate({target: [devices.ownerId, devices.kind, devices.externalId], set: model ? {name, model} : {name}})
+      .values({ownerId, kind: 'herpstat', name, externalId: h.mac, model, host})
+      .onConflictDoUpdate({
+        target: [devices.ownerId, devices.kind, devices.externalId],
+        set: {...(nickname ? {name} : {}), ...(model ? {model} : {}), ...(host ? {host} : {}), externalId: h.mac},
+      })
       .returning();
     return d!;
   }

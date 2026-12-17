@@ -108,6 +108,7 @@ export const devices = pgTable(
     kind: deviceKind('kind').notNull(),
     name: text('name').notNull(),
     externalId: text('external_id'),
+    host: text('host'),
     model: text('model'),
     firmware: text('firmware'),
     lastError: text('last_error'),

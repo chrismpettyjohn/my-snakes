@@ -18,6 +18,13 @@ export class BridgeController {
     return this.bridge.logs(u, id, query);
   }
 
+  @Post('bridges/:id/scan')
+  @HttpCode(200)
+  async scan(@UserId() u: string, @Param('id') id: string) {
+    await this.bridge.scan(u, id);
+    return {ok: true};
+  }
+
   @Get('devices/:id/logs')
   async deviceLogs(@UserId() u: string, @Param('id') id: string, @Query(new ZodPipe(BridgeLogQuery)) query: BridgeLogQuery) {
     return this.bridge.deviceLogs(u, await this.access.ownedDevice(u, id), query);

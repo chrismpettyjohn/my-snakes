@@ -31,12 +31,14 @@ export const BRIDGE_HERPSTATS = 'herpstats';
 export const BRIDGE_STATUS = 'status';
 export const BRIDGE_FAILED = 'failed';
 export const BRIDGE_LOGS = 'logs';
+export const BRIDGE_SCAN = 'scan';
+export const BRIDGE_SCANNED = 'scanned';
 
 export const BridgeHerpstatsInput = z.object({herpstats: Herpstats});
 export type BridgeHerpstatsInput = z.infer<typeof BridgeHerpstatsInput>;
 
 export interface BridgeHerpstatsResult {
-  herpstats: {mac: string; name: string; paused: boolean}[];
+  herpstats: {mac: string; name: string; paused: boolean; host: string | null}[];
 }
 
 export const BridgeStatusInput = z.object({mac: Mac, body: z.string().min(1).max(64_000)});
@@ -44,6 +46,9 @@ export type BridgeStatusInput = z.infer<typeof BridgeStatusInput>;
 
 export const BridgeFailedInput = z.object({mac: Mac, attempts: z.number().int().min(1).max(100), error: z.string().max(500)});
 export type BridgeFailedInput = z.infer<typeof BridgeFailedInput>;
+
+export const BridgeScannedInput = z.object({found: z.number().int().min(0), known: z.number().int().min(0)});
+export type BridgeScannedInput = z.infer<typeof BridgeScannedInput>;
 
 export const BridgeLogsInput = z.object({
   lines: z
@@ -59,7 +64,10 @@ export type BridgeLogKind = z.infer<typeof BridgeLogKind>;
 export const BRIDGE_LOG_PATTERNS: readonly {kind: Exclude<BridgeLogKind, 'other'>; pattern: string}[] = [
   {kind: 'crash', pattern: 'failed reads|; retry [0-9]+/[0-9]+ in|recovered at|exited with code|rolled back| v[0-9]+ on .+ → |^Bridge updated to'},
   {kind: 'sync', pattern: 'paused on the dashboard|resumed from the dashboard'},
-  {kind: 'discovery', pattern: '^Found Herpstat| moved |^Scanning |Herpstats? known$| → "|/RAWSTATUS disabled'},
+  {
+    kind: 'discovery',
+    pattern: '^Found Herpstat| moved |^Scanning |^Scan requested|^Scan finished|^No Herpstats found|Herpstats? known$| → "|/RAWSTATUS disabled',
+  },
   {kind: 'connection', pattern: '^Connected to|^Disconnected|^Connection error|^Bridge connection|authentication failed|token accepted'},
   {kind: 'error', pattern: 'failed|error|rejected|invalid|malformed'},
 ];

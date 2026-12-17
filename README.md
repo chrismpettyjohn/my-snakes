@@ -12,7 +12,9 @@ Herpstat SpyderWeb units can't send HTTPS, so the bridge runs on a computer on t
    - **macOS / Linux:** run it in Terminal.
    - **Windows:** run it in PowerShell.
 
-The command holds a secret token and is only shown once. Every Herpstat the bridge finds appears under **Settings → Herpstat** within a few minutes.
+The command holds a secret token and is only shown once. When it first starts, the bridge scans your network once, and every Herpstat it finds appears under **Settings → Herpstat** within a minute.
+
+The bridge never scans again on its own. After adding a Herpstat, or if one changes address, open **Settings → Bridge**, tap the bridge's **⋯** menu and choose **Scan for Herpstats**. If a scan finds nothing, MySnakes tells you so; fix the cause, then scan again.
 
 ## Start on boot
 The bridge restarts whenever Docker starts.
@@ -27,7 +29,7 @@ docker rm -f snake-bridge     # uninstall
 To update, run the install command again. To revoke a bridge, remove it under **Settings → Bridge**.
 
 ## Troubleshooting
-- **A Herpstat isn't found:** check that /RAWSTATUS is on and the unit is on the same network. To point the bridge at units directly, set `HERPSTAT_HOSTS` (comma-separated) and run the install command again.
+- **A Herpstat isn't found:** check that /RAWSTATUS is on and the unit is on the same network, then run **Scan for Herpstats** again. To point the bridge at units directly, set `HERPSTAT_HOSTS` (comma-separated) and run the install command again.
 - **Wrong network scanned:** set `SCAN_SUBNETS` (e.g. `192.168.1.0/24`) and run the install command again.
 
 Set them in the same window before running the install command:

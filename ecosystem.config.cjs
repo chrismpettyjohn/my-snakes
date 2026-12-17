@@ -69,6 +69,15 @@ const services = [
     args: ['--bun', 'run', 'vite'],
     interpreter: 'none',
   },
+  {
+    name: 'herpstat-probe',
+    cwd: root,
+    script: bun,
+    args: ['scripts/herpstat-probe.ts'],
+    interpreter: 'none',
+    max_restarts: 1000,
+    restart_delay: 5000,
+  },
 ];
 
 module.exports = {

@@ -42,6 +42,12 @@ export function BridgeSection(p: {onChange: () => void; onError: (msg: string) =
       void refetch();
     });
 
+  const scan = (b: Bridge) =>
+    act(async () => {
+      await api(`/bridge/bridges/${b.id}/scan`, {method: 'POST'});
+      setLogs(b);
+    });
+
   return (
     <>
       <ListSection
@@ -54,9 +60,9 @@ export function BridgeSection(p: {onChange: () => void; onError: (msg: string) =
         }
         foot={
           <>
-            Herpstats can't send HTTPS, so a small bridge runs in Docker on a computer on the same network. It finds every Herpstat with{' '}
-            <b>/RAWSTATUS</b> enabled (<b>Admin → Show Advanced Status Integration Options</b>), forwards its status to that unit's webhook, and
-            starts again on boot.
+            Herpstats can't send HTTPS, so a small bridge runs in Docker on a computer on the same network. When first installed, it finds every
+            Herpstat with <b>/RAWSTATUS</b> enabled (<b>Admin → Show Advanced Status Integration Options</b>), forwards its status to that unit's
+            webhook, and starts again on boot. Added a Herpstat or changed its address? Run Scan for Herpstats from the bridge menu.
           </>
         }
       >
@@ -90,6 +96,7 @@ export function BridgeSection(p: {onChange: () => void; onError: (msg: string) =
         actions={
           menu
             ? [
+                {label: 'Scan for Herpstats', run: () => scan(menu)},
                 {label: 'Logs', run: () => setLogs(menu)},
                 {label: 'Remove Bridge', danger: true, run: () => remove(menu)},
               ]
@@ -122,7 +129,8 @@ export function BridgeSection(p: {onChange: () => void; onError: (msg: string) =
             foot={
               <>
                 Needs Docker. Run one of these on a computer that stays on and shares a network with your Herpstats. The command holds a secret token
-                and is only shown once. Every Herpstat it finds is added here automatically.
+                and is only shown once. It scans your network once when it first starts, and every Herpstat it finds is added here. If it finds none,
+                you'll be told; fix the cause, then run Scan for Herpstats from the bridge menu.
               </>
             }
           >

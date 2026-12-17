@@ -1,14 +1,23 @@
+import {join} from 'node:path';
 import {networkInterfaces} from 'node:os';
+import {existsSync, writeFileSync} from 'node:fs';
 import {env, errorMessage, list, startAgent, type Agent} from '@ex-operato/bridge-kit';
-import {BRIDGE_FAILED, BRIDGE_HERPSTATS, BRIDGE_LOGS, BRIDGE_STATUS, type BridgeHerpstatsResult, type BridgeLogsInput} from '@snake/shared';
+import {
+  BRIDGE_FAILED,
+  BRIDGE_HERPSTATS,
+  BRIDGE_LOGS,
+  BRIDGE_SCAN,
+  BRIDGE_SCANNED,
+  BRIDGE_STATUS,
+  type BridgeHerpstatsResult,
+  type BridgeLogsInput,
+} from '@snake/shared';
 
-const VERSION = 3;
+const VERSION = 4;
 const POLL_MS = 60_000;
 const MAX_ATTEMPTS = 4;
 const RETRY_BASE_MS = 60_000;
 const RETRY_MAX_MS = 5 * 60_000;
-const DISCOVER_MS = 10 * 60_000;
-const DISCOVER_IDLE_MS = 2 * 60_000;
 const PROBE_TIMEOUT_MS = 2_500;
 const READ_TIMEOUT_MS = 8_000;
 const PROBE_CONCURRENCY = 48;
@@ -21,6 +30,9 @@ const LOG_FLUSH_DELAY_MS = 2_000;
 
 const EXTRA_HOSTS = list(env('HERPSTAT_HOSTS'));
 const SUBNETS = list(env('SCAN_SUBNETS'));
+const SCANNED_MARKER = join(import.meta.dir, '.first-scan-done');
+const NONE_FOUND =
+  'No Herpstats found. Turn on /RAWSTATUS (ADMIN → Show Advanced Status Integration Options → Enable /RAWSTATUS Page), make sure the unit is on this network, then run Scan for Herpstats from the bridge menu.';
 
 type LogLine = BridgeLogsInput['lines'][number];
 
@@ -67,6 +79,8 @@ const log = (...a: unknown[]) => agent.log(a.map(String).join(' '));
 interface Status {
   system: {mac: string; nickname?: string; numberofoutputs?: number};
 }
+
+const nicknameOf = (s: Status) => s.system.nickname?.trim() || undefined;
 interface Unit {
   mac: string;
   host: string;
@@ -172,7 +186,7 @@ function remember(host: string, s: Status) {
   units.set(mac, {
     mac,
     host,
-    nickname: s.system.nickname?.trim() || undefined,
+    nickname: nicknameOf(s),
     outputs: s.system.numberofoutputs,
     failures: 0,
     retryAt: 0,
@@ -182,6 +196,7 @@ function remember(host: string, s: Status) {
 }
 
 async function discover() {
+  const before = units.size;
   const known = new Set([...units.values()].map(u => u.host));
   const subnets = SUBNETS.length ? SUBNETS : localSubnets();
   const targets = [...new Set([...EXTRA_HOSTS, ...subnets.flatMap(hostsIn)])].filter(h => !known.has(h));
@@ -197,7 +212,15 @@ async function discover() {
       disabledHosts.add(host);
     }
   });
-  log(`${units.size} Herpstat${units.size === 1 ? '' : 's'} known`);
+  const found = units.size - before;
+  log(`Scan finished: ${found} new, ${units.size} Herpstat${units.size === 1 ? '' : 's'} known`);
+  if (!units.size) log(NONE_FOUND);
+  try {
+    writeFileSync(SCANNED_MARKER, new Date().toISOString());
+  } catch (e) {
+    log(`Couldn't record the first scan: ${errorMessage(e)}`);
+  }
+  await agent.publish(BRIDGE_SCANNED, {found, known: units.size}).catch(e => log(`Reporting the scan failed: ${errorMessage(e)}`));
 }
 
 async function sync() {
@@ -216,9 +239,8 @@ async function reportPaused() {
   }
 }
 
-async function poll(): Promise<{resync: boolean; rediscover: boolean}> {
+async function poll(): Promise<{resync: boolean}> {
   let resync = false;
-  let rediscover = false;
   const now = Date.now();
   await Promise.all(
     [...units.values()]
@@ -231,8 +253,9 @@ async function poll(): Promise<{resync: boolean; rediscover: boolean}> {
           if (u.failures >= MAX_ATTEMPTS) {
             u.paused = true;
             u.reported = false;
-            rediscover = true;
-            log(`Pausing Herpstat ${u.mac} at ${u.host} after ${u.failures} failed reads (${r.error}); resume it from the dashboard`);
+            log(
+              `Pausing Herpstat ${u.mac} at ${u.host} after ${u.failures} failed reads (${r.error}); if it moved to a new address, run Scan from the bridge menu, then resume it from the dashboard`,
+            );
           } else {
             u.retryAt = Date.now() + retryDelay(u.failures);
             log(
@@ -243,8 +266,13 @@ async function poll(): Promise<{resync: boolean; rediscover: boolean}> {
         }
         if (r.status.system.mac.toUpperCase() !== u.mac) {
           remember(u.host, r.status);
-          rediscover = resync = true;
+          resync = true;
           return;
+        }
+        if (nicknameOf(r.status) !== u.nickname || r.status.system.numberofoutputs !== u.outputs) {
+          u.nickname = nicknameOf(r.status);
+          u.outputs = r.status.system.numberofoutputs;
+          resync = true;
         }
         if (u.failures) log(`Herpstat ${u.mac} recovered at ${u.host}`);
         u.failures = 0;
@@ -257,12 +285,24 @@ async function poll(): Promise<{resync: boolean; rediscover: boolean}> {
       }),
   );
   await reportPaused();
-  return {resync, rediscover};
+  return {resync};
 }
 
-let nextDiscover = 0;
+let nextDiscover = Infinity;
 let needSync = true;
+let seeded = false;
 agent.on<BridgeHerpstatsResult>(BRIDGE_HERPSTATS, ({herpstats}) => {
+  if (!seeded) {
+    seeded = true;
+    for (const h of herpstats) {
+      if (!h.host || units.has(h.mac) || [...units.values()].some(u => u.host === h.host)) continue;
+      units.set(h.mac, {mac: h.mac, host: h.host, failures: 0, retryAt: 0, paused: h.paused, reported: true});
+    }
+    if (units.size) log(`${units.size} Herpstat${units.size === 1 ? '' : 's'} known from the dashboard; not scanning`);
+    else if (!existsSync(SCANNED_MARKER)) nextDiscover = 0;
+    else log(NONE_FOUND);
+    agent.wake();
+  }
   for (const h of herpstats) {
     if (server.get(h.mac)?.name !== h.name) log(`${h.mac} → "${h.name}"`);
     server.set(h.mac, {name: h.name, paused: h.paused});
@@ -278,6 +318,11 @@ agent.on<BridgeHerpstatsResult>(BRIDGE_HERPSTATS, ({herpstats}) => {
     }
   }
 });
+agent.on(BRIDGE_SCAN, () => {
+  log('Scan requested from the dashboard');
+  nextDiscover = 0;
+  agent.wake();
+});
 agent.onReady(() => {
   void flushLogs();
   needSync = true;
@@ -286,14 +331,18 @@ agent.onReady(() => {
 
 await agent.run(async () => {
   const started = Date.now();
+  if (needSync) needSync = !(await sync());
+  if (!seeded) {
+    needSync = true;
+    return 5_000;
+  }
   if (started >= nextDiscover) {
     await discover();
-    nextDiscover = Date.now() + (units.size ? DISCOVER_MS : DISCOVER_IDLE_MS);
+    nextDiscover = Infinity;
     needSync = true;
   }
   if (needSync) needSync = !(await sync());
   const r = await poll();
-  if (r.rediscover) nextDiscover = 0;
   if (r.resync) needSync = true;
   void flushLogs();
   return Math.max(1_000, POLL_MS - (Date.now() - started));

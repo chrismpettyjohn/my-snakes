@@ -6,10 +6,12 @@ import {
   BRIDGE_FAILED,
   BRIDGE_HERPSTATS,
   BRIDGE_LOGS,
+  BRIDGE_SCANNED,
   BRIDGE_STATUS,
   BridgeFailedInput,
   BridgeHerpstatsInput,
   BridgeLogsInput,
+  BridgeScannedInput,
   BridgeStatusInput,
 } from '@snake/shared';
 
@@ -30,6 +32,9 @@ export class BridgeLink implements OnModuleInit {
     });
     this.broker.handle(BRIDGE_FAILED, BridgeFailedInput, async (b, input) => {
       await this.bridge.failed(b.userId, input);
+    });
+    this.broker.handle(BRIDGE_SCANNED, BridgeScannedInput, async (b, input) => {
+      await this.bridge.scanned(b.userId, b.hostname, input);
     });
     this.broker.handle(BRIDGE_LOGS, BridgeLogsInput, async (b, input) => {
       await this.bridge.appendLogs(b.id, b.userId, input);
