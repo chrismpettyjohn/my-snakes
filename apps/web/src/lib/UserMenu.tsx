@@ -20,17 +20,17 @@ export function UserMenu() {
       trigger={t => (
         <MenuTrigger
           {...t}
-          label={u.username ?? u.displayName}
+          label={u.displayName}
           avatar={
             <span className="avatar-wrap">
-              <Avatar name={u.displayName} src={u.avatarUrl} size={28} />
+              <Avatar name={u.displayName} size={28} />
               {!!unread && <CountBadge count={unread} onAvatar />}
             </span>
           }
         />
       )}
     >
-      <MenuHeader title={u.username ?? u.displayName} detail={u.email} />
+      <MenuHeader title={u.displayName} detail={u.email} />
       {homes.length > 1 && (
         <>
           <MenuLabel>Collections</MenuLabel>

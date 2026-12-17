@@ -1,5 +1,4 @@
 import {eq} from 'drizzle-orm';
-import {avatarUrl} from '@ex-operato/api-kit';
 import {DB, type Db, type Tx} from '../db/db.module';
 import {homeMembers, homes, users} from '../db/schema';
 import type {Home, Member, UpdateHomeInput} from '@snake/shared';
@@ -30,32 +29,17 @@ export class HomeService {
   }
 
   async members(homeId: string): Promise<Member[]> {
-    const rows = await this.db
-      .select({
-        id: users.id,
-        discordId: users.discordId,
-        username: users.username,
-        email: users.email,
-        displayName: users.displayName,
-        avatar: users.avatar,
-        role: homeMembers.role,
-      })
+    return this.db
+      .select({id: users.id, email: users.email, displayName: users.displayName, role: homeMembers.role})
       .from(homeMembers)
       .innerJoin(users, eq(users.id, homeMembers.userId))
-      .where(eq(homeMembers.homeId, homeId));
-    return rows.map(r => ({
-      id: r.id,
-      username: r.username,
-      email: r.email,
-      displayName: r.displayName,
-      avatarUrl: avatarUrl(r.discordId, r.avatar),
-      role: r.role,
-    }));
+      .where(eq(homeMembers.homeId, homeId))
+      .orderBy(homeMembers.role, users.displayName);
   }
 
-  async addMember(homeId: string, username: string) {
-    const [u] = await this.db.select({id: users.id}).from(users).where(eq(users.username, username));
-    if (!u) throw new NotFoundException('No MySnakes user with that Discord username');
+  async addMember(homeId: string, email: string) {
+    const [u] = await this.db.select({id: users.id}).from(users).where(eq(users.email, email));
+    if (!u) throw new NotFoundException('No MySnakes account uses that email. Ask them to create one first.');
     await this.db.insert(homeMembers).values({homeId, userId: u.id, role: 'member'}).onConflictDoNothing();
   }
 }

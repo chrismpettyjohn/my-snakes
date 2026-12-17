@@ -48,7 +48,7 @@ export default function Notifications() {
         )}
       </PageHead>
       {error && <p className="dk-error">{error}</p>}
-      <ListSection foot="Marking a notification as read removes its Discord DM. It stays here in your history.">
+      <ListSection foot="Read notifications stay here in your history.">
         {items.length ? (
           items.map(n => (
             <Cell

@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "generate:vapid": "api-kit-vapid --write .env",
     "dev": "bun --watch src/main.ts",
     "start": "bun src/main.ts",
     "db:create": "bun src/db/create.cli.ts",
@@ -11,7 +12,7 @@
     "db:revert": "bun src/db/revert.cli.ts"
   },
   "dependencies": {
-    "@ex-operato/api-kit": "^0.3.0",
+    "@ex-operato/api-kit": "^1.0.0",
     "@nestjs/common": "^11.2.12",
     "@nestjs/core": "^11.2.12",
     "@nestjs/platform-express": "^11.2.12",

@@ -669,9 +669,6 @@
   white-space: normal;
 }
 
-.dk-btn.discord {
-  background: #5865f2;
-}
 .dk-btn.gray.destructive {
   color: var(--dk-red);
 }
@@ -906,4 +903,110 @@
   height: 10px;
   color: inherit;
   transform: rotate(90deg);
+}
+
+.dk-auth-card:has(.auth-form) {
+  max-width: 480px;
+}
+.auth-form {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+.dk-auth-card > p + .auth-form {
+  margin-top: 24px;
+}
+.dk-auth-logo:has(.sent-check) {
+  animation: none;
+  filter: none;
+}
+.sent-check svg {
+  width: 88px;
+  height: 88px;
+  display: block;
+}
+.sent-check-circle {
+  fill: none;
+  stroke: var(--dk-green);
+  stroke-width: 3;
+  stroke-dasharray: 151;
+  stroke-dashoffset: 151;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  animation: sent-draw 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+}
+.sent-check-mark {
+  fill: none;
+  stroke: var(--dk-green);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 34;
+  stroke-dashoffset: 34;
+  animation: sent-draw 0.35s cubic-bezier(0.65, 0, 0.45, 1) 0.55s forwards;
+}
+.sent-check {
+  animation: sent-pop 0.3s ease-out 0.85s;
+}
+@keyframes sent-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes sent-pop {
+  50% {
+    transform: scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sent-check,
+  .sent-check-circle,
+  .sent-check-mark {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+.auth-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.auth-label-row a {
+  font-size: var(--dk-text-sm);
+}
+.auth-actions {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+.auth-actions.single {
+  grid-template-columns: 1fr;
+}
+.auth-actions .dk-btn {
+  margin-top: 0;
+}
+.auth-links {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  text-align: center;
+  font-size: 15px;
+}
+.auth-note {
+  margin: 0;
+  color: var(--dk-text-2);
+  font-size: var(--dk-text-sm);
+  line-height: 1.4;
+}
+@media (max-width: 480px) {
+  .auth-actions {
+    grid-template-columns: 1fr;
+  }
+  .auth-actions > :last-child {
+    order: -1;
+  }
 }

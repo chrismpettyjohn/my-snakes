@@ -5,11 +5,13 @@ import {useHome} from './lib/home';
 import Snakes from './pages/Snakes';
 import Settings from './pages/Settings';
 import {UserMenu} from './lib/UserMenu';
+import Register from './pages/Register';
 import {createRoot} from 'react-dom/client';
-import AuthCallback from './pages/AuthCallback';
+import {client, useAuth} from './lib/client';
 import Notifications from './pages/Notifications';
+import ResetPassword from './pages/ResetPassword';
+import ForgotPassword from './pages/ForgotPassword';
 import {Redirect, Route, Switch, useLocation} from 'wouter';
-import {client, reconnectDiscord, useAuth} from './lib/client';
 import {Fragment, StrictMode, useEffect, type ReactNode} from 'react';
 import {Brand, Container, interceptLinks, Navbar} from '@ex-operato/design-kit';
 
@@ -21,11 +23,7 @@ function Links() {
 
 function Layout(props: {children: ReactNode}) {
   const token = useAuth(s => s.token);
-  const discordAppInstalled = useAuth(s => s.me?.discordAppInstalled);
   const {homeId} = useHome();
-  useEffect(() => {
-    if (discordAppInstalled === false) reconnectDiscord();
-  }, [discordAppInstalled]);
   if (!token) return <Redirect to="/login" />;
   return (
     <>
@@ -44,7 +42,12 @@ createRoot(document.getElementById('root')!).render(
     <Links />
     <Switch>
       <Route path="/login" component={Login} />
-      <Route path="/auth/callback" component={AuthCallback} />
+      <Route path="/register" component={Register} />
+      <Route path="/forgot-password" component={ForgotPassword} />
+      <Route path="/reset-password" component={ResetPassword} />
+      <Route path="/auth/callback">
+        <Redirect to="/login" replace />
+      </Route>
       <Route>
         <Layout>
           <Switch>

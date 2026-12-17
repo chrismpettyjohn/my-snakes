@@ -1,12 +1,13 @@
 import {Fragment, useState} from 'react';
 import {ago, plural} from '../lib/format';
+import {useRealtime, api, logout} from '../lib/client';
 import {DeviceHead} from '../components/setting/DeviceHead';
 import {BridgeLogs} from '../components/setting/BridgeLogs';
 import {ChannelCell} from '../components/setting/ChannelCell';
 import {CollectionTile, DeviceTile, TILE} from '../lib/icons';
 import {refetchHomes, selectHome, useHome} from '../lib/home';
-import {useRealtime, api, logout, useAuth} from '../lib/client';
 import {BridgeSection} from '../components/setting/BridgeSection';
+import {AccountSection} from '../components/setting/AccountSection';
 import {assignSensor, fetchDevices, resumeSync} from '../lib/device';
 import {NotificationSection} from '../components/setting/NotificationSection';
 import {GOVEE_CHANNEL, type Device, type Member, type SensorRole} from '@snake/shared';
@@ -37,7 +38,6 @@ type SheetId = 'govee' | 'member' | 'home';
 
 export default function Settings() {
   const {homes, homeId, current, isOwner} = useHome();
-  const me = useAuth(s => s.me);
   const {data, refetch} = useResource(homeId, fetchDevices);
   useRealtime('devices', () => void refetch());
   const {data: members, refetch: refetchMembers} = useResource(homeId, id => api<Member[]>(`/homes/${id}/members`));
@@ -118,11 +118,7 @@ export default function Settings() {
         </p>
       )}
 
-      {me && (
-        <ListSection title="Account">
-          <Cell lead={<Avatar name={me.displayName} src={me.avatarUrl} />} title={me.displayName} detail={me.email} />
-        </ListSection>
-      )}
+      <AccountSection onError={setError} />
 
       <NotificationSection onError={setError} />
 
@@ -233,9 +229,9 @@ export default function Settings() {
         {members?.map(m => (
           <Cell
             key={m.id}
-            lead={<Avatar name={m.displayName} src={m.avatarUrl} />}
+            lead={<Avatar name={m.displayName} />}
             title={m.displayName}
-            detail={m.username && `@${m.username}`}
+            detail={m.email}
             value={<span className="member-role">{m.role}</span>}
           />
         ))}
@@ -321,23 +317,14 @@ export default function Settings() {
         title="Add Person"
         onClose={() => setSheet(null)}
         onSubmit={async e => {
-          await api(`/homes/${homeId}/members`, {body: {username: formValue(e, 'username')}});
+          await api(`/homes/${homeId}/members`, {body: {email: formValue(e, 'email')}});
           void refetchMembers();
           setSheet(null);
         }}
-        foot="They need to have signed in to MySnakes with Discord first."
+        foot="They need a MySnakes account first. Use the email they sign in with."
       >
         <Cell>
-          <input
-            name="username"
-            required
-            minLength={2}
-            maxLength={33}
-            placeholder="Discord username"
-            autoCapitalize="off"
-            autoComplete="off"
-            data-autofocus
-          />
+          <input name="email" type="email" required maxLength={254} placeholder="Email" autoCapitalize="off" autoComplete="off" data-autofocus />
         </Cell>
       </FormSheet>
 

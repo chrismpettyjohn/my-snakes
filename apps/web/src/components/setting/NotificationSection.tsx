@@ -1,29 +1,37 @@
+import type {ReactNode} from 'react';
 import {TILE} from '../../lib/icons';
-import type {DiscordNotificationSettings} from '@snake/shared';
-import {api, startSignIn, refetchUnread} from '../../lib/client';
-import {Cell, Icon, IconTile, ListSection, Row, useAction, useResource} from '@ex-operato/design-kit';
-
-const PATH = '/notifications/discord';
+import {Cell, Icon, IconTile, ListSection, Row, useAction} from '@ex-operato/design-kit';
+import {api, disablePush, enablePush, isIos, refetchUnread, usePush} from '../../lib/client';
 
 async function sendTest() {
   await api('/notifications/test', {method: 'POST'});
   await refetchUnread();
 }
 
-const foot = (s: DiscordNotificationSettings | undefined) => {
-  if (!s) return undefined;
-  if (!s.available) return 'Discord DMs aren’t set up on this server yet.';
-  if (s.enabled && s.blocked)
-    return <span className="dk-error">Discord wouldn’t deliver the DM. Check that you allow DMs from apps in Discord’s privacy settings.</span>;
-  if (s.enabled && !s.needsSignIn) return 'The MySnakes bot sends you alerts as Discord DMs.';
-  return 'Get alerts as Discord DMs from the MySnakes app.';
-};
+function foot(s: ReturnType<typeof usePush.getState>): ReactNode {
+  if (s.available === false) return 'Notifications aren’t set up on this server yet. Alerts still appear under Notifications.';
+  switch (s.support) {
+    case 'needs-install':
+      return 'Add MySnakes to your Home Screen to get notifications on this device.';
+    case 'unsupported':
+      return 'This browser can’t show notifications. Alerts still appear under Notifications.';
+    case 'denied':
+      return (
+        <span className="dk-error">
+          Notifications are blocked.{' '}
+          {isIos() ? 'Turn them on in Settings → Notifications → MySnakes.' : 'Allow them for MySnakes in your browser or system settings.'}
+        </span>
+      );
+  }
+  return s.subscribed
+    ? 'This device gets alerts as notifications. Turn them on on each device you use.'
+    : 'Get alerts on this device as notifications, even when MySnakes is closed.';
+}
 
 export function NotificationSection(p: {onError: (msg: string) => void}) {
-  const {data: settings, mutate} = useResource(() => api<DiscordNotificationSettings>(PATH));
+  const push = usePush();
   const {busy, run} = useAction(p.onError);
-  const update = (method: 'POST' | 'DELETE') => run(async () => mutate(await api<DiscordNotificationSettings>(PATH, {method})));
-  const on = settings?.enabled && !settings?.needsSignIn;
+  const canToggle = push.support === 'ok' && push.available !== false;
 
   return (
     <ListSection
@@ -34,23 +42,21 @@ export function NotificationSection(p: {onError: (msg: string) => void}) {
           Notifications
         </Row>
       }
-      foot={foot(settings)}
+      foot={foot(push)}
     >
-      {settings?.available &&
-        (on ? (
-          <>
-            <Cell action disabled={busy} onClick={() => run(sendTest)}>
-              Send Test Notification
-            </Cell>
-            <Cell danger disabled={busy} onClick={() => update('DELETE')}>
-              Turn Off Discord DMs
-            </Cell>
-          </>
+      {canToggle &&
+        (push.subscribed ? (
+          <Cell danger disabled={busy} onClick={() => run(disablePush)}>
+            Turn Off on This Device
+          </Cell>
         ) : (
-          <Cell action disabled={busy} onClick={() => (settings.needsSignIn ? run(startSignIn) : update('POST'))}>
-            Turn On Discord DMs
+          <Cell action disabled={busy} onClick={() => run(enablePush)}>
+            Turn On Notifications
           </Cell>
         ))}
+      <Cell action disabled={busy} onClick={() => run(sendTest)}>
+        Send Test Notification
+      </Cell>
     </ListSection>
   );
 }

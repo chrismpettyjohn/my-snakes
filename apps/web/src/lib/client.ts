@@ -1,7 +1,7 @@
 import {API_URL} from '../config';
 import {createClient} from '@ex-operato/api-kit/client';
 
-export {badgeText} from '@ex-operato/api-kit/client';
+export {badgeText, isIos} from '@ex-operato/api-kit/client';
 
 export const client = createClient({
   apiUrl: API_URL,
@@ -15,9 +15,14 @@ export const {
   logout,
   useAuth,
   useRealtime,
-  startSignIn,
-  finishSignIn,
-  reconnectDiscord,
+  signIn,
+  register,
+  forgotPassword,
+  resetPassword,
+  changePassword,
+  usePush,
+  enablePush,
+  disablePush,
   useUnread,
   setUnread,
   refetchUnread,

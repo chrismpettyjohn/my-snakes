@@ -1,21 +1,50 @@
-import {useSearchParams} from 'wouter';
-import {startSignIn} from '../lib/client';
-import {AuthCard, Button, useAction} from '@ex-operato/design-kit';
+import {refetchHomes} from '../lib/home';
+import {signIn, useAuth} from '../lib/client';
+import {Link, Redirect, useLocation} from 'wouter';
+import {Field, useAction} from '@ex-operato/design-kit';
+import {AuthForm, LabelWithLink, field} from '../components/auth/AuthForm';
 
 export default function Login() {
-  const [params] = useSearchParams();
+  const [, nav] = useLocation();
+  const signedIn = useAuth(s => !!s.token);
   const {busy, error, run} = useAction();
+  if (signedIn && !busy) return <Redirect to="/" replace />;
+
+  const submit = (data: FormData) =>
+    run(async () => {
+      await signIn({email: field(data, 'email'), password: field(data, 'password')});
+      await refetchHomes();
+      nav('/', {replace: true});
+    });
 
   return (
-    <AuthCard
-      logo={<img src="/logo.png" alt="MySnakes" />}
+    <AuthForm
       title="MySnakes"
       lede="Sign in to check on your snakes."
-      error={error || params.get('error')}
+      error={error}
+      busy={busy}
+      submit="Sign In"
+      onSubmit={submit}
+      secondary={
+        <Link href="/register" className="dk-btn secondary block">
+          Create an Account
+        </Link>
+      }
+      links={
+        <p className="auth-note">
+          Used to sign in with Discord? <Link href="/forgot-password">Set a password</Link> with your Discord account’s email. Your collections and
+          snakes are all still there.
+        </p>
+      }
     >
-      <Button block className="discord" disabled={busy} onClick={() => void run(startSignIn)}>
-        Continue with Discord
-      </Button>
-    </AuthCard>
+      <Field label="Email" name="email" type="email" autoComplete="username" required />
+      <Field
+        label={<LabelWithLink label="Password" link={<Link href="/forgot-password">Forgot password?</Link>} />}
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        required
+      />
+    </AuthForm>
   );
 }
