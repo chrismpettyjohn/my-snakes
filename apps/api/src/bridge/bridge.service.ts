@@ -1,13 +1,24 @@
+import {randomUUID} from 'node:crypto';
 import {DB, type Db} from '../db/db.module';
 import {LiveService} from '../common/live.service';
 import {bridgeLogs, devices, webhooks} from '../db/schema';
 import {toWebhook, WebhookService} from '../webhook/webhook.service';
 import {and, desc, eq, inArray, isNull, lt, sql, type SQL} from 'drizzle-orm';
-import {BadRequestException, Inject, Injectable, Logger, NotFoundException, ServiceUnavailableException} from '@nestjs/common';
 import {BridgeBrokerService, BridgeService as KitBridgeService, errorMessage, NotificationService, RealtimeService} from '@ex-operato/api-kit';
+import {
+  BadRequestException,
+  BadGatewayException,
+  GatewayTimeoutException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import {
   BRIDGE_HERPSTATS,
   BRIDGE_LOG_PATTERNS,
+  BRIDGE_POLL,
   BRIDGE_SCAN,
   bridgeLogKinds,
   type BridgeFailedInput,
@@ -15,18 +26,22 @@ import {
   type BridgeLogPage,
   type BridgeLogQuery,
   type BridgeLogsInput,
+  type BridgePollInput,
+  type BridgePolledInput,
   type BridgeScannedInput,
   type BridgeHerpstatsInput,
   type BridgeHerpstatsResult,
   type BridgeStatusInput,
   type BridgeSyncInput,
   type BridgeSyncResult,
+  type RawStatusUpload,
 } from '@snake/shared';
 
 type Herpstat = Pick<BridgeSyncInput['herpstats'][number], 'firmware' | 'host' | 'mac' | 'nickname' | 'outputs'>;
 type DeviceRow = typeof devices.$inferSelect;
 
 const LOG_PAGE = 500;
+const SYNC_TIMEOUT_MS = 1_500;
 
 const logKind = sql<BridgeLogKind>`case ${sql.join(
   BRIDGE_LOG_PATTERNS.map(p => sql`when ${bridgeLogs.message} ~* ${p.pattern} then ${p.kind}`),
@@ -38,6 +53,7 @@ const toHerpstat = (d: DeviceRow) => ({mac: d.externalId!, name: d.name, paused:
 @Injectable()
 export class BridgeService {
   private readonly log = new Logger('Bridge');
+  private readonly polls = new Map<string, (r: {error?: string; body?: string}) => void>();
 
   constructor(
     @Inject(DB) private db: Db,
@@ -135,6 +151,35 @@ export class BridgeService {
     await this.db.update(devices).set({syncPausedAt: null, lastError: null}).where(eq(devices.id, d.id));
     this.live.devicesChanged(d.ownerId);
     await this.pushHerpstats(d.ownerId);
+  }
+
+  async syncNow(d: DeviceRow): Promise<RawStatusUpload> {
+    if (d.kind !== 'herpstat' || !d.externalId) throw new BadRequestException('Only bridged Herpstats sync through a bridge');
+    if (d.syncPausedAt) throw new BadRequestException(`${d.name} is paused. Resume syncing first`);
+    const payload: BridgePollInput = {mac: d.externalId, requestId: randomUUID()};
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reply = new Promise<{error?: string; body?: string} | undefined>(resolve => {
+      this.polls.set(payload.requestId, resolve);
+      timer = setTimeout(() => resolve(undefined), SYNC_TIMEOUT_MS);
+    });
+    try {
+      const sent = await Promise.all((await this.bridges.list(d.ownerId)).map(b => this.broker.send(b.id, BRIDGE_POLL, payload)));
+      if (!sent.some(Boolean)) throw new ServiceUnavailableException('No bridge is online');
+      const r = await reply;
+      if (!r) throw new GatewayTimeoutException(`No bridge answered for ${d.name}. Run Scan for Herpstats if it moved`);
+      if (r.error || !r.body) throw new BadGatewayException(`Couldn't read ${d.name}: ${r.error ?? 'no response'}`);
+      return {body: r.body, receivedAt: new Date().toISOString()};
+    } finally {
+      clearTimeout(timer);
+      this.polls.delete(payload.requestId);
+    }
+  }
+
+  async polled(userId: string, input: BridgePolledInput) {
+    const done = this.polls.get(input.requestId);
+    let error = input.error ?? (input.body ? undefined : 'no response');
+    if (input.body) await this.status(userId, {mac: input.mac, body: input.body}).catch(e => (error = errorMessage(e)));
+    done?.({error, body: error ? undefined : input.body});
   }
 
   private async herpstatList(userId: string): Promise<BridgeHerpstatsResult> {

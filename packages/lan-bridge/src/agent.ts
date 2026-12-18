@@ -6,6 +6,8 @@ import {
   BRIDGE_FAILED,
   BRIDGE_HERPSTATS,
   BRIDGE_LOGS,
+  BRIDGE_POLL,
+  BRIDGE_POLLED,
   BRIDGE_SCAN,
   BRIDGE_SCANNED,
   BRIDGE_STATUS,
@@ -13,6 +15,7 @@ import {
   parseRawStatus,
   type BridgeHerpstatsResult,
   type BridgeLogsInput,
+  type BridgePollInput,
   type RawStatus,
 } from '@snake/shared';
 
@@ -23,6 +26,7 @@ const RETRY_BASE_MS = 60_000;
 const RETRY_MAX_MS = 5 * 60_000;
 const PROBE_TIMEOUT_MS = 2_500;
 const READ_TIMEOUT_MS = 8_000;
+const SYNC_READ_TIMEOUT_MS = 200;
 const PROBE_CONCURRENCY = 48;
 const MAX_SUBNET_HOSTS = 1024;
 const MAX_STATUS_BYTES = 64_000;
@@ -349,6 +353,29 @@ agent.on(BRIDGE_SCAN, () => {
   log('Scan requested from the dashboard');
   nextDiscover = 0;
   agent.wake();
+});
+async function syncNow(u: Unit, requestId: string) {
+  log(`Sync requested from the dashboard for Herpstat ${u.mac} at ${u.host}`);
+  const r = u.paused ? {error: 'paused on this bridge'} : await readStatus(u.host, SYNC_READ_TIMEOUT_MS);
+  if ('status' in r && r.status.system.mac.toUpperCase() !== u.mac) {
+    remember(u.host, r.status);
+    needSync = true;
+    agent.wake();
+    return agent.publish(BRIDGE_POLLED, {requestId, mac: u.mac, error: `another Herpstat now answers at ${u.host}`});
+  }
+  if (!('status' in r)) {
+    log(`Sync of Herpstat ${u.mac} failed: ${r.error}`);
+    return agent.publish(BRIDGE_POLLED, {requestId, mac: u.mac, error: r.error});
+  }
+  if (u.failures) log(`Herpstat ${u.mac} recovered at ${u.host}`);
+  u.failures = 0;
+  u.retryAt = 0;
+  return agent.publish(BRIDGE_POLLED, {requestId, mac: u.mac, body: r.text});
+}
+
+agent.on<BridgePollInput>(BRIDGE_POLL, ({mac, requestId}) => {
+  const u = units.get(mac.toUpperCase());
+  if (u) void syncNow(u, requestId).catch(e => log(`Sync of Herpstat ${u.mac} failed: ${errorMessage(e)}`));
 });
 agent.onReady(() => {
   void flushLogs();

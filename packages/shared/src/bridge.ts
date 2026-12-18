@@ -34,6 +34,8 @@ export const BRIDGE_FAILED = 'failed';
 export const BRIDGE_LOGS = 'logs';
 export const BRIDGE_SCAN = 'scan';
 export const BRIDGE_SCANNED = 'scanned';
+export const BRIDGE_POLL = 'poll';
+export const BRIDGE_POLLED = 'polled';
 
 export const BridgeHerpstatsInput = z.object({herpstats: Herpstats});
 export type BridgeHerpstatsInput = z.infer<typeof BridgeHerpstatsInput>;
@@ -53,6 +55,19 @@ export const BridgeFailedInput = z.object({
 });
 export type BridgeFailedInput = z.infer<typeof BridgeFailedInput>;
 
+export interface BridgePollInput {
+  mac: string;
+  requestId: string;
+}
+
+export const BridgePolledInput = z.object({
+  requestId: z.string().uuid(),
+  mac: Mac,
+  body: z.string().min(1).max(64_000).optional(),
+  error: z.string().max(500).optional(),
+});
+export type BridgePolledInput = z.infer<typeof BridgePolledInput>;
+
 export const BridgeScannedInput = z.object({found: z.number().int().min(0), known: z.number().int().min(0)});
 export type BridgeScannedInput = z.infer<typeof BridgeScannedInput>;
 
@@ -69,7 +84,7 @@ export type BridgeLogKind = z.infer<typeof BridgeLogKind>;
 
 export const BRIDGE_LOG_PATTERNS: readonly {kind: Exclude<BridgeLogKind, 'other'>; pattern: string}[] = [
   {kind: 'crash', pattern: 'failed reads|; retry [0-9]+/[0-9]+ in|recovered at|exited with code|rolled back| v[0-9]+ on .+ → |^Bridge updated to'},
-  {kind: 'sync', pattern: 'paused on the dashboard|resumed from the dashboard|^Pausing Herpstat .+/RAWSTATUS disabled'},
+  {kind: 'sync', pattern: 'paused on the dashboard|resumed from the dashboard|^Sync requested|^Pausing Herpstat .+/RAWSTATUS disabled'},
   {kind: 'firmware', pattern: ' firmware v[^ ]+ → v| is on v[0-9]'},
   {
     kind: 'discovery',

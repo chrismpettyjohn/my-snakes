@@ -37,6 +37,18 @@ export class BridgeController {
     return {ok: true};
   }
 
+  @Post('devices/:id/sync')
+  @HttpCode(200)
+  async syncNow(@UserId() u: string, @Param('id') id: string) {
+    await this.bridge.syncNow(await this.access.ownedDevice(u, id));
+    return {ok: true};
+  }
+
+  @Get('devices/:id/raw-status')
+  async rawStatus(@UserId() u: string, @Param('id') id: string) {
+    return this.bridge.syncNow(await this.access.ownedDevice(u, id));
+  }
+
   @BridgeAuth()
   @Post('sync')
   @HttpCode(200)
