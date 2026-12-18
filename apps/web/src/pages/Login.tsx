@@ -33,12 +33,6 @@ export default function Login() {
           </Link>
         )
       }
-      links={
-        <p className="auth-note">
-          Used to sign in with Discord? <Link href="/forgot-password">Set a password</Link> with your Discord account’s email. Your collections and
-          snakes are all still there.
-        </p>
-      }
     >
       <Field label="Email" name="email" type="email" autoComplete="username" required />
       <Field
