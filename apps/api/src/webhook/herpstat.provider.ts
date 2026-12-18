@@ -1,5 +1,6 @@
-import {eq} from 'drizzle-orm';
 import {devices} from '../db/schema';
+import type {Tx} from '../db/db.module';
+import {and, eq, isNull, lt, or, gt} from 'drizzle-orm';
 import {ReadingService} from '../reading/reading.service';
 import {parseHerpstatUpload} from '../herpstat/herpstat-parser';
 import {Webhook, type WebhookDelivery, type WebhookProvider} from './provider';
@@ -22,6 +23,20 @@ export class HerpstatWebhookProvider implements WebhookProvider {
         channelLabels: parsed.channelLabels ?? device.channelLabels,
       })
       .where(eq(devices.id, device.id));
-    return {readings: parsed.readings.length};
+    return {readings: parsed.readings.length, rebooted: parsed.powerResets != null && (await this.trackResets(tx, device.id, parsed.powerResets))};
+  }
+
+  private async trackResets(tx: Tx, deviceId: string, count: number) {
+    const bumped = await tx
+      .update(devices)
+      .set({powerResets: count})
+      .where(and(eq(devices.id, deviceId), lt(devices.powerResets, count)))
+      .returning({id: devices.id});
+    if (bumped.length) return true;
+    await tx
+      .update(devices)
+      .set({powerResets: count})
+      .where(and(eq(devices.id, deviceId), or(isNull(devices.powerResets), gt(devices.powerResets, count))));
+    return false;
   }
 }

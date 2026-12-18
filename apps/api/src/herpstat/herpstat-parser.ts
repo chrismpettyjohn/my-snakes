@@ -4,6 +4,7 @@ export interface ParsedUpload {
   mac?: string;
   model?: string;
   firmware?: string;
+  powerResets?: number;
   channelLabels?: Record<string, string>;
   readings: ReadingInput[];
 }
@@ -47,9 +48,15 @@ function fromStatus(s: RawStatus): ParsedUpload {
     mac: s.system.mac.toUpperCase(),
     model: n ? `Herpstat ${n}` : undefined,
     firmware: firmwareOf(s),
+    powerResets: counter(s.system.powerresets),
     channelLabels,
     readings,
   };
+}
+
+function counter(v: unknown) {
+  const n = Number(v);
+  return v !== undefined && v !== null && v !== '' && Number.isInteger(n) && n >= 0 ? n : undefined;
 }
 
 function fromFlat(data: unknown): ParsedUpload {

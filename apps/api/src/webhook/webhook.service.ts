@@ -1,13 +1,13 @@
 import {API_URL} from '../config';
 import {and, eq, sql} from 'drizzle-orm';
 import {timingSafeEqual} from 'node:crypto';
-import {randomToken} from '@ex-operato/api-kit';
 import {LiveService} from '../common/live.service';
 import {DB, type Db, type Tx} from '../db/db.module';
 import type {WebhookProviderName} from '@snake/shared';
 import {DiscoveryService, Reflector} from '@nestjs/core';
 import {devices, rawUploads, webhooks} from '../db/schema';
 import {WEBHOOK_PROVIDER, type WebhookProvider} from './provider';
+import {NotificationService, randomToken} from '@ex-operato/api-kit';
 import {BadRequestException, Inject, Injectable, UnauthorizedException, type OnModuleInit} from '@nestjs/common';
 
 const MAX_RAW_PER_DEVICE = 200;
@@ -49,6 +49,7 @@ export class WebhookService implements OnModuleInit {
     private discovery: DiscoveryService,
     private reflector: Reflector,
     private live: LiveService,
+    private notifications: NotificationService,
   ) {}
 
   onModuleInit() {
@@ -98,7 +99,7 @@ export class WebhookService implements OnModuleInit {
     if (!provider || provider.deviceKind !== device.kind) throw new UnauthorizedException('Unknown webhook');
 
     const receivedAt = new Date();
-    const result = await this.db.transaction(async tx => {
+    const {rebooted, ...result} = await this.db.transaction(async tx => {
       await tx.insert(rawUploads).values({
         deviceId: device.id,
         contentType: u.contentType ?? null,
@@ -112,6 +113,13 @@ export class WebhookService implements OnModuleInit {
     });
     await this.pruneRaw(device.id);
     this.live.readingsArrived(device.id);
+    if (rebooted) {
+      await this.notifications.notify(device.ownerId, {
+        title: `${device.name} restarted`,
+        body: `${device.name} rebooted, which usually means it lost power or crashed. Check that it's running and its outputs are back on.`,
+        url: '/settings',
+      });
+    }
     return {ok: true, ...result};
   }
 

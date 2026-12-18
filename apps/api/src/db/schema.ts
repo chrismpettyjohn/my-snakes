@@ -112,6 +112,7 @@ export const devices = pgTable(
     model: text('model'),
     firmware: text('firmware'),
     lastError: text('last_error'),
+    powerResets: integer('power_resets'),
     channelLabels: jsonb('channel_labels').$type<Record<string, string>>(),
     lastSeenAt: timestamp('last_seen_at', {withTimezone: true}),
     syncPausedAt: timestamp('sync_paused_at', {withTimezone: true}),

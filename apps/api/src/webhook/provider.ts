@@ -18,5 +18,5 @@ export interface WebhookDelivery {
 
 export interface WebhookProvider {
   readonly deviceKind: DeviceKind;
-  receive(delivery: WebhookDelivery): Promise<{readings: number}>;
+  receive(delivery: WebhookDelivery): Promise<{readings: number; rebooted?: boolean}>;
 }
