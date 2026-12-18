@@ -1,5 +1,6 @@
+import type {ReactNode} from 'react';
 import {SnakePic} from '../../lib/art';
-import {CellContent, Icon, IconButton} from '@ex-operato/design-kit';
+import {CellContent} from '@ex-operato/design-kit';
 import {ROLE_LABEL, rolesFor, type Device, type DeviceChannel, type LinkableSnake, type SensorRole} from '@snake/shared';
 
 const optionValue = (snakeId: string, role: SensorRole | null) => `${snakeId}|${role ?? ''}`;
@@ -12,11 +13,10 @@ export function ChannelCell(p: {
   onAssign: (snakeId: string | null, role: SensorRole | null) => void;
   title?: string;
   detail?: string;
-  onMenu?: () => void;
+  menu?: ReactNode;
 }) {
   const linked = p.snakes.find(s => s.id === p.c.snakeIds[0]);
   const multi = new Set(p.snakes.map(s => s.collection)).size > 1;
-  const onMenu = p.onMenu;
   return (
     <label className="dk-cell indent">
       <CellContent
@@ -47,18 +47,7 @@ export function ChannelCell(p: {
           </select>
         }
       />
-      {onMenu && (
-        <IconButton
-          label={`${p.d.name} options`}
-          onClick={e => {
-            e.preventDefault();
-            e.stopPropagation();
-            onMenu();
-          }}
-        >
-          {Icon.more()}
-        </IconButton>
-      )}
+      {p.menu}
     </label>
   );
 }

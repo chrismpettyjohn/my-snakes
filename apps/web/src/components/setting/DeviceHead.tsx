@@ -1,5 +1,5 @@
+import {CellContent} from '@ex-operato/design-kit';
 import type {KeyboardEvent, ReactNode} from 'react';
-import {CellContent, Icon, IconButton} from '@ex-operato/design-kit';
 
 const onActivate = (fn: () => void) => (e: KeyboardEvent) => {
   if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
@@ -15,10 +15,8 @@ export function DeviceHead(p: {
   title: string;
   detail: string;
   badge?: ReactNode;
-  menuLabel: string;
-  onMenu?: () => void;
+  menu?: ReactNode;
 }) {
-  const onMenu = p.onMenu;
   return (
     <div
       className="dk-cell lead device-head"
@@ -35,17 +33,7 @@ export function DeviceHead(p: {
         trailing={
           <>
             {p.badge}
-            {onMenu && (
-              <IconButton
-                label={p.menuLabel}
-                onClick={e => {
-                  e.stopPropagation();
-                  onMenu();
-                }}
-              >
-                {Icon.more()}
-              </IconButton>
-            )}
+            {p.menu}
           </>
         }
       />

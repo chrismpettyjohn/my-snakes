@@ -6,14 +6,15 @@ import {BridgeLogs} from '../components/setting/BridgeLogs';
 import {ChannelCell} from '../components/setting/ChannelCell';
 import {CollectionTile, DeviceTile, TILE} from '../lib/icons';
 import {refetchHomes, selectHome, useHome} from '../lib/home';
+import {OptionsMenu} from '../components/setting/OptionsMenu';
 import {BridgeSection} from '../components/setting/BridgeSection';
 import {RawStatusSheet} from '../components/setting/RawStatusSheet';
 import {AccountSection} from '../components/setting/AccountSection';
-import {assignSensor, fetchDevices, resumeSync} from '../lib/device';
+import {assignSensor, fetchDevices, resumeSync, setHost} from '../lib/device';
 import {NotificationSection} from '../components/setting/NotificationSection';
+import {SyncErrorSheet, SyncMenuItem} from '../components/setting/SyncMenuItem';
 import {GOVEE_CHANNEL, type Device, type Member, type SensorRole} from '@snake/shared';
 import {
-  ActionSheet,
   Avatar,
   Badge,
   Cell,
@@ -22,12 +23,13 @@ import {
   Icon,
   IconTile,
   ListSection,
+  MenuItem,
+  MenuSeparator,
   PageHead,
   Row,
   StatusDot,
   useAction,
   useResource,
-  type SheetAction,
 } from '@ex-operato/design-kit';
 
 const ONLINE_MS = 5 * 60_000;
@@ -36,7 +38,7 @@ const online = (d: Device) => !!d.lastSeenAt && Date.now() - new Date(d.lastSeen
 const hardware = (d: Device) => [d.model, d.firmware && `v${d.firmware}`].filter(Boolean).join(' - ') || null;
 const updated = (d: Device, first: string | null) => [first, `updated ${ago(d.lastSeenAt)}`].filter(Boolean).join(' · ');
 
-type SheetId = 'govee' | 'member' | 'home';
+type SheetId = 'govee' | 'member' | 'home' | 'host';
 
 export default function Settings() {
   const {homes, homeId, current, isOwner} = useHome();
@@ -55,38 +57,53 @@ export default function Settings() {
     });
 
   const [sheet, setSheet] = useState<SheetId | null>(null);
-  const [menu, setMenu] = useState<{title: string; actions: SheetAction[]} | null>(null);
   const [activity, setActivity] = useState<Device | null>(null);
   const [rawStatus, setRawStatus] = useState<Device | null>(null);
+  const [hostDevice, setHostDevice] = useState<Device | null>(null);
+  const [syncError, setSyncError] = useState<{device: Device; message: string; open: boolean} | null>(null);
   const submit = async (fn: () => Promise<unknown>) => {
     await fn();
     void refetch();
     setSheet(null);
   };
 
-  const deviceMenu = (d: Device) =>
-    setMenu({
-      title: d.name,
-      actions: [
-        ...(d.kind === 'herpstat' ? [{label: 'View Status', run: () => setRawStatus(d)}] : []),
-        ...(d.kind === 'herpstat' && d.externalId ? [{label: 'Activity Log', run: () => setActivity(d)}] : []),
-        ...(d.syncPausedAt ? [{label: 'Resume Syncing', run: () => run(() => resumeSync(d.id))}] : []),
-        {
-          label: `Remove ${d.name}`,
-          danger: true,
-          run: () => confirm(`Remove ${d.name} and its history?`) && run(() => api(`/devices/${d.id}`, {method: 'DELETE'})),
-        },
-      ],
-    });
-  const goveeMenu = () =>
-    setMenu({
-      title: 'Govee',
-      actions: [
-        {label: 'Sync Now', run: () => run(() => api('/govee/refresh', {method: 'POST'}))},
-        {label: 'Replace API Key', run: () => setSheet('govee')},
-        {label: 'Disconnect Govee', danger: true, run: () => confirm('Disconnect Govee?') && run(() => api('/govee', {method: 'DELETE'}))},
-      ],
-    });
+  const deviceMenu = (d: Device) => {
+    const bridged = d.kind === 'herpstat' && !!d.externalId;
+    return (
+      <OptionsMenu label={`${d.name} options`}>
+        {bridged && <MenuItem onSelect={() => setRawStatus(d)}>Status</MenuItem>}
+        {bridged && <MenuItem onSelect={() => setActivity(d)}>Activity</MenuItem>}
+        {bridged && <MenuSeparator />}
+        {bridged && (
+          <MenuItem
+            onSelect={() => {
+              setHostDevice(d);
+              setSheet('host');
+            }}
+          >
+            Edit
+          </MenuItem>
+        )}
+        {bridged && !d.syncPausedAt && (
+          <SyncMenuItem deviceId={d.id} onSynced={() => void refetch()} onWhy={message => setSyncError({device: d, message, open: true})} />
+        )}
+        {d.syncPausedAt && <MenuItem onSelect={() => run(() => resumeSync(d.id))}>Resume Syncing</MenuItem>}
+        <MenuItem danger onSelect={() => confirm(`Delete ${d.name} and its history?`) && run(() => api(`/devices/${d.id}`, {method: 'DELETE'}))}>
+          Delete
+        </MenuItem>
+      </OptionsMenu>
+    );
+  };
+  const goveeMenu = (
+    <OptionsMenu label="Govee options">
+      <MenuItem onSelect={() => run(() => api('/govee/refresh', {method: 'POST'}))}>Sync Now</MenuItem>
+      <MenuItem onSelect={() => setSheet('govee')}>Replace API Key</MenuItem>
+      <MenuSeparator />
+      <MenuItem danger onSelect={() => confirm('Disconnect Govee?') && run(() => api('/govee', {method: 'DELETE'}))}>
+        Disconnect Govee
+      </MenuItem>
+    </OptionsMenu>
+  );
 
   const [expanded, setExpanded] = useState(new Set<string>());
   const toggle = (id: string) =>
@@ -106,7 +123,7 @@ export default function Settings() {
       busy={busy}
       title={p.title}
       detail={p.detail}
-      onMenu={p.menu && isOwner ? () => deviceMenu(p.d) : undefined}
+      menu={p.menu && isOwner ? deviceMenu(p.d) : undefined}
       onAssign={(snakeId, role: SensorRole | null) =>
         run(() => assignSensor({deviceId: p.d.id, channel: p.c.channel, snakeIds: snakeId ? [snakeId] : [], role}))
       }
@@ -156,8 +173,7 @@ export default function Settings() {
                     : 'Waiting for a bridge to find it'
               }
               badge={d.syncPausedAt ? <Badge tone="bad">Paused</Badge> : undefined}
-              menuLabel={`${d.name} options`}
-              onMenu={isOwner ? () => deviceMenu(d) : undefined}
+              menu={isOwner ? deviceMenu(d) : undefined}
             />
             {d.syncPausedAt && isOwner && (
               <Cell action onClick={() => !busy && run(() => resumeSync(d.id))}>
@@ -197,8 +213,7 @@ export default function Settings() {
               title={govee.email ?? 'Govee account'}
               detail={govee.lastError ?? `${plural(govees.length, 'sensor')} · synced ${ago(govee.lastSyncAt)}`}
               badge={<Badge tone={govee.lastError ? 'bad' : 'ok'}>{govee.lastError ? 'Error' : 'Connected'}</Badge>}
-              menuLabel="Govee options"
-              onMenu={isOwner ? goveeMenu : undefined}
+              menu={isOwner ? goveeMenu : undefined}
             />
             {expanded.has(GOVEE_ACCOUNT) &&
               govees.map(d =>
@@ -285,7 +300,12 @@ export default function Settings() {
         />
       )}
       {rawStatus && <RawStatusSheet device={rawStatus} onClose={() => setRawStatus(null)} />}
-      <ActionSheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title} actions={menu?.actions ?? []} />
+      <SyncErrorSheet
+        open={!!syncError?.open}
+        name={syncError?.device.name ?? ''}
+        message={syncError?.message ?? ''}
+        onClose={() => setSyncError(prev => prev && {...prev, open: false})}
+      />
 
       <FormSheet
         open={sheet === 'govee'}
@@ -314,6 +334,37 @@ export default function Settings() {
         </Cell>
         <Cell>
           <input name="apiKey" type="password" required placeholder="API key" />
+        </Cell>
+      </FormSheet>
+
+      <FormSheet
+        open={sheet === 'host'}
+        title={`Edit ${hostDevice?.name ?? 'Herpstat'}`}
+        onClose={() => setSheet(null)}
+        onSubmit={e => {
+          const host = formValue(e, 'host');
+          return hostDevice ? submit(() => setHost(hostDevice.id, host)) : Promise.resolve();
+        }}
+        foot={
+          <>
+            The address {hostDevice?.name ?? 'the Herpstat'} has on your network. Find it on the unit under <b>ADMIN</b> or in your router. The bridge
+            switches to it right away.
+          </>
+        }
+      >
+        <Cell>
+          <input
+            key={hostDevice?.id ?? ''}
+            name="host"
+            required
+            inputMode="decimal"
+            autoComplete="off"
+            pattern="^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$"
+            title="An IPv4 address like 192.168.1.50"
+            placeholder="IP Address"
+            defaultValue={hostDevice?.host ?? ''}
+            data-autofocus
+          />
         </Cell>
       </FormSheet>
 

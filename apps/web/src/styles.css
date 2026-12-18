@@ -846,6 +846,55 @@
   overflow-x: auto;
 }
 
+.dk-group:empty {
+  display: none;
+}
+
+.dk-group:has(.dk-menu-pop) {
+  overflow: visible;
+}
+
+.options-menu {
+  display: contents;
+}
+
+.dk-menu-item.menu-sync {
+  color: var(--dk-green);
+}
+
+.dk-menu-item.menu-sync-failed {
+  color: var(--dk-red);
+}
+
+.menu-split {
+  display: flex;
+}
+
+.menu-split > .menu-sync-failed {
+  flex: 1;
+  min-width: 0;
+}
+
+.dk-menu-item.menu-info {
+  flex: none;
+  width: auto;
+  color: var(--dk-text-2);
+}
+
+.dk-menu-item svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.menu-spin {
+  display: grid;
+}
+
+.menu-spin svg {
+  animation: 0.8s linear infinite dk-spin;
+}
+
 .raw-loading {
   display: flex;
   flex-direction: column;
