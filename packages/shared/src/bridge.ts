@@ -87,13 +87,13 @@ export const BridgeLogsInput = z.object({
 });
 export type BridgeLogsInput = z.infer<typeof BridgeLogsInput>;
 
-export const BridgeLogKind = z.enum(['crash', 'sync', 'firmware', 'discovery', 'connection', 'error', 'other']);
+export const BridgeLogKind = z.enum(['crash', 'update', 'sync', 'discovery', 'connection', 'error', 'other']);
 export type BridgeLogKind = z.infer<typeof BridgeLogKind>;
 
 export const BRIDGE_LOG_PATTERNS: readonly {kind: Exclude<BridgeLogKind, 'other'>; pattern: string}[] = [
-  {kind: 'crash', pattern: 'failed reads|; retry [0-9]+/[0-9]+ in|recovered at|exited with code|rolled back| v[0-9]+ on .+ → |^Bridge updated to'},
+  {kind: 'update', pattern: 'rolled back| v[0-9]+ on .+ → |^Bridge updated to| firmware v[^ ]+ → v| is on v[0-9]'},
+  {kind: 'crash', pattern: 'failed reads|; retry [0-9]+/[0-9]+ in|recovered at|exited with code'},
   {kind: 'sync', pattern: 'paused on the dashboard|resumed from the dashboard|^Sync requested|^Pausing Herpstat .+/RAWSTATUS disabled'},
-  {kind: 'firmware', pattern: ' firmware v[^ ]+ → v| is on v[0-9]'},
   {
     kind: 'discovery',
     pattern: '^Found Herpstat| moved |^Scanning |^Scan requested|^Scan finished|^No Herpstats found|Herpstats? known$| → "|/RAWSTATUS disabled',
@@ -103,12 +103,12 @@ export const BRIDGE_LOG_PATTERNS: readonly {kind: Exclude<BridgeLogKind, 'other'
 ];
 
 export const BRIDGE_LOG_LABEL: Record<BridgeLogKind, string> = {
-  crash: 'Crashes & Reboots',
+  crash: 'Crash',
+  update: 'Update',
   sync: 'Pause / Resume',
-  firmware: 'Firmware',
   discovery: 'Discovery',
   connection: 'Connection',
-  error: 'Errors',
+  error: 'Error',
   other: 'Other',
 };
 

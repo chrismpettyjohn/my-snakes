@@ -838,6 +838,16 @@
   width: 100%;
 }
 
+.dk-sheet:has(.bridge-log-section) {
+  height: min(88vh, 900px);
+}
+
+@media (max-width: 640px) {
+  .dk-sheet:has(.bridge-log-section) {
+    height: 92vh;
+  }
+}
+
 .bridge-log {
   padding: 8px 16px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
