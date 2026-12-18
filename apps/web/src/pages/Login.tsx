@@ -1,4 +1,5 @@
 import {refetchHomes} from '../lib/home';
+import {SIGNUP_DISABLED} from '../config';
 import {signIn, useAuth} from '../lib/client';
 import {Link, Redirect, useLocation} from 'wouter';
 import {Field, useAction} from '@ex-operato/design-kit';
@@ -26,9 +27,11 @@ export default function Login() {
       submit="Sign In"
       onSubmit={submit}
       secondary={
-        <Link href="/register" className="dk-btn secondary block">
-          Create an Account
-        </Link>
+        SIGNUP_DISABLED ? undefined : (
+          <Link href="/register" className="dk-btn secondary block">
+            Create an Account
+          </Link>
+        )
       }
       links={
         <p className="auth-note">

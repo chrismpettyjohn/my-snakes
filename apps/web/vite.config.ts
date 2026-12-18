@@ -24,6 +24,7 @@ function kitServiceWorker(): Plugin {
 
 export default defineConfig({
   plugins: [react(), kitServiceWorker()],
+  envPrefix: ['VITE_', 'DISABLE_SIGNUP'],
   define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion(fileURLToPath(new URL('../..', import.meta.url)), process.env.APP_VERSION) ?? ''),
   },

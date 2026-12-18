@@ -1,11 +1,12 @@
+import Login from './pages/Login';
 import '@ex-operato/design-kit/styles.css';
 import './styles.css';
-import Login from './pages/Login';
 import {useHome} from './lib/home';
 import Snakes from './pages/Snakes';
 import Settings from './pages/Settings';
 import {UserMenu} from './lib/UserMenu';
 import Register from './pages/Register';
+import {SIGNUP_DISABLED} from './config';
 import {createRoot} from 'react-dom/client';
 import {client, useAuth} from './lib/client';
 import Notifications from './pages/Notifications';
@@ -37,6 +38,8 @@ function Layout(props: {children: ReactNode}) {
   );
 }
 
+const LoginRedirect = () => <Redirect to="/login" replace />;
+
 client.start();
 
 createRoot(document.getElementById('root')!).render(
@@ -48,7 +51,7 @@ createRoot(document.getElementById('root')!).render(
         <InstallGate>
           <Switch>
             <Route path="/login" component={Login} />
-            <Route path="/register" component={Register} />
+            <Route path="/register" component={SIGNUP_DISABLED ? LoginRedirect : Register} />
             <Route path="/forgot-password" component={ForgotPassword} />
             <Route path="/auth/callback">
               <Redirect to="/login" replace />
