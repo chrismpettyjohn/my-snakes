@@ -92,10 +92,7 @@ export function AccountSection(p: {onError: (msg: string) => void}) {
   const [open, setOpen] = useState(false);
   if (!me) return null;
   return (
-    <ListSection
-      title="Account"
-      foot={me.hasPassword ? undefined : 'You signed in with Discord before. Set a password to keep signing in with your email.'}
-    >
+    <ListSection title="Account">
       <Cell lead={<Avatar name={me.displayName} />} title={me.displayName} detail={me.email} />
       {me.hasPassword ? (
         <Cell action onClick={() => setOpen(true)}>
