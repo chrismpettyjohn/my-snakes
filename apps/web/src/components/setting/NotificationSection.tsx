@@ -1,12 +1,7 @@
 import type {ReactNode} from 'react';
 import {TILE} from '../../lib/icons';
+import {disablePush, enablePush, isIos, usePush} from '../../lib/client';
 import {Cell, Icon, IconTile, ListSection, Row, useAction} from '@ex-operato/design-kit';
-import {api, disablePush, enablePush, isIos, refetchUnread, usePush} from '../../lib/client';
-
-async function sendTest() {
-  await api('/notifications/test', {method: 'POST'});
-  await refetchUnread();
-}
 
 function foot(s: ReturnType<typeof usePush.getState>): ReactNode {
   if (s.available === false) return 'Notifications aren’t set up on this server yet. Alerts still appear under Notifications.';
@@ -54,9 +49,6 @@ export function NotificationSection(p: {onError: (msg: string) => void}) {
             Turn On Notifications
           </Cell>
         ))}
-      <Cell action disabled={busy} onClick={() => run(sendTest)}>
-        Send Test Notification
-      </Cell>
     </ListSection>
   );
 }

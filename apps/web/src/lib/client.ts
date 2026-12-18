@@ -25,7 +25,6 @@ export const {
   disablePush,
   useUnread,
   setUnread,
-  refetchUnread,
   fetchInbox,
   markRead,
   markAllRead,
