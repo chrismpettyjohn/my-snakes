@@ -69,3 +69,13 @@ export function parseRawStatus(text: string): {json: string; status: RawStatus} 
 }
 
 export const firmwareOf = (s: RawStatus) => (s.system.firmware != null && s.system.firmware !== '' ? String(s.system.firmware) : undefined);
+
+export interface RawStatusUpload {
+  body: string | null;
+  receivedAt: string | null;
+}
+
+export function prettyRawStatus(text: string) {
+  const parsed = parseJsonLenient(text);
+  return parsed ? JSON.stringify(parsed.data, null, 2) : text;
+}

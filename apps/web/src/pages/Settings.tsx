@@ -7,6 +7,7 @@ import {ChannelCell} from '../components/setting/ChannelCell';
 import {CollectionTile, DeviceTile, TILE} from '../lib/icons';
 import {refetchHomes, selectHome, useHome} from '../lib/home';
 import {BridgeSection} from '../components/setting/BridgeSection';
+import {RawStatusSheet} from '../components/setting/RawStatusSheet';
 import {AccountSection} from '../components/setting/AccountSection';
 import {assignSensor, fetchDevices, resumeSync} from '../lib/device';
 import {NotificationSection} from '../components/setting/NotificationSection';
@@ -56,6 +57,7 @@ export default function Settings() {
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [menu, setMenu] = useState<{title: string; actions: SheetAction[]} | null>(null);
   const [activity, setActivity] = useState<Device | null>(null);
+  const [rawStatus, setRawStatus] = useState<Device | null>(null);
   const submit = async (fn: () => Promise<unknown>) => {
     await fn();
     void refetch();
@@ -66,6 +68,7 @@ export default function Settings() {
     setMenu({
       title: d.name,
       actions: [
+        ...(d.kind === 'herpstat' ? [{label: 'View Status', run: () => setRawStatus(d)}] : []),
         ...(d.kind === 'herpstat' && d.externalId ? [{label: 'Activity Log', run: () => setActivity(d)}] : []),
         ...(d.syncPausedAt ? [{label: 'Resume Syncing', run: () => run(() => resumeSync(d.id))}] : []),
         {
@@ -281,6 +284,7 @@ export default function Settings() {
           onClose={() => setActivity(null)}
         />
       )}
+      {rawStatus && <RawStatusSheet device={rawStatus} onClose={() => setRawStatus(null)} />}
       <ActionSheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title} actions={menu?.actions ?? []} />
 
       <FormSheet

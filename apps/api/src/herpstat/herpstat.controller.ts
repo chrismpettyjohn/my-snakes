@@ -15,4 +15,10 @@ export class HerpstatController {
     await this.access.ownedDevice(u, id);
     return this.herpstat.rawUploads(id);
   }
+
+  @Get('devices/:id/raw-status')
+  async rawStatus(@UserId() u: string, @Param('id') id: string) {
+    await this.access.ownedDevice(u, id);
+    return this.herpstat.latestRawStatus(id);
+  }
 }

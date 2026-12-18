@@ -846,6 +846,16 @@
   overflow-x: auto;
 }
 
+.raw-status {
+  margin: 0;
+  padding: 8px 16px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+}
+
 .bridge-log-line {
   display: flex;
   gap: 12px;
