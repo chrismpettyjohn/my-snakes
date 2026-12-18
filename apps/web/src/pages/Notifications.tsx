@@ -1,8 +1,9 @@
 import {ago} from '../lib/format';
 import {useLocation} from 'wouter';
 import type {UserNotification} from '@snake/shared';
-import {useRealtime, fetchInbox, markAllRead, markRead, setUnread} from '../lib/client';
-import {Button, Cell, Icon, IconButton, ListSection, PageHead, useAction, useResource} from '@ex-operato/design-kit';
+import {OptionsMenu} from '../components/setting/OptionsMenu';
+import {api, useRealtime, fetchInbox, markAllRead, markRead, setUnread} from '../lib/client';
+import {Cell, Icon, IconButton, ListSection, MenuItem, PageHead, useAction, useResource} from '@ex-operato/design-kit';
 
 export default function Notifications() {
   const [, nav] = useLocation();
@@ -33,6 +34,12 @@ export default function Notifications() {
       await markAllRead();
       showRead(() => true);
     });
+  const clearAll = () =>
+    run(async () => {
+      await api('/notifications', {method: 'DELETE'});
+      mutate(() => ({items: [], unread: 0}));
+      setUnread(0);
+    });
   const open = async (n: UserNotification) => {
     if (!n.readAt) await read(n);
     if (n.url) nav(n.url);
@@ -40,15 +47,20 @@ export default function Notifications() {
 
   return (
     <>
-      <PageHead title="Notifications" sub={unread ? `${unread} unread` : 'All caught up'}>
-        {unread > 0 && (
-          <Button variant="gray" disabled={busy} onClick={readAll}>
-            Mark All as Read
-          </Button>
+      <PageHead title="Notifications" sub={unread ? `${unread} unread` : ''}>
+        {items.length > 0 && (
+          <OptionsMenu label="Notification tools">
+            <MenuItem disabled={busy || !unread} onSelect={() => void readAll()}>
+              Mark as Read
+            </MenuItem>
+            <MenuItem danger disabled={busy} onSelect={() => void clearAll()}>
+              Delete Notifications
+            </MenuItem>
+          </OptionsMenu>
         )}
       </PageHead>
       {error && <p className="dk-error">{error}</p>}
-      <ListSection foot="Read notifications stay here in your history.">
+      <ListSection>
         {items.length ? (
           items.map(n => (
             <Cell
