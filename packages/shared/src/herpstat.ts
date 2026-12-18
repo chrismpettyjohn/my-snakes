@@ -44,7 +44,7 @@ interface RawStatusQuirk {
 export const RAW_STATUS_QUIRKS: readonly RawStatusQuirk[] = [
   {
     name: 'firmware 25.4 sends system.clock unquoted, e.g. "clock": 09:12:05 P',
-    pattern: /("clock"\s*:\s*)(?!")([^,}]*?)(\s*)(?=[,}])/g,
+    pattern: /("clock"\s*:\s*)(?![\s"])([^,}]*?)(\s*)(?=[,}])/g,
     fix: (_match, key, value, space) => `${key}${JSON.stringify(value!.trim())}${space}`,
   },
 ];
