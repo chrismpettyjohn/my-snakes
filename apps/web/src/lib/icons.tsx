@@ -34,7 +34,6 @@ export const TILE = {
   people: 'green',
   home: 'indigo',
   bridge: 'graphite',
-  notifications: 'red',
 } as const satisfies Record<string, GradientName>;
 
 const DEVICE_GLYPH: Record<DeviceKind, typeof KitIcon.bulb> = {herpstat: KitIcon.thermostat, govee: KitIcon.droplet};

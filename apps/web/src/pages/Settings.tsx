@@ -11,7 +11,6 @@ import {BridgeSection} from '../components/setting/BridgeSection';
 import {RawStatusSheet} from '../components/setting/RawStatusSheet';
 import {AccountSection} from '../components/setting/AccountSection';
 import {assignSensor, fetchDevices, resumeSync, setHost} from '../lib/device';
-import {NotificationSection} from '../components/setting/NotificationSection';
 import {SyncErrorSheet, SyncMenuItem} from '../components/setting/SyncMenuItem';
 import {GOVEE_CHANNEL, type Device, type Member, type SensorRole} from '@snake/shared';
 import {
@@ -140,8 +139,6 @@ export default function Settings() {
       )}
 
       <AccountSection onError={setError} />
-
-      <NotificationSection onError={setError} />
 
       <ListSection
         collapse="setup-herpstat"

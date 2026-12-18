@@ -11,7 +11,9 @@ import {client, useAuth} from './lib/client';
 import Notifications from './pages/Notifications';
 import ResetPassword from './pages/ResetPassword';
 import ForgotPassword from './pages/ForgotPassword';
+import {InstallGate} from './components/auth/InstallGate';
 import {Redirect, Route, Switch, useLocation} from 'wouter';
+import {NotificationGate} from './components/auth/NotificationGate';
 import {Fragment, StrictMode, useEffect, type ReactNode} from 'react';
 import {Brand, Container, interceptLinks, Navbar} from '@ex-operato/design-kit';
 
@@ -26,12 +28,12 @@ function Layout(props: {children: ReactNode}) {
   const {homeId} = useHome();
   if (!token) return <Redirect to="/login" />;
   return (
-    <>
+    <NotificationGate>
       <Navbar tone="tinted" brand={<Brand href="/" mark={<img src="/logo.png" alt="" />} name="MySnakes" />}>
         <UserMenu />
       </Navbar>
       <Container>{homeId && <Fragment key={homeId}>{props.children}</Fragment>}</Container>
-    </>
+    </NotificationGate>
   );
 }
 
@@ -41,27 +43,33 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Links />
     <Switch>
-      <Route path="/login" component={Login} />
-      <Route path="/register" component={Register} />
-      <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/reset-password" component={ResetPassword} />
-      <Route path="/auth/callback">
-        <Redirect to="/login" replace />
-      </Route>
       <Route>
-        <Layout>
+        <InstallGate>
           <Switch>
-            <Route path="/" component={Snakes} />
-            <Route path="/setup">
-              <Redirect to="/settings" />
+            <Route path="/login" component={Login} />
+            <Route path="/register" component={Register} />
+            <Route path="/forgot-password" component={ForgotPassword} />
+            <Route path="/auth/callback">
+              <Redirect to="/login" replace />
             </Route>
-            <Route path="/settings" component={Settings} />
-            <Route path="/notifications" component={Notifications} />
             <Route>
-              <Redirect to="/" />
+              <Layout>
+                <Switch>
+                  <Route path="/" component={Snakes} />
+                  <Route path="/setup">
+                    <Redirect to="/settings" />
+                  </Route>
+                  <Route path="/settings" component={Settings} />
+                  <Route path="/notifications" component={Notifications} />
+                  <Route>
+                    <Redirect to="/" />
+                  </Route>
+                </Switch>
+              </Layout>
             </Route>
           </Switch>
-        </Layout>
+        </InstallGate>
       </Route>
     </Switch>
   </StrictMode>,

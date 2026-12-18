@@ -5,3 +5,4 @@ export * from './device';
 export * from './status';
 export * from './bridge';
 export * from './herpstat';
+export * from './app';

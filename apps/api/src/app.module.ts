@@ -5,6 +5,7 @@ import {env, kitOptions} from './config';
 import {SnakeAuthHooks} from './auth.hooks';
 import {HomeModule} from './home/home.module';
 import {setupTimescale} from './db/timescale';
+import {AppController} from './app.controller';
 import {GoveeModule} from './govee/govee.module';
 import {CommonModule} from './common/common.module';
 import {DeviceModule} from './device/device.module';
@@ -43,5 +44,6 @@ import {ApiKitModule, AuthModule, BridgeModule as KitBridgeModule, DatabaseModul
     HerpstatModule,
     BridgeModule,
   ],
+  controllers: [AppController],
 })
 export class AppModule {}

@@ -5,3 +5,4 @@ export const env = readKitEnv({port: 3000, webUrl: 'http://localhost:5173'});
 export const kitOptions = kitOptionsFromEnv(env, 'MySnakes');
 export const API_URL = env.apiUrl;
 export const APP_VERSION = appVersion(new URL('../../..', import.meta.url).pathname, process.env.APP_VERSION);
+export const NOTIFICATIONS_DISABLED = process.env.DISABLE_NOTIFICATIONS === 'true';

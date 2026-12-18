@@ -1,7 +1,7 @@
 import {API_URL} from '../config';
 import {createClient} from '@ex-operato/api-kit/client';
 
-export {badgeText, isIos} from '@ex-operato/api-kit/client';
+export {badgeText, installPlatform, isIos, isStandalone, type InstallPlatform} from '@ex-operato/api-kit/client';
 
 export const client = createClient({
   apiUrl: API_URL,
@@ -22,7 +22,8 @@ export const {
   changePassword,
   usePush,
   enablePush,
-  disablePush,
+  syncPush,
+  useInstallPrompt,
   useUnread,
   setUnread,
   fetchInbox,
