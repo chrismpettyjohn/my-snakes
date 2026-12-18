@@ -9,11 +9,14 @@ import {
   BRIDGE_SCAN,
   BRIDGE_SCANNED,
   BRIDGE_STATUS,
+  firmwareOf,
+  parseRawStatus,
   type BridgeHerpstatsResult,
   type BridgeLogsInput,
+  type RawStatus,
 } from '@snake/shared';
 
-const VERSION = 4;
+const VERSION = 5;
 const POLL_MS = 60_000;
 const MAX_ATTEMPTS = 4;
 const RETRY_BASE_MS = 60_000;
@@ -31,6 +34,8 @@ const LOG_FLUSH_DELAY_MS = 2_000;
 const EXTRA_HOSTS = list(env('HERPSTAT_HOSTS'));
 const SUBNETS = list(env('SCAN_SUBNETS'));
 const SCANNED_MARKER = join(import.meta.dir, '.first-scan-done');
+const DISABLED_STATUSES = new Set([404, 501]);
+const ENABLE_RAWSTATUS = 'On the Herpstat: ADMIN → Show Advanced Status Integration Options → Enable /RAWSTATUS Page';
 const NONE_FOUND =
   'No Herpstats found. Turn on /RAWSTATUS (ADMIN → Show Advanced Status Integration Options → Enable /RAWSTATUS Page), make sure the unit is on this network, then run Scan for Herpstats from the bridge menu.';
 
@@ -76,24 +81,23 @@ const agent = await startAgent({name: 'Snake bridge', version: VERSION, agentFil
 link.agent = agent;
 const log = (...a: unknown[]) => agent.log(a.map(String).join(' '));
 
-interface Status {
-  system: {mac: string; nickname?: string; numberofoutputs?: number};
-}
-
-const nicknameOf = (s: Status) => s.system.nickname?.trim() || undefined;
+const nicknameOf = (s: RawStatus) => s.system.nickname?.trim() || undefined;
+const fw = (firmware?: string) => (firmware ? `v${firmware}` : 'unknown firmware');
 interface Unit {
   mac: string;
   host: string;
   nickname?: string;
   outputs?: number;
+  firmware?: string;
   failures: number;
   retryAt: number;
   lastError?: string;
+  disabled?: boolean;
   paused: boolean;
   reported: boolean;
 }
 
-type Read = {text: string; status: Status} | {error: string; disabled?: boolean};
+type Read = {text: string; status: RawStatus} | {error: string; disabled?: boolean};
 
 const units = new Map<string, Unit>();
 const disabledHosts = new Set<string>();
@@ -150,9 +154,9 @@ async function readStatus(host: string, timeoutMs: number): Promise<Read> {
       keepalive: false,
       headers: {Connection: 'close'},
     });
-    if (res.status === 501) {
+    if (DISABLED_STATUSES.has(res.status)) {
       void res.body?.cancel().catch(() => {});
-      return {error: '/RAWSTATUS is disabled', disabled: true};
+      return {error: `/RAWSTATUS disabled (HTTP ${res.status})`, disabled: true};
     }
     if (!res.ok || Number(res.headers.get('content-length') ?? 0) > MAX_STATUS_BYTES) {
       void res.body?.cancel().catch(() => {});
@@ -160,8 +164,8 @@ async function readStatus(host: string, timeoutMs: number): Promise<Read> {
     }
     const text = await readCapped(res);
     if (text === null) return {error: 'response too large'};
-    const status = JSON.parse(text) as Status;
-    return typeof status?.system?.mac === 'string' ? {text, status} : {error: 'unrecognized response'};
+    const parsed = parseRawStatus(text);
+    return parsed ? {text: parsed.json, status: parsed.status} : {error: 'unrecognized response'};
   } catch (e) {
     return {error: e instanceof Error && e.name === 'TimeoutError' ? 'timed out' : errorMessage(e)};
   }
@@ -176,11 +180,13 @@ async function pool<T>(items: T[], size: number, fn: (item: T) => Promise<void>)
   );
 }
 
-function remember(host: string, s: Status) {
+function remember(host: string, s: RawStatus) {
   const mac = s.system.mac.toUpperCase();
   const prev = units.get(mac);
-  if (!prev) log(`Found Herpstat ${mac} (${s.system.nickname ?? 'no nickname'}) at ${host}`);
+  const firmware = firmwareOf(s);
+  if (!prev) log(`Found Herpstat ${mac} (${s.system.nickname ?? 'no nickname'}) at ${host}, ${fw(firmware)}`);
   else if (prev.host !== host) log(`Herpstat ${mac} moved ${prev.host} → ${host}`);
+  if (prev?.firmware && firmware && prev.firmware !== firmware) log(`Herpstat ${mac} firmware ${fw(prev.firmware)} → ${fw(firmware)}`);
   for (const u of units.values()) if (u.mac !== mac && u.host === host) units.delete(u.mac);
   const paused = prev?.paused ?? server.get(mac)?.paused ?? false;
   units.set(mac, {
@@ -188,6 +194,7 @@ function remember(host: string, s: Status) {
     host,
     nickname: nicknameOf(s),
     outputs: s.system.numberofoutputs,
+    firmware,
     failures: 0,
     retryAt: 0,
     paused,
@@ -201,17 +208,19 @@ async function discover() {
   const subnets = SUBNETS.length ? SUBNETS : localSubnets();
   const targets = [...new Set([...EXTRA_HOSTS, ...subnets.flatMap(hostsIn)])].filter(h => !known.has(h));
   log(`Scanning ${targets.length} addresses on ${subnets.join(', ') || 'no subnets'}${EXTRA_HOSTS.length ? ` + ${EXTRA_HOSTS.join(', ')}` : ''}`);
+  const newlyDisabled: string[] = [];
   await pool(targets, PROBE_CONCURRENCY, async host => {
     const r = await readStatus(host, PROBE_TIMEOUT_MS);
     if ('status' in r) {
       disabledHosts.delete(host);
       remember(host, r.status);
     } else if (r.disabled) {
-      if (!disabledHosts.has(host))
-        log(`${host} has /RAWSTATUS disabled. On the Herpstat: ADMIN → Show Advanced Status Integration Options → Enable /RAWSTATUS Page`);
+      if (!disabledHosts.has(host)) newlyDisabled.push(host);
       disabledHosts.add(host);
     }
   });
+  if (newlyDisabled.length)
+    log(`No /RAWSTATUS at ${newlyDisabled.sort().join(', ')}; if any of these is a Herpstat, it has /RAWSTATUS disabled. ${ENABLE_RAWSTATUS}`);
   const found = units.size - before;
   log(`Scan finished: ${found} new, ${units.size} Herpstat${units.size === 1 ? '' : 's'} known`);
   if (!units.size) log(NONE_FOUND);
@@ -224,7 +233,7 @@ async function discover() {
 }
 
 async function sync() {
-  const herpstats = [...units.values()].map(({mac, host, nickname, outputs}) => ({mac, host, nickname, outputs}));
+  const herpstats = [...units.values()].map(({mac, host, nickname, outputs, firmware}) => ({mac, host, nickname, outputs, firmware}));
   return agent.publish(BRIDGE_HERPSTATS, {herpstats});
 }
 
@@ -232,7 +241,12 @@ async function reportPaused() {
   for (const u of units.values()) {
     if (!u.paused || u.reported) continue;
     try {
-      u.reported = await agent.publish(BRIDGE_FAILED, {mac: u.mac, attempts: MAX_ATTEMPTS, error: (u.lastError ?? 'unreachable').slice(0, 500)});
+      u.reported = await agent.publish(BRIDGE_FAILED, {
+        mac: u.mac,
+        attempts: u.disabled ? 1 : MAX_ATTEMPTS,
+        error: (u.lastError ?? 'unreachable').slice(0, 500),
+        disabled: u.disabled,
+      });
     } catch (e) {
       log(`Reporting ${u.mac} failed: ${errorMessage(e)}`);
     }
@@ -250,7 +264,14 @@ async function poll(): Promise<{resync: boolean}> {
         if (!('status' in r)) {
           u.failures++;
           u.lastError = r.error;
-          if (u.failures >= MAX_ATTEMPTS) {
+          u.disabled = r.disabled;
+          if (r.disabled) {
+            u.paused = true;
+            u.reported = false;
+            log(
+              `Pausing Herpstat ${u.mac} at ${u.host}: ${r.error}. ${ENABLE_RAWSTATUS}, then resume it from the dashboard. If it moved to a new address, run Scan from the bridge menu`,
+            );
+          } else if (u.failures >= MAX_ATTEMPTS) {
             u.paused = true;
             u.reported = false;
             log(
@@ -269,9 +290,15 @@ async function poll(): Promise<{resync: boolean}> {
           resync = true;
           return;
         }
-        if (nicknameOf(r.status) !== u.nickname || r.status.system.numberofoutputs !== u.outputs) {
+        const firmware = firmwareOf(r.status);
+        if (firmware !== u.firmware) {
+          if (u.firmware && firmware) log(`Herpstat ${u.mac} firmware ${fw(u.firmware)} → ${fw(firmware)}`);
+          else if (firmware) log(`Herpstat ${u.mac} at ${u.host} is on ${fw(firmware)}`);
+        }
+        if (nicknameOf(r.status) !== u.nickname || r.status.system.numberofoutputs !== u.outputs || firmware !== u.firmware) {
           u.nickname = nicknameOf(r.status);
           u.outputs = r.status.system.numberofoutputs;
+          u.firmware = firmware;
           resync = true;
         }
         if (u.failures) log(`Herpstat ${u.mac} recovered at ${u.host}`);
@@ -312,7 +339,7 @@ agent.on<BridgeHerpstatsResult>(BRIDGE_HERPSTATS, ({herpstats}) => {
       u.paused = u.reported = true;
       log(`Herpstat ${u.mac} is paused on the dashboard; not polling it`);
     } else if (!h.paused && u.paused && u.reported) {
-      Object.assign(u, {paused: false, reported: true, failures: 0, retryAt: 0, lastError: undefined});
+      Object.assign(u, {paused: false, reported: true, failures: 0, retryAt: 0, lastError: undefined, disabled: undefined});
       log(`Herpstat ${u.mac} resumed from the dashboard`);
       agent.wake();
     }

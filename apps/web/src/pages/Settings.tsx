@@ -32,6 +32,7 @@ import {
 const ONLINE_MS = 5 * 60_000;
 const GOVEE_ACCOUNT = 'govee-account';
 const online = (d: Device) => !!d.lastSeenAt && Date.now() - new Date(d.lastSeenAt).getTime() < ONLINE_MS;
+const hardware = (d: Device) => [d.model, d.firmware && `v${d.firmware}`].filter(Boolean).join(' - ') || null;
 const updated = (d: Device, first: string | null) => [first, `updated ${ago(d.lastSeenAt)}`].filter(Boolean).join(' · ');
 
 type SheetId = 'govee' | 'member' | 'home';
@@ -148,7 +149,7 @@ export default function Settings() {
                 d.syncPausedAt
                   ? (d.lastError ?? `Sync paused ${ago(d.syncPausedAt)}`)
                   : d.lastSeenAt
-                    ? updated(d, d.model)
+                    ? updated(d, hardware(d))
                     : 'Waiting for a bridge to find it'
               }
               badge={d.syncPausedAt ? <Badge tone="bad">Paused</Badge> : undefined}

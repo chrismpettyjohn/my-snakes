@@ -12,6 +12,7 @@ const Herpstats = z
       host: z.string().max(255).optional(),
       nickname: z.string().max(80).optional(),
       outputs: z.number().int().min(1).max(16).optional(),
+      firmware: z.string().max(40).optional(),
     }),
   )
   .max(64);
@@ -44,7 +45,12 @@ export interface BridgeHerpstatsResult {
 export const BridgeStatusInput = z.object({mac: Mac, body: z.string().min(1).max(64_000)});
 export type BridgeStatusInput = z.infer<typeof BridgeStatusInput>;
 
-export const BridgeFailedInput = z.object({mac: Mac, attempts: z.number().int().min(1).max(100), error: z.string().max(500)});
+export const BridgeFailedInput = z.object({
+  mac: Mac,
+  attempts: z.number().int().min(1).max(100),
+  error: z.string().max(500),
+  disabled: z.boolean().optional(),
+});
 export type BridgeFailedInput = z.infer<typeof BridgeFailedInput>;
 
 export const BridgeScannedInput = z.object({found: z.number().int().min(0), known: z.number().int().min(0)});
@@ -58,12 +64,13 @@ export const BridgeLogsInput = z.object({
 });
 export type BridgeLogsInput = z.infer<typeof BridgeLogsInput>;
 
-export const BridgeLogKind = z.enum(['crash', 'sync', 'discovery', 'connection', 'error', 'other']);
+export const BridgeLogKind = z.enum(['crash', 'sync', 'firmware', 'discovery', 'connection', 'error', 'other']);
 export type BridgeLogKind = z.infer<typeof BridgeLogKind>;
 
 export const BRIDGE_LOG_PATTERNS: readonly {kind: Exclude<BridgeLogKind, 'other'>; pattern: string}[] = [
   {kind: 'crash', pattern: 'failed reads|; retry [0-9]+/[0-9]+ in|recovered at|exited with code|rolled back| v[0-9]+ on .+ → |^Bridge updated to'},
-  {kind: 'sync', pattern: 'paused on the dashboard|resumed from the dashboard'},
+  {kind: 'sync', pattern: 'paused on the dashboard|resumed from the dashboard|^Pausing Herpstat .+/RAWSTATUS disabled'},
+  {kind: 'firmware', pattern: ' firmware v[^ ]+ → v| is on v[0-9]'},
   {
     kind: 'discovery',
     pattern: '^Found Herpstat| moved |^Scanning |^Scan requested|^Scan finished|^No Herpstats found|Herpstats? known$| → "|/RAWSTATUS disabled',
@@ -75,6 +82,7 @@ export const BRIDGE_LOG_PATTERNS: readonly {kind: Exclude<BridgeLogKind, 'other'
 export const BRIDGE_LOG_LABEL: Record<BridgeLogKind, string> = {
   crash: 'Crashes & Reboots',
   sync: 'Pause / Resume',
+  firmware: 'Firmware',
   discovery: 'Discovery',
   connection: 'Connection',
   error: 'Errors',

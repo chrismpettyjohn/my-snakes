@@ -1,4 +1,4 @@
-import type {Metric, ReadingInput} from '@snake/shared';
+import {firmwareOf, isRawStatus, parseJsonLenient, type Metric, type RawStatus, type ReadingInput} from '@snake/shared';
 
 export interface ParsedUpload {
   mac?: string;
@@ -8,39 +8,20 @@ export interface ParsedUpload {
   readings: ReadingInput[];
 }
 
-interface StatusOutput {
-  outputnickname?: string;
-  probereadingTEMP?: number;
-  probereadingRH?: number;
-  currentsetting?: number;
-  poweroutput?: number;
-}
-interface StatusPayload {
-  system: {mac: string; firmware?: string | number; numberofoutputs?: number};
-  [output: `output${number}`]: StatusOutput;
-}
-
 export function parseHerpstatUpload(body: string, contentType = ''): ParsedUpload {
   const data = decode(body, contentType);
   if (data === undefined) return {readings: []};
-  return isStatus(data) ? fromStatus(data) : fromFlat(data);
+  return isRawStatus(data) ? fromStatus(data) : fromFlat(data);
 }
 
 function decode(body: string, contentType: string): unknown {
-  try {
-    return JSON.parse(body);
-  } catch {
-    if (contentType.includes('form') || body.includes('=')) return Object.fromEntries(new URLSearchParams(body));
-    return undefined;
-  }
+  const json = parseJsonLenient(body);
+  if (json) return json.data;
+  if (contentType.includes('form') || body.includes('=')) return Object.fromEntries(new URLSearchParams(body));
+  return undefined;
 }
 
-function isStatus(data: unknown): data is StatusPayload {
-  const sys = (data as StatusPayload | null)?.system;
-  return !!sys && typeof sys === 'object' && typeof sys.mac === 'string';
-}
-
-function fromStatus(s: StatusPayload): ParsedUpload {
+function fromStatus(s: RawStatus): ParsedUpload {
   const n = s.system.numberofoutputs;
   const outputs = Object.keys(s)
     .filter(k => /^output\d+$/.test(k) && (!n || Number(k.slice(6)) <= n))
@@ -65,7 +46,7 @@ function fromStatus(s: StatusPayload): ParsedUpload {
   return {
     mac: s.system.mac.toUpperCase(),
     model: n ? `Herpstat ${n}` : undefined,
-    firmware: s.system.firmware != null ? String(s.system.firmware) : undefined,
+    firmware: firmwareOf(s),
     channelLabels,
     readings,
   };

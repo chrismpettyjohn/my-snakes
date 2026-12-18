@@ -23,7 +23,7 @@ import {
   type BridgeSyncResult,
 } from '@snake/shared';
 
-type Herpstat = Pick<BridgeSyncInput['herpstats'][number], 'host' | 'mac' | 'nickname' | 'outputs'>;
+type Herpstat = Pick<BridgeSyncInput['herpstats'][number], 'firmware' | 'host' | 'mac' | 'nickname' | 'outputs'>;
 type DeviceRow = typeof devices.$inferSelect;
 
 const LOG_PAGE = 500;
@@ -111,16 +111,21 @@ export class BridgeService {
 
   async failed(userId: string, input: BridgeFailedInput) {
     const d = (await this.byMac(userId, input.mac)) ?? (await this.deviceFor(userId, {mac: input.mac}));
+    const lastError = input.disabled
+      ? 'Sync paused: /RAWSTATUS is turned off on the unit'
+      : `Sync paused after ${input.attempts} failed reads: ${input.error}`;
     const [paused] = await this.db
       .update(devices)
-      .set({syncPausedAt: new Date(), lastError: `Sync paused after ${input.attempts} failed reads: ${input.error}`})
+      .set({syncPausedAt: new Date(), lastError})
       .where(and(eq(devices.id, d.id), isNull(devices.syncPausedAt)))
       .returning();
     if (!paused) return;
     this.live.devicesChanged(userId);
     await this.notifications.notify(userId, {
       title: `${d.name} sync paused`,
-      body: `The bridge couldn't read ${d.name} after ${input.attempts} tries (${input.error}), so it stopped polling it. Check the unit, then resume syncing in Settings.`,
+      body: input.disabled
+        ? `${d.name} has /RAWSTATUS turned off, so the bridge stopped polling it. On the unit, open ADMIN → Show Advanced Status Integration Options → Enable /RAWSTATUS Page, then resume syncing in Settings.`
+        : `The bridge couldn't read ${d.name} after ${input.attempts} tries (${input.error}), so it stopped polling it. Check the unit, then resume syncing in Settings.`,
       url: '/settings',
     });
   }
@@ -171,6 +176,7 @@ export class BridgeService {
     const name = nickname || `Herpstat ${h.mac.slice(-5)}`;
     const model = h.outputs ? `Herpstat ${h.outputs}` : null;
     const host = h.host?.trim() || null;
+    const firmware = h.firmware?.trim() || null;
 
     const [known] = await this.db
       .select({id: devices.id})
@@ -188,10 +194,10 @@ export class BridgeService {
 
     const [d] = await this.db
       .insert(devices)
-      .values({ownerId, kind: 'herpstat', name, externalId: h.mac, model, host})
+      .values({ownerId, kind: 'herpstat', name, externalId: h.mac, model, host, firmware})
       .onConflictDoUpdate({
         target: [devices.ownerId, devices.kind, devices.externalId],
-        set: {...(nickname ? {name} : {}), ...(model ? {model} : {}), ...(host ? {host} : {}), externalId: h.mac},
+        set: {...(nickname ? {name} : {}), ...(model ? {model} : {}), ...(host ? {host} : {}), ...(firmware ? {firmware} : {}), externalId: h.mac},
       })
       .returning();
     return d!;
