@@ -153,6 +153,13 @@ export class BridgeService {
     await this.pushHerpstats(d.ownerId);
   }
 
+  async setHost(d: DeviceRow, host: string) {
+    if (d.kind !== 'herpstat' || !d.externalId) throw new BadRequestException('Only bridged Herpstats have an address');
+    await this.db.update(devices).set({host, syncPausedAt: null, lastError: null}).where(eq(devices.id, d.id));
+    this.live.devicesChanged(d.ownerId);
+    await this.pushHerpstats(d.ownerId);
+  }
+
   async syncNow(d: DeviceRow): Promise<RawStatusUpload> {
     if (d.kind !== 'herpstat' || !d.externalId) throw new BadRequestException('Only bridged Herpstats sync through a bridge');
     if (d.syncPausedAt) throw new BadRequestException(`${d.name} is paused. Resume syncing first`);

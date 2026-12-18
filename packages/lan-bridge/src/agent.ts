@@ -339,6 +339,12 @@ agent.on<BridgeHerpstatsResult>(BRIDGE_HERPSTATS, ({herpstats}) => {
     server.set(h.mac, {name: h.name, paused: h.paused});
     const u = units.get(h.mac);
     if (!u) continue;
+    if (h.host && h.host !== u.host) {
+      log(`Herpstat ${u.mac} moved ${u.host} → ${h.host} (set from the dashboard)`);
+      for (const other of units.values()) if (other.mac !== u.mac && other.host === h.host) units.delete(other.mac);
+      Object.assign(u, {host: h.host, failures: 0, retryAt: 0});
+      agent.wake();
+    }
     if (h.paused && !u.paused) {
       u.paused = u.reported = true;
       log(`Herpstat ${u.mac} is paused on the dashboard; not polling it`);

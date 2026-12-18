@@ -92,6 +92,7 @@ function toDevice(d: DeviceRow, seen: string[], assigns: Assignment[]): Device {
     name: d.name,
     model: d.model,
     externalId: d.externalId,
+    host: d.host,
     lastSeenAt: d.lastSeenAt?.toISOString() ?? null,
     firmware: d.firmware,
     lastError: d.lastError,

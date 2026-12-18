@@ -5,4 +5,6 @@ export const fetchDevices = (homeId: string) => api<DeviceList>(`/homes/${homeId
 
 export const assignSensor = (input: AssignSensorInput) => api('/sensor-assignments', {method: 'PUT', body: input});
 
+export const setHost = (deviceId: string, host: string) => api(`/bridge/devices/${deviceId}/host`, {method: 'PUT', body: {host}});
+
 export const resumeSync = (deviceId: string) => api(`/bridge/devices/${deviceId}/resume`, {method: 'POST'});

@@ -55,6 +55,14 @@ export const BridgeFailedInput = z.object({
 });
 export type BridgeFailedInput = z.infer<typeof BridgeFailedInput>;
 
+export const BridgeHostInput = z.object({
+  host: z
+    .string()
+    .trim()
+    .regex(/^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/, 'Enter an IPv4 address like 192.168.1.50'),
+});
+export type BridgeHostInput = z.infer<typeof BridgeHostInput>;
+
 export interface BridgePollInput {
   mac: string;
   requestId: string;

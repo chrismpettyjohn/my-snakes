@@ -1,8 +1,8 @@
 import type {Response} from 'express';
 import {BridgeService} from './bridge.service';
 import {AccessService} from '../common/access.service';
-import {BridgeLogQuery, BridgeSyncInput} from '@snake/shared';
-import {Controller, Get, HttpCode, Param, Post, Query, Res} from '@nestjs/common';
+import {BridgeHostInput, BridgeLogQuery, BridgeSyncInput} from '@snake/shared';
+import {Controller, Get, HttpCode, Param, Post, Put, Query, Res} from '@nestjs/common';
 import {BridgeAuth, type BridgeRecord, BridgeService as KitBridgeService, CurrentBridge, UserId, ZodBody, ZodPipe} from '@ex-operato/api-kit';
 
 @Controller('bridge')
@@ -47,6 +47,12 @@ export class BridgeController {
   @Get('devices/:id/raw-status')
   async rawStatus(@UserId() u: string, @Param('id') id: string) {
     return this.bridge.syncNow(await this.access.ownedDevice(u, id));
+  }
+
+  @Put('devices/:id/host')
+  async setHost(@UserId() u: string, @Param('id') id: string, @ZodBody(BridgeHostInput) body: BridgeHostInput) {
+    await this.bridge.setHost(await this.access.ownedDevice(u, id), body.host);
+    return {ok: true};
   }
 
   @BridgeAuth()

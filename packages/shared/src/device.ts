@@ -45,6 +45,7 @@ export interface Device {
   name: string;
   model: string | null;
   externalId: string | null;
+  host: string | null;
   lastSeenAt: string | null;
   firmware: string | null;
   lastError: string | null;
