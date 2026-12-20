@@ -1,5 +1,4 @@
-import {findSpecies} from '../../lib/species';
-import type {AlertRanges, Zone} from '@snake/shared';
+import {findSpecies, type AlertRanges, type Zone} from '@snake/shared';
 
 export type Health = 'ok' | 'warn' | 'bad';
 const RANK: Record<Health, number> = {ok: 0, warn: 1, bad: 2};

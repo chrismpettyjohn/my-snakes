@@ -3,6 +3,7 @@ export * from './home';
 export * from './husbandry';
 export * from './device';
 export * from './status';
+export * from './species';
 export * from './bridge';
 export * from './herpstat';
 export * from './app';

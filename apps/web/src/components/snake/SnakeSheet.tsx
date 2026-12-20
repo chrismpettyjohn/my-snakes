@@ -4,10 +4,9 @@ import {Climate} from './Climate';
 import {SnakeForm} from './SnakeForm';
 import {SnakePic} from '../../lib/art';
 import {subtitle} from '../../lib/format';
-import {findSpecies, type SpeciesPreset} from '../../lib/species';
-import type {SensorRole, Snake, SnakeStatus} from '@snake/shared';
 import {ActivityLog, AddActivityForm, ADD_ACTIVITY_FORM} from './ActivityLog';
 import {Accordion, AccordionGroup, Alert, Cell, ListSection, Sheet, SheetHero} from '@ex-operato/design-kit';
+import {findSpecies, type SensorRole, type Snake, type SnakeStatus, type SpeciesPreset} from '@snake/shared';
 
 type Mode = 'view' | 'edit' | 'add';
 const TITLES: Record<Mode, string> = {view: '', edit: 'Edit', add: 'Add Activity'};

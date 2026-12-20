@@ -1,5 +1,4 @@
-import {findSpecies} from './species';
-import type {LogEventType, Snake} from '@snake/shared';
+import {findSpecies, type LogEventType, type Snake} from '@snake/shared';
 
 interface Palette {
   body: string;

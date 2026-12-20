@@ -3,9 +3,8 @@ import {homeId} from '../../lib/home';
 import {SnakePic} from '../../lib/art';
 import {toThumb} from '../../lib/image';
 import {useState, type FormEvent} from 'react';
-import {findSpecies, SPECIES, type SpeciesPreset} from '../../lib/species';
-import type {AlertRanges, Sex, Snake, UpsertSnakeInput} from '@snake/shared';
 import {Button, Cell, formValue, Icon, ListSection, Segmented, useAction} from '@ex-operato/design-kit';
+import {findSpecies, SPECIES, type AlertRanges, type Sex, type Snake, type SpeciesPreset, type UpsertSnakeInput} from '@snake/shared';
 
 const OTHER = '__other';
 const SEXES = [
