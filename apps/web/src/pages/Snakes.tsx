@@ -4,13 +4,13 @@ import {useMemo, useRef, useState} from 'react';
 import {EmptyScene, SnakePic} from '../lib/art';
 import {CollectionTile, Icon} from '../lib/icons';
 import type {Snake, SnakeStatus} from '@snake/shared';
-import {QuickLog} from '../components/snake/QuickLog';
 import {cycleHome, homeId, useHome} from '../lib/home';
 import {SnakeForm} from '../components/snake/SnakeForm';
 import {SnakeSheet} from '../components/snake/SnakeSheet';
 import {useReorder} from '../components/snake/useReorder';
 import {VIEWS, Zones, isView} from '../components/snake/Zones';
 import {ActivitySheet} from '../components/snake/ActivitySheet';
+import {QuickLog, WEIGHT_GROUP} from '../components/snake/QuickLog';
 import {CollectionSheet} from '../components/snake/CollectionSheet';
 import {ZonePicker, type ZonePick} from '../components/snake/ZonePicker';
 import {Button, EmptyState, IconTile, PageHead, Sheet, StatusDot, storage, useResource, useStoredState} from '@ex-operato/design-kit';
@@ -168,7 +168,12 @@ export default function Snakes() {
                   {showAll && <> · {homeName(s.homeId)}</>}
                 </span>
               </button>
-              <QuickLog snakeId={s.id} name={s.name} onLogged={() => void refetchStatus()} />
+              <QuickLog
+                snakeId={s.id}
+                name={s.name}
+                onLogged={() => void refetchStatus()}
+                onWeigh={() => setActivity({id: s.id, group: WEIGHT_GROUP})}
+              />
             </div>
             {!collapsed.has(s.id) && (
               <Zones

@@ -6,6 +6,8 @@ import {Icon, IconButton, Menu, MenuItem, MenuLabel} from '@ex-operato/design-ki
 
 export type LogItem = {label: string; type: LogEventType};
 
+export const WEIGHT_GROUP = 'Weight';
+
 export const QUICK_LOG: {group: string; emoji: string; items: LogItem[]}[] = [
   {
     group: 'Food',
@@ -24,6 +26,7 @@ export const QUICK_LOG: {group: string; emoji: string; items: LogItem[]}[] = [
     ],
   },
   {group: 'Body', emoji: '✨', items: [{label: 'Shed', type: 'shed'}]},
+  {group: WEIGHT_GROUP, emoji: '⚖️', items: [{label: 'Weigh-in', type: 'weight'}]},
   {
     group: 'Cleanup',
     emoji: '🧽',
@@ -36,7 +39,7 @@ export const QUICK_LOG: {group: string; emoji: string; items: LogItem[]}[] = [
 
 const CONFIRM_MS = 650;
 
-export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => void}) {
+export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => void; onWeigh: () => void}) {
   const [group, setGroup] = useState<string | null>(null);
   const [done, setDone] = useState<LogEventType | null>(null);
   const menu = useRef<{open: boolean; toggle: () => void} | undefined>(undefined);
@@ -57,11 +60,16 @@ export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => voi
     p.onLogged?.();
   }
 
-  const item = (it: LogItem) => (
-    <MenuItem key={it.type} keepOpen disabled={!!done} icon={done === it.type ? '✓' : LOG_STYLE[it.type].emoji} onSelect={() => void log(it.type)}>
-      {it.label}
-    </MenuItem>
-  );
+  const item = (it: LogItem) =>
+    it.type === 'weight' ? (
+      <MenuItem key={it.type} disabled={!!done} icon={LOG_STYLE.weight.emoji} onSelect={p.onWeigh}>
+        {it.label}…
+      </MenuItem>
+    ) : (
+      <MenuItem key={it.type} keepOpen disabled={!!done} icon={done === it.type ? '✓' : LOG_STYLE[it.type].emoji} onSelect={() => void log(it.type)}>
+        {it.label}
+      </MenuItem>
+    );
 
   return (
     <span className="log-menu" onPointerDown={e => e.stopPropagation()}>

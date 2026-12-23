@@ -4,6 +4,7 @@ import {LOG_STYLE} from '../../lib/art';
 import {LogRows, useLogs} from './logs';
 import {longDay} from '../../lib/format';
 import {useCallback, useState} from 'react';
+import {parseGrams, WeightCell} from './WeightCell';
 import {addMonths, midnight, monthOf, onDay, sameDay} from '../../lib/date';
 import type {CreateLogInput, LogEventType, SnakeLog, SnakeStatus} from '@snake/shared';
 import {Cell, ListSection, MonthCalendar, Sheet, useAction, vars} from '@ex-operato/design-kit';
@@ -33,12 +34,16 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
     p.onChange();
   };
 
-  const {busy, error, run} = useAction();
+  const [weight, setWeight] = useState('');
+  const {busy, error, setError, run} = useAction();
   const log = (type: LogEventType) => {
     if (busy) return;
-    const body: CreateLogInput = {type, at: onDay(selected).toISOString()};
+    const grams = parseGrams(weight);
+    if (type === 'weight' && grams == null) return setError('Enter a weight in grams');
+    const body: CreateLogInput = {type, at: onDay(selected).toISOString(), value: type === 'weight' ? grams : undefined};
     void run(async () => {
       await api(`/snakes/${p.snakeId}/logs`, {body});
+      setWeight('');
       changed();
     });
   };
@@ -57,6 +62,7 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
         )}
       </ListSection>
       <ListSection foot={error ? <span className="dk-error">{error}</span> : undefined}>
+        {items.some(it => it.type === 'weight') && <WeightCell value={weight} onInput={setWeight} />}
         {p.group.items.map(it => (
           <Cell
             key={it.type}

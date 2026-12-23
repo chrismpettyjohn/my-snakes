@@ -4,6 +4,7 @@ import {LOG_STYLE} from '../../lib/art';
 import {LogRows, useLogs} from './logs';
 import {monthSpan} from '../../lib/format';
 import {useState, type FormEvent} from 'react';
+import {parseGrams, WeightCell} from './WeightCell';
 import {addDays, midnight, onDay, toLocalInput, weekOf} from '../../lib/date';
 import {isFutureLog, type CreateLogInput, type LogEventType} from '@snake/shared';
 import {Accordion, Cell, Icon, ListSection, PillButton, useAction, vars, WeekStrip} from '@ex-operato/design-kit';
@@ -67,6 +68,7 @@ export function ActivityLog(p: {snakeId: string; initialDay?: Date; onAdd: (day:
 
 export function AddActivityForm(p: {day: Date; snakeId: string; snakeName: string; onAdded: (at: Date) => void}) {
   const [type, setType] = useState<LogEventType>(ADDABLE[0]!.type);
+  const [weight, setWeight] = useState('');
   const [when, setWhen] = useState(() => toLocalInput(onDay(p.day)));
   const {busy, error, setError, run} = useAction();
 
@@ -76,7 +78,9 @@ export function AddActivityForm(p: {day: Date; snakeId: string; snakeName: strin
     const at = new Date(when);
     if (Number.isNaN(at.getTime())) return setError('Pick a date and time');
     if (isFutureLog(at.getTime())) return setError("Can't log in the future");
-    const body: CreateLogInput = {type, at: at.toISOString()};
+    const grams = parseGrams(weight);
+    if (type === 'weight' && grams == null) return setError('Enter a weight in grams');
+    const body: CreateLogInput = {type, at: at.toISOString(), value: type === 'weight' ? grams : undefined};
     void run(async () => {
       await api(`/snakes/${p.snakeId}/logs`, {body});
       p.onAdded(at);
@@ -102,6 +106,7 @@ export function AddActivityForm(p: {day: Date; snakeId: string; snakeName: strin
         ))}
       </ListSection>
       <ListSection foot={error ? <span className="dk-error">{error}</span> : undefined}>
+        {type === 'weight' && <WeightCell value={weight} onInput={setWeight} />}
         <Cell
           title="Date"
           trailing={

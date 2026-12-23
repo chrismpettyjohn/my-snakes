@@ -48,16 +48,18 @@ export type LogEventType = z.infer<typeof LogEventType>;
 const CLOCK_SKEW_MS = 60_000;
 export const isFutureLog = (ms: number) => ms > Date.now() + CLOCK_SKEW_MS;
 
-export const CreateLogInput = z.object({
-  type: LogEventType,
-  at: z
-    .string()
-    .datetime()
-    .refine(v => !isFutureLog(Date.parse(v)), "Time can't be in the future")
-    .optional(),
-  value: z.number().nullable().optional(),
-  notes: z.string().max(2000).optional(),
-});
+export const CreateLogInput = z
+  .object({
+    type: LogEventType,
+    at: z
+      .string()
+      .datetime()
+      .refine(v => !isFutureLog(Date.parse(v)), "Time can't be in the future")
+      .optional(),
+    value: z.number().nullable().optional(),
+    notes: z.string().max(2000).optional(),
+  })
+  .refine(l => l.type !== 'weight' || (l.value != null && l.value > 0), {path: ['value'], message: 'Enter a weight in grams'});
 export type CreateLogInput = z.infer<typeof CreateLogInput>;
 
 export const LogRangeQuery = z.object({
