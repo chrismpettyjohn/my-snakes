@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react';
 import {LOG_STYLE} from '../../lib/art';
 import {Icon, ZONE_GLYPH} from '../../lib/icons';
-import {ago, day, since} from '../../lib/format';
+import {ago, day, dueShort, planFor, since} from '../../lib/format';
 import {ambientHealth, rangesFor, rate, zoneHealth, type Health} from './health';
 import {Accordion, Cell, Stat, StatGrid, type StatState} from '@ex-operato/design-kit';
 import {ROLE_LABEL, SENSOR_ROLES, ambient, type LogEventType, type Snake, type SnakeStatus, type SensorRole, type Zone} from '@snake/shared';
@@ -85,15 +85,18 @@ const ACTIVITY: {label: string; style: LogEventType; at: (l: LastLog) => string 
 function ActivityCard(p: {a: (typeof ACTIVITY)[number]; s: SnakeStatus; onOpen: () => void}) {
   const at = p.a.at(p.s.lastLog);
   const st = LOG_STYLE[p.a.style];
+  const due = p.a.style === 'feeding' ? planFor(p.s)?.schedule?.dueInDays : null;
+  const late = due != null && due < 0;
   return (
     <Stat
       className="activity-stat"
       icon={st.emoji}
       softIcon
-      color={st.color}
+      color={late ? undefined : st.color}
+      tone={late ? 'warn' : undefined}
       value={at ? since(at) : undefined}
       label={p.a.label}
-      sub={at ? p.a.sub(p.s.lastLog, at) : 'Not logged'}
+      sub={due != null ? dueShort(due) : at ? p.a.sub(p.s.lastLog, at) : 'Not logged'}
       state={at ? undefined : 'empty'}
       onClick={p.onOpen}
     />

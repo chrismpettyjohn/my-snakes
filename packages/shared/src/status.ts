@@ -28,12 +28,19 @@ export interface Zone {
 
 export type Zones = Partial<Record<SensorRole, Zone>>;
 
+export interface SnakeWeight {
+  grams: number;
+  at: string;
+}
+
 export interface SnakeStatus {
   id: string;
   name: string;
   species: string | null;
   morph: string | null;
   photo: string | null;
+  hatchDate: string | null;
+  weight: SnakeWeight | null;
   zones: Zones;
   readings: (Reading & {deviceName: string; channelLabel: string | null; role: SensorRole | null; stale: boolean})[];
   alerts: string[];

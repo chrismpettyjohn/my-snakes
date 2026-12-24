@@ -1,12 +1,13 @@
 import {useState} from 'react';
 import {ZoneList} from './Zones';
 import {Climate} from './Climate';
+import {Feeding} from './Feeding';
 import {SnakeForm} from './SnakeForm';
 import {SnakePic} from '../../lib/art';
 import {subtitle} from '../../lib/format';
 import {ActivityLog, AddActivityForm, ADD_ACTIVITY_FORM} from './ActivityLog';
 import {Accordion, AccordionGroup, Alert, Cell, ListSection, Sheet, SheetHero} from '@ex-operato/design-kit';
-import {findSpecies, type SensorRole, type Snake, type SnakeStatus, type SpeciesPreset} from '@snake/shared';
+import {findSpecies, type LogEventType, type SensorRole, type Snake, type SnakeStatus, type SpeciesPreset} from '@snake/shared';
 
 type Mode = 'view' | 'edit' | 'add';
 const TITLES: Record<Mode, string> = {view: '', edit: 'Edit', add: 'Add Activity'};
@@ -20,6 +21,12 @@ export function SnakeSheet(p: {
 }) {
   const [mode, setMode] = useState<Mode>('view');
   const [day, setDay] = useState<Date | undefined>();
+  const [addType, setAddType] = useState<LogEventType | undefined>();
+  const add = (d?: Date, type?: LogEventType) => {
+    setDay(d);
+    setAddType(type);
+    setMode('add');
+  };
   const close = () => {
     setMode('view');
     setDay(undefined);
@@ -57,6 +64,7 @@ export function SnakeSheet(p: {
         ) : mode === 'add' ? (
           <AddActivityForm
             day={day ?? new Date()}
+            type={addType}
             snakeId={s.id}
             snakeName={s.name}
             onAdded={at => {
@@ -82,16 +90,9 @@ export function SnakeSheet(p: {
               <ListSection>
                 <ZoneList s={s} snake={p.snake} onPick={role => p.onPick(s, role)} />
               </ListSection>
+              <Feeding s={s} onWeigh={() => add(undefined, 'weight')} onEdit={() => setMode('edit')} />
               {Object.keys(s.zones).length > 0 && <Climate snakeId={s.id} species={s.species} snake={p.snake} openFirst={false} />}
-              <ActivityLog
-                snakeId={s.id}
-                initialDay={day}
-                onAdd={d => {
-                  setDay(d);
-                  setMode('add');
-                }}
-                onChange={p.onChange}
-              />
+              <ActivityLog snakeId={s.id} initialDay={day} onAdd={d => add(d)} onChange={p.onChange} />
               <Details snake={p.snake} sp={findSpecies(s.species)} />
             </AccordionGroup>
           </>

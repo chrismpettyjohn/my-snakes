@@ -2,6 +2,7 @@ import {api} from '../../lib/client';
 import {homeId} from '../../lib/home';
 import {SnakePic} from '../../lib/art';
 import {toThumb} from '../../lib/image';
+import {toLocalInput} from '../../lib/date';
 import {useState, type FormEvent} from 'react';
 import {Button, Cell, formValue, Icon, ListSection, Segmented, useAction} from '@ex-operato/design-kit';
 import {findSpecies, SPECIES, type AlertRanges, type Sex, type Snake, type SpeciesPreset, type UpsertSnakeInput} from '@snake/shared';
@@ -132,7 +133,7 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
           </button>
         )}
       </div>
-      <ListSection>
+      <ListSection foot="Birthday sets how often to feed. An estimate is fine.">
         <Cell>
           <input
             name="name"
@@ -168,6 +169,19 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
             <input placeholder="Species name" aria-label="Species name" value={species} onChange={e => setSpecies(e.currentTarget.value)} />
           </Cell>
         )}
+        <Cell
+          title="Birthday"
+          trailing={
+            <input
+              className="end tint date-input"
+              name="hatchDate"
+              type="date"
+              aria-label="Birthday"
+              max={toLocalInput(new Date()).slice(0, 10)}
+              defaultValue={a?.hatchDate ?? ''}
+            />
+          }
+        />
       </ListSection>
 
       <details className="dk-list-section" open={!!a}>
@@ -183,9 +197,6 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
           )}
           <Cell label="Sex">
             <Segmented label="Sex" value={sex} options={SEXES} onChange={setSex} />
-          </Cell>
-          <Cell label="Hatched">
-            <input name="hatchDate" type="date" aria-label="Hatched" defaultValue={a?.hatchDate ?? ''} />
           </Cell>
           <Cell>
             <textarea name="notes" rows={2} placeholder="Notes" aria-label="Notes" defaultValue={a?.notes ?? ''} />

@@ -1,4 +1,5 @@
 import {date} from '@ex-operato/design-kit';
+import {feedingPlan, type SnakeStatus} from '@snake/shared';
 
 export const {ago, plural, longDay} = date;
 
@@ -20,3 +21,14 @@ export function monthSpan(a: Date, b: Date) {
 }
 
 export const subtitle = (a: {species: string | null; morph: string | null}) => [a.species, a.morph].filter(Boolean).join(' · ');
+
+export const planFor = (s: SnakeStatus) => feedingPlan({species: s.species, hatchDate: s.hatchDate, weight: s.weight, lastFedAt: s.lastLog.feeding});
+
+export const dueText = (days: number) => (days === 0 ? 'Due today' : days > 0 ? `Due in ${plural(days, 'day')}` : `${plural(-days, 'day')} overdue`);
+
+export const everyText = (days: number) =>
+  days === 30 ? 'Monthly' : days % 7 ? `Every ${days} days` : days === 7 ? 'Weekly' : `Every ${days / 7} weeks`;
+
+export const ageText = (months: number) => (months < 24 ? `${plural(months, 'month')} old` : `${plural(Math.floor(months / 12), 'year')} old`);
+
+export const dueShort = (days: number) => (days === 0 ? 'Due today' : days > 0 ? `Due in ${days}d` : `${-days}d overdue`);

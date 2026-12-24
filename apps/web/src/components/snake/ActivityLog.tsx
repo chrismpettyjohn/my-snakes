@@ -66,8 +66,8 @@ export function ActivityLog(p: {snakeId: string; initialDay?: Date; onAdd: (day:
   );
 }
 
-export function AddActivityForm(p: {day: Date; snakeId: string; snakeName: string; onAdded: (at: Date) => void}) {
-  const [type, setType] = useState<LogEventType>(ADDABLE[0]!.type);
+export function AddActivityForm(p: {day: Date; type?: LogEventType; snakeId: string; snakeName: string; onAdded: (at: Date) => void}) {
+  const [type, setType] = useState<LogEventType>(p.type ?? ADDABLE[0]!.type);
   const [weight, setWeight] = useState('');
   const [when, setWhen] = useState(() => toLocalInput(onDay(p.day)));
   const {busy, error, setError, run} = useAction();

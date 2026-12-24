@@ -87,7 +87,12 @@ export class StatusService {
     const [latest, lastLogs] = await Promise.all([
       this.reading.latest([...new Set(links.map(x => x.l.deviceId))]),
       this.db
-        .selectDistinctOn([snakeLogs.snakeId, snakeLogs.type], {snakeId: snakeLogs.snakeId, type: snakeLogs.type, at: snakeLogs.at})
+        .selectDistinctOn([snakeLogs.snakeId, snakeLogs.type], {
+          snakeId: snakeLogs.snakeId,
+          type: snakeLogs.type,
+          at: snakeLogs.at,
+          value: snakeLogs.value,
+        })
         .from(snakeLogs)
         .where(inArray(snakeLogs.snakeId, snakeIds))
         .orderBy(snakeLogs.snakeId, snakeLogs.type, desc(snakeLogs.at)),
@@ -120,7 +125,22 @@ export class StatusService {
       const lastLog: SnakeStatus['lastLog'] = {};
       for (const l of lastLogs) if (l.snakeId === a.id) lastLog[l.type as LogEventType] = l.at.toISOString();
 
-      return {id: a.id, name: a.name, species: a.species, morph: a.morph, photo: a.photo, zones, readings: rs, alerts, lastLog};
+      const weighIn = lastLogs.find(l => l.snakeId === a.id && l.type === 'weight');
+      const weight = weighIn?.value != null ? {grams: weighIn.value, at: weighIn.at.toISOString()} : null;
+
+      return {
+        id: a.id,
+        name: a.name,
+        species: a.species,
+        morph: a.morph,
+        photo: a.photo,
+        hatchDate: a.hatchDate,
+        weight,
+        zones,
+        readings: rs,
+        alerts,
+        lastLog,
+      };
     });
   }
 }
