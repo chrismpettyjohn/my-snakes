@@ -42,7 +42,7 @@ export interface Snake extends AlertRanges {
   photo: string | null;
 }
 
-export const LogEventType = z.enum(['feeding', 'refused', 'shed', 'poop', 'urates', 'water', 'weight', 'cleaning', 'note']);
+export const LogEventType = z.enum(['attempted', 'feeding', 'refused', 'shed', 'poop', 'urates', 'water', 'weight', 'cleaning', 'note']);
 export type LogEventType = z.infer<typeof LogEventType>;
 
 const CLOCK_SKEW_MS = 60_000;

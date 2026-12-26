@@ -4,8 +4,7 @@ import {feedingPlan, type SnakeStatus} from '@snake/shared';
 export const {ago, plural, longDay} = date;
 
 export function since(iso: string) {
-  const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
-  return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`;
+  return `${Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 86_400_000))}d`;
 }
 
 export const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});

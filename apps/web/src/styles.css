@@ -703,6 +703,9 @@
 .snake-row.dragging .dk-stats {
   filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.18));
 }
+.activity-stat .dk-stat-sub {
+  white-space: normal;
+}
 .activity-stat.empty .dk-stat-icon {
   background: var(--dk-fill);
   filter: grayscale(1);

@@ -1,7 +1,7 @@
-import {ageInMonths} from '@snake/shared';
 import type {SnakeStatus} from '@snake/shared';
+import {ageInMonths, openAttempt} from '@snake/shared';
 import {Accordion, Cell, ListSection} from '@ex-operato/design-kit';
-import {ageText, day, dueText, everyText, planFor} from '../../lib/format';
+import {ageText, ago, day, dueText, everyText, planFor} from '../../lib/format';
 
 export function Feeding(p: {s: SnakeStatus; onWeigh: () => void; onEdit: () => void}) {
   const {hatchDate, weight} = p.s;
@@ -9,11 +9,15 @@ export function Feeding(p: {s: SnakeStatus; onWeigh: () => void; onEdit: () => v
   const schedule = plan?.schedule;
   const food = plan?.food;
   const due = schedule?.dueInDays;
+  const attempted = openAttempt(p.s.lastLog);
   const late = due != null && due < 0;
   const weighed = weight ? `Weighed ${day(weight.at)}` : undefined;
   return (
     <ListSection>
-      <Accordion label="Feeding" value={due != null && <span className={late ? 'dk-tone-warn' : undefined}>{dueText(due)}</span>}>
+      <Accordion
+        label="Feeding"
+        value={attempted ? `Attempted ${ago(attempted)}` : due != null && <span className={late ? 'dk-tone-warn' : undefined}>{dueText(due)}</span>}
+      >
         {!plan && <Cell title={<span className="muted">No feeding guide for this species</span>} />}
         {plan && !schedule && <Cell title="Schedule" detail="Add a birthday to see how often to feed" onClick={p.onEdit} chevron />}
         {schedule && hatchDate && (

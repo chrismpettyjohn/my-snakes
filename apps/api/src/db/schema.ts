@@ -94,6 +94,7 @@ export const snakeLogs = pgTable(
     at: timestamp('at', {withTimezone: true}).notNull().defaultNow(),
     value: doublePrecision('value'),
     notes: text('notes'),
+    remindedAt: timestamp('reminded_at', {withTimezone: true}),
   },
   t => [index('snake_logs_snake_at_idx').on(t.snakeId, t.at)],
 );

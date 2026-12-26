@@ -1,15 +1,20 @@
 import {DB, type Db} from '../db/db.module';
 import {snakeLogs, snakes} from '../db/schema';
+import {AttemptService} from './attempt.service';
 import {Inject, Injectable} from '@nestjs/common';
 import type {CreateLogInput, LogRangeQuery} from '@snake/shared';
 import {and, desc, eq, getTableColumns, gte, lt, type SQL} from 'drizzle-orm';
 
 const MAX_LOGS = 200;
 const MAX_HOME_LOGS = 1000;
+const BACKDATE_MS = 24 * 60 * 60_000;
 
 @Injectable()
 export class LogService {
-  constructor(@Inject(DB) private db: Db) {}
+  constructor(
+    @Inject(DB) private db: Db,
+    private attempt: AttemptService,
+  ) {}
 
   forSnake(snakeId: string, range: LogRangeQuery = {}) {
     return this.db
@@ -31,6 +36,8 @@ export class LogService {
   }
 
   async add(snakeId: string, userId: string, input: CreateLogInput) {
+    const resolved = await this.resolveAttempt(snakeId, input);
+    if (resolved) return resolved;
     const [row] = await this.db
       .insert(snakeLogs)
       .values({
@@ -43,6 +50,20 @@ export class LogService {
       })
       .returning();
     return row!;
+  }
+
+  private async resolveAttempt(snakeId: string, input: CreateLogInput) {
+    if (input.type !== 'feeding' && input.type !== 'refused') return;
+    const open = await this.attempt.openFor(snakeId);
+    if (!open) return;
+    const at = input.at ? new Date(input.at) : open.at;
+    if (at.getTime() < open.at.getTime() - BACKDATE_MS) return;
+    const [row] = await this.db
+      .update(snakeLogs)
+      .set({type: input.type, at, value: input.value, notes: input.notes ?? open.notes})
+      .where(and(eq(snakeLogs.id, open.id), eq(snakeLogs.type, 'attempted')))
+      .returning();
+    return row;
   }
 
   async remove(snakeId: string, id: string) {

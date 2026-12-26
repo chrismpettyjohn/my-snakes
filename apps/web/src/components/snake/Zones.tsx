@@ -4,7 +4,18 @@ import {Icon, ZONE_GLYPH} from '../../lib/icons';
 import {ago, day, dueShort, planFor, since} from '../../lib/format';
 import {ambientHealth, rangesFor, rate, zoneHealth, type Health} from './health';
 import {Accordion, Cell, Stat, StatGrid, type StatState} from '@ex-operato/design-kit';
-import {ROLE_LABEL, SENSOR_ROLES, ambient, type LogEventType, type Snake, type SnakeStatus, type SensorRole, type Zone} from '@snake/shared';
+import {
+  ROLE_LABEL,
+  SENSOR_ROLES,
+  ambient,
+  failedAttempt,
+  openAttempt,
+  type LogEventType,
+  type Snake,
+  type SnakeStatus,
+  type SensorRole,
+  type Zone,
+} from '@snake/shared';
 
 const NBSP = ' ';
 
@@ -71,7 +82,7 @@ const ACTIVITY: {label: string; style: LogEventType; at: (l: LastLog) => string 
     label: 'Food',
     style: 'feeding',
     at: l => l.feeding,
-    sub: (l, at) => (l.refused && l.refused > at ? `Rejected ${ago(l.refused)}` : day(at)),
+    sub: (_, at) => day(at),
   },
   {
     label: 'Waste',
@@ -85,8 +96,10 @@ const ACTIVITY: {label: string; style: LogEventType; at: (l: LastLog) => string 
 function ActivityCard(p: {a: (typeof ACTIVITY)[number]; s: SnakeStatus; onOpen: () => void}) {
   const at = p.a.at(p.s.lastLog);
   const st = LOG_STYLE[p.a.style];
-  const due = p.a.style === 'feeding' ? planFor(p.s)?.schedule?.dueInDays : null;
-  const late = due != null && due < 0;
+  const food = p.a.style === 'feeding';
+  const attempted = food ? failedAttempt(p.s.lastLog) : null;
+  const due = food ? planFor(p.s)?.schedule?.dueInDays : null;
+  const late = !(food && openAttempt(p.s.lastLog)) && due != null && due < 0;
   return (
     <Stat
       className="activity-stat"
@@ -96,8 +109,8 @@ function ActivityCard(p: {a: (typeof ACTIVITY)[number]; s: SnakeStatus; onOpen: 
       tone={late ? 'warn' : undefined}
       value={at ? since(at) : undefined}
       label={p.a.label}
-      sub={due != null ? dueShort(due) : at ? p.a.sub(p.s.lastLog, at) : 'Not logged'}
-      state={at ? undefined : 'empty'}
+      sub={attempted ? `${since(attempted)} since last attempt` : due != null ? dueShort(due) : at ? p.a.sub(p.s.lastLog, at) : 'Not logged'}
+      state={at || attempted ? undefined : 'empty'}
       onClick={p.onOpen}
     />
   );

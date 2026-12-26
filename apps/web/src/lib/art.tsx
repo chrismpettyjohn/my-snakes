@@ -80,6 +80,7 @@ function SnakeAvatar(p: AvatarProps) {
 }
 
 export const LOG_STYLE: Record<LogEventType, {emoji: string; label: string; color: string}> = {
+  attempted: {emoji: '⏳', label: 'Attempted', color: '#5e5ce6'},
   feeding: {emoji: '🐭', label: 'Fed', color: '#ff9f0a'},
   refused: {emoji: '🙅', label: 'Refused', color: '#ff453a'},
   shed: {emoji: '✨', label: 'Shed', color: '#bf5af2'},

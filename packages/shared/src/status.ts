@@ -47,6 +47,16 @@ export interface SnakeStatus {
   lastLog: Partial<Record<LogEventType, string>>;
 }
 
+export function openAttempt({attempted, feeding, refused}: SnakeStatus['lastLog']): string | null {
+  if (!attempted || (feeding && feeding >= attempted) || (refused && refused >= attempted)) return null;
+  return attempted;
+}
+
+export function failedAttempt({attempted, feeding, refused}: SnakeStatus['lastLog']): string | null {
+  const last = [attempted, refused].reduce((a, b) => (b && (!a || b > a) ? b : a), undefined);
+  return last && !(feeding && feeding >= last) ? last : null;
+}
+
 export function average(xs: (number | null | undefined)[]): number | null {
   const v = xs.filter((x): x is number => x != null);
   return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null;
