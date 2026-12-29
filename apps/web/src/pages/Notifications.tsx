@@ -1,3 +1,4 @@
+import {useEffect} from 'react';
 import {ago} from '../lib/format';
 import {useLocation} from 'wouter';
 import {LoadCell} from '../lib/LoadError';
@@ -12,6 +13,10 @@ export default function Notifications() {
   const {data: inbox, error, mutate, refetch} = useResource(fetchInbox);
   useRealtime('notifications', () => void refetch());
   const {busy, run} = useAction();
+  const unreadNow = inbox?.unread;
+  useEffect(() => {
+    if (unreadNow !== undefined) setUnread(unreadNow);
+  }, [unreadNow]);
   const items = inbox?.items ?? [];
   const unread = inbox?.unread ?? 0;
 
@@ -21,9 +26,7 @@ export default function Notifications() {
       const readAt = new Date().toISOString();
       const items = prev.items.map(n => (!n.readAt && matches(n) ? {...n, readAt} : n));
       const changed = items.filter((n, i) => n !== prev.items[i]).length;
-      const unread = Math.max(0, prev.unread - changed);
-      setUnread(unread);
-      return {items, unread};
+      return {items, unread: Math.max(0, prev.unread - changed)};
     });
 
   const read = (n: UserNotification) =>
@@ -42,7 +45,6 @@ export default function Notifications() {
       await api('/notifications', {method: 'DELETE'});
       toastDone('Notifications deleted');
       mutate(() => ({items: [], unread: 0}));
-      setUnread(0);
     });
   const open = async (n: UserNotification) => {
     if (!n.readAt) await read(n);
