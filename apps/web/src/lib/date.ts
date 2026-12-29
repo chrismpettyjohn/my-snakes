@@ -1,6 +1,6 @@
 import {date} from '@ex-operato/design-kit';
 
-export const {addDays, addMonths, dayKey, midnight, monthOf, sameDay, weekOf} = date;
+export const {addDays, addMonths, dayKey, daysInMonth, isFuture, midnight, monthOf, sameDay, weekday, weekOf} = date;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 

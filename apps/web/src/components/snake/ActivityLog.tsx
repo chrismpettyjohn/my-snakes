@@ -1,6 +1,6 @@
+import {DateCell} from './DateCell';
 import {api} from '../../lib/client';
 import {QUICK_LOG} from './QuickLog';
-import {DateInput} from './DateInput';
 import {LOG_STYLE} from '../../lib/art';
 import {LogRows, useLogs} from './logs';
 import {monthSpan} from '../../lib/format';
@@ -115,10 +115,7 @@ export function AddActivityForm(p: {day: Date; type?: LogEventType; snakeId: str
       )}
       <ListSection title={p.type && p.snakeName}>
         {type === 'weight' && <WeightCell value={weight} onInput={setWeight} />}
-        <Cell
-          title="Date"
-          trailing={<DateInput label="Date" type="datetime-local" required max={toLocalInput(new Date())} value={when} onChange={setWhen} />}
-        />
+        <DateCell title="Date" time value={when} onChange={setWhen} />
       </ListSection>
     </form>
   );

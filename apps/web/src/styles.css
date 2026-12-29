@@ -808,10 +808,6 @@
   cursor: text;
 }
 .weight-field::after,
-.date-field.unset input {
-  position: absolute;
-  inset: 0;
-}
 .weight-field::after {
   content: '';
 }
@@ -828,20 +824,107 @@
   margin: 0;
 }
 .date-field {
+  position: relative;
+}
+.dk-cell + .date-field::before,
+.date-field + .dk-cell::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 16px;
+  z-index: 2;
+  height: 0.5px;
+  background: var(--dk-hairline);
+}
+.date-value {
+  color: var(--dk-tint);
+  font-variant-numeric: tabular-nums;
+}
+.date-panel {
+  padding: 4px 8px 8px;
+  border-top: 0.5px solid var(--dk-hairline);
+  user-select: none;
+  -webkit-user-select: none;
+  animation: dk-fade-in 0.12s ease-out;
+}
+.date-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: 0 auto 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dk-text);
+  font: inherit;
+  font-weight: 600;
+}
+button.date-title {
+  cursor: pointer;
+}
+.date-title .dk-chev {
+  width: 14px;
+  height: 14px;
+  color: var(--dk-tint);
+}
+.date-days {
+  grid-template-rows: repeat(6, 34px);
+}
+.date-days .dk-cal-day {
+  justify-content: center;
+}
+.date-days .dk-cal-day:not(:disabled):hover .dk-cal-num {
+  box-shadow: 0 0 0 2px var(--dk-fill);
+}
+.date-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 4px 6px 8px;
+}
+.date-option {
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--dk-radius-md);
+  background: var(--dk-fill);
+  color: var(--dk-text);
+  font: inherit;
+  cursor: pointer;
+}
+.date-option.today {
+  color: var(--dk-tint);
+  font-weight: 600;
+}
+.date-option[aria-checked='true'] {
+  background: var(--dk-text);
+  color: var(--dk-surface);
+  font-weight: 600;
+}
+.date-option:disabled {
+  color: var(--dk-text-3);
+  cursor: default;
+}
+.date-foot {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 10px;
+  border-top: 0.5px solid var(--dk-hairline);
 }
-.date-field.unset input {
-  padding: 0 16px;
+.date-foot input {
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--dk-tint);
+  font: inherit;
+  text-align: right;
 }
-.date-field.unset input:not(:focus) {
-  opacity: 0;
-}
-.date-field.unset input:focus + .date-unset {
-  visibility: hidden;
-}
-.date-unset {
-  color: var(--dk-text-2);
+.date-foot input::-webkit-calendar-picker-indicator {
+  display: none;
 }
 .dk-sheet-body > form.snake-form:last-child > section.dk-list-section:last-of-type {
   margin-bottom: 32px;

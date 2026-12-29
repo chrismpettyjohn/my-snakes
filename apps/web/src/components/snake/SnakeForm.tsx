@@ -1,7 +1,6 @@
+import {DateCell} from './DateCell';
 import {api} from '../../lib/client';
 import {homeId} from '../../lib/home';
-import {DateInput} from './DateInput';
-import {toLocalInput} from '../../lib/date';
 import {SnakePicPicker} from './SnakePicPicker';
 import {useEffect, useState, type FormEvent} from 'react';
 import {toastDone, toastError, useAction} from '../../lib/toast';
@@ -188,19 +187,7 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
             <input placeholder="Species name" aria-label="Species name" value={species} onChange={e => setSpecies(e.currentTarget.value)} />
           </Cell>
         )}
-        <Cell
-          title="Birthday"
-          trailing={
-            <DateInput
-              label="Birthday"
-              name="hatchDate"
-              type="date"
-              max={toLocalInput(new Date()).slice(0, 10)}
-              value={birthday}
-              onChange={setBirthday}
-            />
-          }
-        />
+        <DateCell title="Birthday" clearable value={birthday} onChange={setBirthday} />
         <Cell
           title="Gender"
           trailing={<Segmented<Gender | ''> label="Gender" value={gender ?? ''} options={GENDERS} onChange={v => setGender(v || null)} />}
