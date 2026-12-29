@@ -1,5 +1,9 @@
 import {firmwareOf, isRawStatus, parseJsonLenient, type Metric, type RawStatus, type ReadingInput} from '@snake/shared';
 
+const MIN_PROBE_F = -60;
+const MAX_PROBE_F = 200;
+const MAX_COUNTER = 2_147_483_647;
+
 export interface ParsedUpload {
   mac?: string;
   model?: string;
@@ -32,16 +36,17 @@ function fromStatus(s: RawStatus): ParsedUpload {
 
   const readings: ReadingInput[] = [];
   const push = (channel: string, metric: Metric, v: unknown) => {
-    const num = Number(v);
-    if (v !== undefined && v !== null && v !== '' && Number.isFinite(num)) readings.push({channel, metric, value: num});
+    const num = numeric(v);
+    if (num === undefined || (metric === 'temp_f' && !plausible(num))) return;
+    readings.push({channel, metric, value: num});
   };
   const channelLabels: Record<string, string> = {};
   const channelErrors: Record<string, string> = {};
   for (const [ch, o] of outputs) {
     if (!o) continue;
-    const name = o.outputnickname?.trim();
+    const name = label(o.outputnickname);
     if (name) channelLabels[ch] = name;
-    if (Number(o.errorcode) > 0) channelErrors[ch] = o.errorcodedescription?.trim().slice(0, 200) || `error ${o.errorcode}`;
+    if (Number(o.errorcode) > 0) channelErrors[ch] = label(o.errorcodedescription).slice(0, 200) || `error ${o.errorcode}`;
     const unprobed = Number(o.probereadingTEMP) === 0 && o.currentsetting === undefined;
     if (!unprobed) push(ch, 'temp_f', o.probereadingTEMP);
     if (Number(o.probereadingRH) > 0) push(ch, 'humidity', o.probereadingRH);
@@ -59,9 +64,19 @@ function fromStatus(s: RawStatus): ParsedUpload {
   };
 }
 
-function counter(v: unknown) {
+const label = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '');
+
+const plausible = (tempF: number) => tempF >= MIN_PROBE_F && tempF <= MAX_PROBE_F;
+
+function numeric(v: unknown) {
+  if (typeof v !== 'number' && (typeof v !== 'string' || !v.trim())) return undefined;
   const n = Number(v);
-  return v !== undefined && v !== null && v !== '' && Number.isInteger(n) && n >= 0 ? n : undefined;
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function counter(v: unknown) {
+  const n = numeric(v);
+  return n !== undefined && Number.isInteger(n) && n >= 0 && n <= MAX_COUNTER ? n : undefined;
 }
 
 function fromFlat(data: unknown): ParsedUpload {
@@ -95,6 +110,7 @@ function fromFlat(data: unknown): ParsedUpload {
 
     const celsius = /(celsius|_c$|tempc)/.test(k);
     const v = metric === 'temp_f' || metric === 'setpoint_f' ? (celsius ? (value * 9) / 5 + 32 : value) : value;
+    if (metric === 'temp_f' && !plausible(v)) continue;
     const dedupe = `${channel}:${metric}`;
     if (seen.has(dedupe)) continue;
     seen.add(dedupe);
