@@ -9,3 +9,4 @@ export * from './levels';
 export * from './bridge';
 export * from './herpstat';
 export * from './app';
+export * from './job';

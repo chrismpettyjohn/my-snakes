@@ -1,18 +1,6 @@
 import {bridges} from '@ex-operato/api-kit';
 import {userColumns} from '@ex-operato/api-kit';
 import {
-  CollectionColor,
-  CollectionIcon,
-  DeviceKind,
-  HomeRole,
-  LogEventType,
-  Gender,
-  WebhookProviderName,
-  type Level,
-  type SensorRole,
-  type SnakeAvatar,
-} from '@snake/shared';
-import {
   pgTable,
   pgMaterializedView,
   uuid,
@@ -21,6 +9,7 @@ import {
   doublePrecision,
   integer,
   date,
+  boolean,
   jsonb,
   primaryKey,
   index,
@@ -28,6 +17,22 @@ import {
   pgEnum,
   bigserial,
 } from 'drizzle-orm/pg-core';
+import {
+  CollectionColor,
+  CollectionIcon,
+  DeviceKind,
+  HomeRole,
+  LogEventType,
+  Gender,
+  WebhookProviderName,
+  type JobEvent,
+  type JobStatus,
+  type JobSummary,
+  type JobTrigger,
+  type Level,
+  type SensorRole,
+  type SnakeAvatar,
+} from '@snake/shared';
 
 const id = () => uuid('id').primaryKey().defaultRandom();
 const createdAt = () => timestamp('created_at', {withTimezone: true}).notNull().defaultNow();
@@ -44,6 +49,8 @@ export const users = pgTable('users', {
   goveeAccountEmail: text('govee_account_email'),
   goveeLastSyncAt: timestamp('govee_last_sync_at', {withTimezone: true}),
   goveeLastError: text('govee_last_error'),
+  isAdmin: boolean('is_admin').notNull().default(false),
+  disabledAt: timestamp('disabled_at', {withTimezone: true}),
 });
 
 export const homes = pgTable('homes', {
@@ -233,6 +240,36 @@ export const bridgeLogs = pgTable(
     message: text('message').notNull(),
   },
   t => [index('bridge_logs_bridge_id_idx').on(t.bridgeId, t.id)],
+);
+
+export const adminLogins = pgTable(
+  'admin_logins',
+  {
+    id: id(),
+    adminId: uuid('admin_id').references(() => users.id, {onDelete: 'set null'}),
+    userId: uuid('user_id').references(() => users.id, {onDelete: 'set null'}),
+    createdAt: createdAt(),
+    expiresAt: timestamp('expires_at', {withTimezone: true}).notNull(),
+    endedAt: timestamp('ended_at', {withTimezone: true}),
+  },
+  t => [index('admin_logins_user_idx').on(t.userId, t.createdAt)],
+);
+
+export const jobRuns = pgTable(
+  'job_runs',
+  {
+    id: bigserial('id', {mode: 'number'}).primaryKey(),
+    job: text('job').notNull(),
+    trigger: text('trigger').$type<JobTrigger>().notNull(),
+    status: text('status').$type<JobStatus>().notNull(),
+    startedBy: uuid('started_by').references(() => users.id, {onDelete: 'set null'}),
+    startedAt: timestamp('started_at', {withTimezone: true}).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', {withTimezone: true}),
+    summary: jsonb('summary').$type<JobSummary>().notNull().default({}),
+    events: jsonb('events').$type<JobEvent[]>().notNull().default([]),
+    error: text('error'),
+  },
+  t => [index('job_runs_job_idx').on(t.job, t.id.desc())],
 );
 
 export {bridges};
