@@ -7,12 +7,11 @@ import type {Filter} from '../../components/admin/FilterMenu';
 import type {AdminDevice, AdminDeviceState} from '@snake/shared';
 import {OptionsMenu} from '../../components/setting/OptionsMenu';
 
-const STATE = {
-  reporting: {label: 'Reporting', tone: 'ok'},
-  stale: {label: 'Stale', tone: 'warn'},
-  error: {label: 'Error', tone: 'bad'},
-  paused: {label: 'Paused', tone: 'neutral'},
-} as const satisfies Record<AdminDeviceState, {label: string; tone: string}>;
+const STATE: Record<AdminDeviceState, {label: string; tone?: 'warn' | 'bad'}> = {
+  connected: {label: 'Connected'},
+  disconnected: {label: 'Disconnected', tone: 'bad'},
+  paused: {label: 'Paused', tone: 'warn'},
+};
 
 const FILTERS: Filter[] = [
   {
@@ -45,13 +44,13 @@ export default function DevicesPage() {
             d.owner.name,
             d.snakes.map(s => s.name).join(', ') || 'No snakes linked',
             d.lastSeenAt ? `seen ${ago(d.lastSeenAt)}` : 'never seen',
-            d.state === 'error' && d.lastError,
+            d.lastError,
           ]
             .filter(Boolean)
             .join(' · ')}
           trailing={
             <>
-              <Badge tone={STATE[d.state].tone}>{STATE[d.state].label}</Badge>
+              {STATE[d.state].tone && <Badge tone={STATE[d.state].tone}>{STATE[d.state].label}</Badge>}
               <OptionsMenu label={`${d.name} options`}>
                 <MenuItem onSelect={() => nav(`/admin/users/${d.owner.id}`)}>View Owner</MenuItem>
                 <MenuItem onSelect={() => nav(`/admin/devices?user=${d.owner.id}`)}>All from {d.owner.name}</MenuItem>

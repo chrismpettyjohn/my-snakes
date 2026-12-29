@@ -25,9 +25,8 @@ const yesNo = (value: YesNo | undefined, condition: SQL) => (value ? (value === 
 
 const deviceState = sql<AdminDeviceState>`case
   when "devices"."sync_paused_at" is not null then 'paused'
-  when "devices"."last_error" is not null then 'error'
-  when "devices"."last_seen_at" > now() - interval '15 minutes' then 'reporting'
-  else 'stale' end`;
+  when "devices"."last_error" is null and "devices"."last_seen_at" > now() - interval '15 minutes' then 'connected'
+  else 'disconnected' end`;
 
 export const adminUserColumns = {
   id: users.id,

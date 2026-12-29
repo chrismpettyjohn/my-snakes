@@ -33,7 +33,7 @@ export const AdminSnakeQuery = Page.extend({
 });
 export type AdminSnakeQuery = z.infer<typeof AdminSnakeQuery>;
 
-export const AdminDeviceState = z.enum(['reporting', 'stale', 'error', 'paused']);
+export const AdminDeviceState = z.enum(['connected', 'disconnected', 'paused']);
 export type AdminDeviceState = z.infer<typeof AdminDeviceState>;
 
 export const AdminDeviceQuery = Page.extend({
