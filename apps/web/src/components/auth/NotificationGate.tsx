@@ -1,7 +1,8 @@
 import {AuthCardLogo} from './AuthForm';
+import {useAction} from '../../lib/toast';
 import type {AppSettings} from '@snake/shared';
 import {useEffect, type ReactNode} from 'react';
-import {AuthCard, Button, useAction, useResource} from '@ex-operato/design-kit';
+import {AuthCard, Button, useResource} from '@ex-operato/design-kit';
 import {api, enablePush, isIos, logout, syncPush, usePush} from '../../lib/client';
 
 function lede(support: ReturnType<typeof usePush.getState>['support']): ReactNode {
@@ -16,7 +17,7 @@ function lede(support: ReturnType<typeof usePush.getState>['support']): ReactNod
 
 export function NotificationGate(p: {children: ReactNode}) {
   const push = usePush();
-  const {busy, error, run} = useAction();
+  const {busy, run} = useAction();
   const settings = useResource(() => api<AppSettings>('/app/settings'));
 
   useEffect(() => {
@@ -34,7 +35,7 @@ export function NotificationGate(p: {children: ReactNode}) {
   if (push.subscribed || push.support === 'unsupported' || push.available === false) return <>{p.children}</>;
 
   return (
-    <AuthCard logo={<AuthCardLogo />} title="Turn On Notifications" lede={lede(push.support)} error={error}>
+    <AuthCard logo={<AuthCardLogo />} title="Turn On Notifications" lede={lede(push.support)}>
       {push.support === 'ok' && (
         <Button block disabled={busy} onClick={() => run(enablePush)}>
           Turn On Notifications

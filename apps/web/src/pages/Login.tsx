@@ -1,14 +1,15 @@
+import {useAction} from '../lib/toast';
 import {refetchHomes} from '../lib/home';
 import {SIGNUP_DISABLED} from '../config';
+import {Field} from '@ex-operato/design-kit';
 import {signIn, useAuth} from '../lib/client';
 import {Link, Redirect, useLocation} from 'wouter';
-import {Field, useAction} from '@ex-operato/design-kit';
 import {AuthForm, LabelWithLink, field} from '../components/auth/AuthForm';
 
 export default function Login() {
   const [, nav] = useLocation();
   const signedIn = useAuth(s => !!s.token);
-  const {busy, error, run} = useAction();
+  const {busy, run} = useAction();
   if (signedIn && !busy) return <Redirect to="/" replace />;
 
   const submit = (data: FormData) =>
@@ -22,7 +23,6 @@ export default function Login() {
     <AuthForm
       title="MySnakes"
       lede="Sign in to check on your snakes."
-      error={error}
       busy={busy}
       submit="Sign In"
       onSubmit={submit}

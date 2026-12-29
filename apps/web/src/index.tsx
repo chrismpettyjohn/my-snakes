@@ -2,6 +2,7 @@ import Login from './pages/Login';
 import '@ex-operato/design-kit/styles.css';
 import './styles.css';
 import {useHome} from './lib/home';
+import {Toasts} from './lib/toast';
 import Snakes from './pages/Snakes';
 import Activity from './pages/Activity';
 import Settings from './pages/Settings';
@@ -54,6 +55,7 @@ client.start();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Links />
+    <Toasts />
     <Switch>
       <Route path="/reset-password" component={ResetPassword} />
       <Route>

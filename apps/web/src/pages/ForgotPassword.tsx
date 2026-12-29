@@ -1,8 +1,9 @@
 import {Link} from 'wouter';
 import {useState} from 'react';
+import {useAction} from '../lib/toast';
 import {forgotPassword} from '../lib/client';
+import {AuthCard, Field} from '@ex-operato/design-kit';
 import {AuthForm, field} from '../components/auth/AuthForm';
-import {AuthCard, Field, useAction} from '@ex-operato/design-kit';
 
 function SentCheck() {
   return (
@@ -16,7 +17,7 @@ function SentCheck() {
 }
 
 export default function ForgotPassword() {
-  const {busy, error, run} = useAction();
+  const {busy, run} = useAction();
   const [sentTo, setSentTo] = useState<string | null>(null);
 
   const submit = (data: FormData) =>
@@ -43,7 +44,6 @@ export default function ForgotPassword() {
     <AuthForm
       title="Forgot Password"
       lede="Enter your email and we'll send you a link to set a new password."
-      error={error}
       busy={busy}
       submit="Email Me a Link"
       onSubmit={submit}

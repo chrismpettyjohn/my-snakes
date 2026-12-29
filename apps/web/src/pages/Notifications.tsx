@@ -1,15 +1,16 @@
 import {ago} from '../lib/format';
 import {useLocation} from 'wouter';
+import {useAction} from '../lib/toast';
 import type {UserNotification} from '@snake/shared';
 import {OptionsMenu} from '../components/setting/OptionsMenu';
 import {api, useRealtime, fetchInbox, markAllRead, markRead, setUnread} from '../lib/client';
-import {Cell, Icon, IconButton, ListSection, MenuItem, PageHead, useAction, useResource} from '@ex-operato/design-kit';
+import {Cell, Icon, IconButton, ListSection, MenuItem, PageHead, useResource} from '@ex-operato/design-kit';
 
 export default function Notifications() {
   const [, nav] = useLocation();
   const {data: inbox, mutate, refetch} = useResource(fetchInbox);
   useRealtime('notifications', () => void refetch());
-  const {busy, error, run} = useAction();
+  const {busy, run} = useAction();
   const items = inbox?.items ?? [];
   const unread = inbox?.unread ?? 0;
 
@@ -59,7 +60,6 @@ export default function Notifications() {
           </OptionsMenu>
         )}
       </PageHead>
-      {error && <p className="dk-error">{error}</p>}
       <ListSection>
         {items.length ? (
           items.map(n => (

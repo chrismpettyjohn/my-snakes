@@ -2,10 +2,11 @@ import {Climate} from './Climate';
 import {useHome} from '../../lib/home';
 import {plural} from '../../lib/format';
 import {Fragment, useState} from 'react';
+import {useAction} from '../../lib/toast';
 import {DeviceTile, ZONE_GLYPH} from '../../lib/icons';
 import {assignSensor, fetchDevices} from '../../lib/device';
+import {Accordion, AccordionGroup, Cell, Icon, ListSection, Sheet, SheetHero, useResource, vars} from '@ex-operato/design-kit';
 import {ROLE_KIND, ROLE_LABEL, type Device, type DeviceChannel, type SensorRole, type Snake, type SnakeStatus} from '@snake/shared';
-import {Accordion, AccordionGroup, Cell, Icon, ListSection, Sheet, SheetHero, useAction, useResource, vars} from '@ex-operato/design-kit';
 
 export type ZonePick = {s: SnakeStatus; role: SensorRole; homeId?: string; snake?: Snake};
 
@@ -13,7 +14,7 @@ export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onCha
   const current = useHome().homeId;
   const pickHome = p.pick ? (p.pick.homeId ?? current) : null;
   const data = useResource(pickHome && p.pick ? `${pickHome}|${p.pick.s.id}|${p.pick.role}` : null, key => fetchDevices(key.split('|')[0]!));
-  const {busy, error, setError, run} = useAction();
+  const {busy, run} = useAction();
 
   const kind = p.pick ? ROLE_KIND[p.pick.role] : undefined;
   const devices = (data.data?.devices ?? []).filter(d => d.kind === kind && d.channels.length);
@@ -101,14 +102,7 @@ export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onCha
 
   const pk = p.pick;
   return (
-    <Sheet
-      open={!!pk}
-      onClose={() => {
-        setError('');
-        p.onClose();
-      }}
-      title="Sensor"
-    >
+    <Sheet open={!!pk} onClose={p.onClose} title="Sensor">
       {pk && (
         <div>
           <SheetHero
@@ -148,17 +142,13 @@ export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onCha
 
           <ListSection
             foot={
-              error ? (
-                <span className="dk-error">{error}</span>
-              ) : (
-                <>
-                  Add or rename devices in{' '}
-                  <a href="/settings" onClick={p.onClose}>
-                    Settings
-                  </a>
-                  .
-                </>
-              )
+              <>
+                Add or rename devices in{' '}
+                <a href="/settings" onClick={p.onClose}>
+                  Settings
+                </a>
+                .
+              </>
             }
           >
             {linked && (

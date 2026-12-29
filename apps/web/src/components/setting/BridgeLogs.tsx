@@ -1,20 +1,8 @@
 import {useState} from 'react';
+import {useAction} from '../../lib/toast';
 import {api, useRealtime} from '../../lib/client';
 import {BRIDGE_LOG_LABEL, bridgeLogKinds, type BridgeLogKind, type BridgeLogLine, type BridgeLogPage} from '@snake/shared';
-import {
-  Cell,
-  cx,
-  Icon,
-  ListSection,
-  Menu,
-  MenuItem,
-  MenuLabel,
-  MenuSeparator,
-  Sheet,
-  useAction,
-  useResource,
-  useStoredState,
-} from '@ex-operato/design-kit';
+import {Cell, cx, Icon, ListSection, Menu, MenuItem, MenuLabel, MenuSeparator, Sheet, useResource, useStoredState} from '@ex-operato/design-kit';
 
 const FILTERS: Record<string, string> = {error: 'Errors', crash: 'Crashes', update: 'Updates'};
 const KINDS = Object.keys(FILTERS) as BridgeLogKind[];
@@ -105,7 +93,7 @@ export function BridgeLogs(p: {path: string; title: string; foot: string; empty:
 function LogLines(p: {path: string; kinds: string; bridgeId?: string; cutoff: string; empty: string}) {
   const {data, loading, refetch} = useResource(`${p.path}|${p.kinds}`, () => page(p.path, p.kinds));
   const [older, setOlder] = useState<{items: BridgeLogLine[]; before: string | null} | null>(null);
-  const {busy, error, run} = useAction();
+  const {busy, run} = useAction();
   useRealtime('bridge-logs', e => {
     if (!p.bridgeId || e.bridgeId === p.bridgeId) void refetch();
   });
@@ -126,7 +114,6 @@ function LogLines(p: {path: string; kinds: string; bridgeId?: string; cutoff: st
 
   return (
     <>
-      {error && <div className="dk-cell dk-error">{error}</div>}
       {lines.length ? (
         <div className="bridge-log">
           {lines.map(l => (

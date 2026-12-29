@@ -3,11 +3,12 @@ import {QUICK_LOG} from './QuickLog';
 import {LOG_STYLE} from '../../lib/art';
 import {LogRows, useLogs} from './logs';
 import {longDay} from '../../lib/format';
+import {useAction} from '../../lib/toast';
 import {useCallback, useState} from 'react';
 import {parseGrams, WeightCell} from './WeightCell';
 import {addMonths, midnight, monthOf, onDay, sameDay} from '../../lib/date';
+import {Cell, ListSection, MonthCalendar, Sheet, vars} from '@ex-operato/design-kit';
 import type {CreateLogInput, LogEventType, SnakeLog, SnakeStatus} from '@snake/shared';
-import {Cell, ListSection, MonthCalendar, Sheet, useAction, vars} from '@ex-operato/design-kit';
 
 type Group = (typeof QUICK_LOG)[number];
 
@@ -37,7 +38,7 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
   const [weight, setWeight] = useState('');
   const grams = parseGrams(weight);
   const weighs = items.some(it => it.type === 'weight');
-  const {busy, error, run} = useAction();
+  const {busy, run} = useAction();
   const log = (type: LogEventType) => {
     if (busy || (type === 'weight' && grams == null)) return;
     const body: CreateLogInput = {type, at: onDay(selected).toISOString(), value: type === 'weight' ? grams : undefined};
@@ -67,7 +68,7 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
           if (weighs) log('weight');
         }}
       >
-        <ListSection foot={error ? <span className="dk-error">{error}</span> : undefined}>
+        <ListSection>
           {weighs && <WeightCell value={weight} onInput={setWeight} />}
           {items.map(it => (
             <Cell

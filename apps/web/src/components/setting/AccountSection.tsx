@@ -1,15 +1,15 @@
 import {useState} from 'react';
+import {useAction} from '../../lib/toast';
 import {PASSWORD_MIN} from '@snake/shared';
+import {Avatar, Cell, ListSection, Sheet} from '@ex-operato/design-kit';
 import {changePassword, forgotPassword, useAuth} from '../../lib/client';
-import {Avatar, Cell, ListSection, Sheet, useAction} from '@ex-operato/design-kit';
 
 function ChangePasswordSheet(p: {open: boolean; onClose: () => void}) {
-  const {busy, error, setError, run} = useAction();
+  const {busy, run} = useAction();
   const [done, setDone] = useState(false);
   const close = () => {
     p.onClose();
     setDone(false);
-    setError('');
   };
 
   const submit = (form: HTMLFormElement) =>
@@ -50,9 +50,7 @@ function ChangePasswordSheet(p: {open: boolean; onClose: () => void}) {
             void submit(e.currentTarget);
           }}
         >
-          <ListSection
-            foot={error ? <span className="dk-error">{error}</span> : `At least ${PASSWORD_MIN} characters. Other devices will be signed out.`}
-          >
+          <ListSection foot={`At least ${PASSWORD_MIN} characters. Other devices will be signed out.`}>
             <Cell>
               <input name="current" type="password" placeholder="Current password" autoComplete="current-password" required />
             </Cell>
@@ -76,8 +74,8 @@ function ChangePasswordSheet(p: {open: boolean; onClose: () => void}) {
   );
 }
 
-function SetPasswordCell(p: {email: string; onError: (msg: string) => void}) {
-  const {busy, run} = useAction(p.onError);
+function SetPasswordCell(p: {email: string}) {
+  const {busy, run} = useAction();
   const [sent, setSent] = useState(false);
   if (sent) return <Cell title="Check your email" detail={`We sent a link to ${p.email} to set your password.`} />;
   return (
@@ -87,7 +85,7 @@ function SetPasswordCell(p: {email: string; onError: (msg: string) => void}) {
   );
 }
 
-export function AccountSection(p: {onError: (msg: string) => void}) {
+export function AccountSection() {
   const me = useAuth(s => s.me);
   const [open, setOpen] = useState(false);
   if (!me) return null;
@@ -99,7 +97,7 @@ export function AccountSection(p: {onError: (msg: string) => void}) {
           Change Password
         </Cell>
       ) : (
-        <SetPasswordCell email={me.email} onError={p.onError} />
+        <SetPasswordCell email={me.email} />
       )}
       <ChangePasswordSheet open={open} onClose={() => setOpen(false)} />
     </ListSection>

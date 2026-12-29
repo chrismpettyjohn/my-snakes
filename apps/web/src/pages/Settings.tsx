@@ -1,5 +1,6 @@
 import {Fragment, useState} from 'react';
 import {ago, plural} from '../lib/format';
+import {FormSheet, useAction} from '../lib/toast';
 import {useRealtime, api, logout} from '../lib/client';
 import {DeviceHead} from '../components/setting/DeviceHead';
 import {BridgeLogs} from '../components/setting/BridgeLogs';
@@ -7,17 +8,16 @@ import {ChannelCell} from '../components/setting/ChannelCell';
 import {CollectionTile, DeviceTile, TILE} from '../lib/icons';
 import {refetchHomes, selectHome, useHome} from '../lib/home';
 import {OptionsMenu} from '../components/setting/OptionsMenu';
+import {SyncMenuItem} from '../components/setting/SyncMenuItem';
 import {BridgeSection} from '../components/setting/BridgeSection';
 import {RawStatusSheet} from '../components/setting/RawStatusSheet';
 import {AccountSection} from '../components/setting/AccountSection';
 import {assignSensor, fetchDevices, resumeSync, setHost} from '../lib/device';
-import {SyncErrorSheet, SyncMenuItem} from '../components/setting/SyncMenuItem';
 import {GOVEE_CHANNEL, type Device, type Member, type SensorRole} from '@snake/shared';
 import {
   Avatar,
   Badge,
   Cell,
-  FormSheet,
   formValue,
   Icon,
   IconTile,
@@ -27,7 +27,6 @@ import {
   PageHead,
   Row,
   StatusDot,
-  useAction,
   useResource,
 } from '@ex-operato/design-kit';
 
@@ -48,7 +47,7 @@ export default function Settings() {
   const govees = data?.devices.filter(d => d.kind === 'govee') ?? [];
   const govee = data?.govee;
 
-  const {busy, error, setError, run: runAction} = useAction();
+  const {busy, run: runAction} = useAction();
   const run = (fn: () => Promise<unknown>) =>
     runAction(async () => {
       await fn();
@@ -59,7 +58,6 @@ export default function Settings() {
   const [activity, setActivity] = useState<Device | null>(null);
   const [rawStatus, setRawStatus] = useState<Device | null>(null);
   const [hostDevice, setHostDevice] = useState<Device | null>(null);
-  const [syncError, setSyncError] = useState<{device: Device; message: string; open: boolean} | null>(null);
   const submit = async (fn: () => Promise<unknown>) => {
     await fn();
     void refetch();
@@ -83,9 +81,7 @@ export default function Settings() {
             Edit
           </MenuItem>
         )}
-        {bridged && !d.syncPausedAt && (
-          <SyncMenuItem deviceId={d.id} onSynced={() => void refetch()} onWhy={message => setSyncError({device: d, message, open: true})} />
-        )}
+        {bridged && !d.syncPausedAt && <SyncMenuItem deviceId={d.id} name={d.name} onSynced={() => void refetch()} />}
         {d.syncPausedAt && <MenuItem onSelect={() => run(() => resumeSync(d.id))}>Resume Syncing</MenuItem>}
         <MenuItem danger onSelect={() => confirm(`Delete ${d.name} and its history?`) && run(() => api(`/devices/${d.id}`, {method: 'DELETE'}))}>
           Delete
@@ -132,13 +128,8 @@ export default function Settings() {
   return (
     <>
       <PageHead title="Settings" sub={current?.name} />
-      {error && (
-        <p className="dk-error" style={{margin: '0 16px 16px'}}>
-          {error}
-        </p>
-      )}
 
-      <AccountSection onError={setError} />
+      <AccountSection />
 
       <ListSection
         collapse="setup-herpstat"
@@ -183,7 +174,7 @@ export default function Settings() {
         {!herpstats.length && <Cell title={<span className="muted">No Herpstats yet. Install a bridge to find them.</span>} />}
       </ListSection>
 
-      {isOwner && <BridgeSection onChange={() => void refetch()} onError={setError} />}
+      {isOwner && <BridgeSection onChange={() => void refetch()} />}
 
       <ListSection
         collapse="setup-govee"
@@ -297,12 +288,6 @@ export default function Settings() {
         />
       )}
       {rawStatus && <RawStatusSheet device={rawStatus} onClose={() => setRawStatus(null)} />}
-      <SyncErrorSheet
-        open={!!syncError?.open}
-        name={syncError?.device.name ?? ''}
-        message={syncError?.message ?? ''}
-        onClose={() => setSyncError(prev => prev && {...prev, open: false})}
-      />
 
       <FormSheet
         open={sheet === 'govee'}

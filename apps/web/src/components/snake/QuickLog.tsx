@@ -1,5 +1,6 @@
 import {api} from '../../lib/client';
 import {LOG_STYLE} from '../../lib/art';
+import {useAction} from '../../lib/toast';
 import type {LogEventType} from '@snake/shared';
 import {Fragment, useEffect, useEffectEvent, useRef, useState} from 'react';
 import {Icon, IconButton, Menu, MenuItem, MenuLabel} from '@ex-operato/design-kit';
@@ -42,6 +43,7 @@ const CONFIRM_MS = 650;
 
 export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => void; onWeigh: () => void}) {
   const [group, setGroup] = useState<string | null>(null);
+  const {busy, run} = useAction();
   const [done, setDone] = useState<LogEventType | null>(null);
   const menu = useRef<{open: boolean; toggle: () => void} | undefined>(undefined);
   const finish = useEffectEvent(() => {
@@ -55,19 +57,21 @@ export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => voi
     return () => clearTimeout(t);
   }, [done]);
 
-  async function log(type: LogEventType) {
-    await api(`/snakes/${p.snakeId}/logs`, {body: {type}});
-    setDone(type);
-    p.onLogged?.();
-  }
+  const locked = busy || !!done;
+  const log = (type: LogEventType) =>
+    run(async () => {
+      await api(`/snakes/${p.snakeId}/logs`, {body: {type}});
+      setDone(type);
+      p.onLogged?.();
+    });
 
   const item = (it: LogItem) =>
     it.type === 'weight' ? (
-      <MenuItem key={it.type} disabled={!!done} icon={LOG_STYLE.weight.emoji} onSelect={p.onWeigh}>
+      <MenuItem key={it.type} disabled={locked} icon={LOG_STYLE.weight.emoji} onSelect={p.onWeigh}>
         {it.label}…
       </MenuItem>
     ) : (
-      <MenuItem key={it.type} keepOpen disabled={!!done} icon={done === it.type ? '✓' : LOG_STYLE[it.type].emoji} onSelect={() => void log(it.type)}>
+      <MenuItem key={it.type} keepOpen disabled={locked} icon={done === it.type ? '✓' : LOG_STYLE[it.type].emoji} onSelect={() => void log(it.type)}>
         {it.label}
       </MenuItem>
     );

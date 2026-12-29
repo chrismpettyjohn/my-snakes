@@ -8,7 +8,6 @@ export function AuthCardLogo() {
 export function AuthForm(p: {
   title: string;
   lede?: ReactNode;
-  error?: ReactNode;
   busy: boolean;
   submit: string;
   onSubmit: (data: FormData) => void;
@@ -21,7 +20,7 @@ export function AuthForm(p: {
     p.onSubmit(new FormData(e.currentTarget));
   };
   return (
-    <AuthCard logo={<AuthCardLogo />} title={p.title} lede={p.lede} error={p.error}>
+    <AuthCard logo={<AuthCardLogo />} title={p.title} lede={p.lede}>
       <form className="auth-form" onSubmit={submit}>
         {p.children}
         <div className={p.secondary ? 'auth-actions' : 'auth-actions single'}>

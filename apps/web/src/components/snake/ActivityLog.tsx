@@ -6,9 +6,10 @@ import {LogRows, useLogs} from './logs';
 import {monthSpan} from '../../lib/format';
 import {useState, type FormEvent} from 'react';
 import {parseGrams, WeightCell} from './WeightCell';
+import {toastError, useAction} from '../../lib/toast';
 import {addDays, midnight, onDay, toLocalInput, weekOf} from '../../lib/date';
 import {isFutureLog, type CreateLogInput, type LogEventType} from '@snake/shared';
-import {Accordion, Cell, Icon, ListSection, PillButton, useAction, vars, WeekStrip} from '@ex-operato/design-kit';
+import {Accordion, Cell, Icon, ListSection, PillButton, vars, WeekStrip} from '@ex-operato/design-kit';
 
 export const ADD_ACTIVITY_FORM = 'add-activity';
 const ADDABLE = QUICK_LOG.flatMap(g => g.items);
@@ -71,16 +72,16 @@ export function AddActivityForm(p: {day: Date; type?: LogEventType; snakeId: str
   const [type, setType] = useState<LogEventType>(p.type ?? ADDABLE[0]!.type);
   const [weight, setWeight] = useState('');
   const [when, setWhen] = useState(() => toLocalInput(onDay(p.day)));
-  const {busy, error, setError, run} = useAction();
+  const {busy, run} = useAction();
 
   function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
     const at = new Date(when);
-    if (Number.isNaN(at.getTime())) return setError('Pick a date and time');
-    if (isFutureLog(at.getTime())) return setError("Can't log in the future");
+    if (Number.isNaN(at.getTime())) return toastError('Pick a date and time');
+    if (isFutureLog(at.getTime())) return toastError("Can't log in the future");
     const grams = parseGrams(weight);
-    if (type === 'weight' && grams == null) return setError('Enter a weight in grams');
+    if (type === 'weight' && grams == null) return toastError('Enter a weight in grams');
     const body: CreateLogInput = {type, at: at.toISOString(), value: type === 'weight' ? grams : undefined};
     void run(async () => {
       await api(`/snakes/${p.snakeId}/logs`, {body});
@@ -108,7 +109,7 @@ export function AddActivityForm(p: {day: Date; type?: LogEventType; snakeId: str
           ))}
         </ListSection>
       )}
-      <ListSection title={p.type && p.snakeName} foot={error ? <span className="dk-error">{error}</span> : undefined}>
+      <ListSection title={p.type && p.snakeName}>
         {type === 'weight' && <WeightCell value={weight} onInput={setWeight} />}
         <Cell
           title="Date"

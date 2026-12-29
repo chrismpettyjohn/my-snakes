@@ -5,7 +5,8 @@ import {SnakePic} from '../../lib/art';
 import {toThumb} from '../../lib/image';
 import {toLocalInput} from '../../lib/date';
 import {useState, type FormEvent} from 'react';
-import {Button, Cell, formValue, Icon, ListSection, Segmented, useAction} from '@ex-operato/design-kit';
+import {toastError, useAction} from '../../lib/toast';
+import {Button, Cell, formValue, Icon, ListSection, Segmented} from '@ex-operato/design-kit';
 import {findSpecies, SPECIES, type AlertRanges, type Sex, type Snake, type SpeciesPreset, type UpsertSnakeInput} from '@snake/shared';
 
 const OTHER = '__other';
@@ -62,7 +63,7 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
   const setBound = (k: keyof AlertRanges) => (v: number | null) => setRange(r => ({...r, [k]: v}));
   const [custom, setCustom] = useState(!!a?.species && !findSpecies(a.species));
   const [photo, setPhoto] = useState<string | null>(a?.photo ?? null);
-  const {busy, error, setError, run} = useAction();
+  const {busy, run} = useAction();
   const preset = findSpecies(species);
 
   const pickSpecies = (v: string) => {
@@ -121,7 +122,7 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
                 try {
                   setPhoto(await toThumb(f));
                 } catch {
-                  setError("Couldn't read that image");
+                  toastError("Couldn't read that image");
                 }
               }
             }}
@@ -222,11 +223,6 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
         </p>
       </details>
 
-      {error && (
-        <p className="dk-error" style={{marginBottom: '12px'}}>
-          {error}
-        </p>
-      )}
       <Button type="submit" block disabled={busy}>
         {a ? 'Save' : 'Add Snake'}
       </Button>

@@ -1,14 +1,15 @@
+import {useAction} from '../lib/toast';
 import {refetchHomes} from '../lib/home';
 import {PASSWORD_MIN} from '@snake/shared';
+import {Field} from '@ex-operato/design-kit';
 import {register, useAuth} from '../lib/client';
 import {Link, Redirect, useLocation} from 'wouter';
-import {Field, useAction} from '@ex-operato/design-kit';
 import {AuthForm, field} from '../components/auth/AuthForm';
 
 export default function Register() {
   const [, nav] = useLocation();
   const signedIn = useAuth(s => !!s.token);
-  const {busy, error, run} = useAction();
+  const {busy, run} = useAction();
   if (signedIn && !busy) return <Redirect to="/" replace />;
 
   const submit = (data: FormData) =>
@@ -22,7 +23,6 @@ export default function Register() {
     <AuthForm
       title="Create an Account"
       lede="Keep track of your snakes, their enclosures and their care."
-      error={error}
       busy={busy}
       submit="Create Account"
       onSubmit={submit}

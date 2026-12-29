@@ -1,15 +1,16 @@
+import {useAction} from '../lib/toast';
 import {refetchHomes} from '../lib/home';
 import {PASSWORD_MIN} from '@snake/shared';
 import {resetPassword} from '../lib/client';
+import {AuthCard, Field} from '@ex-operato/design-kit';
 import {Link, useLocation, useSearchParams} from 'wouter';
-import {AuthCard, Field, useAction} from '@ex-operato/design-kit';
 import {AuthCardLogo, AuthForm, field} from '../components/auth/AuthForm';
 
 export default function ResetPassword() {
   const [, nav] = useLocation();
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
-  const {busy, error, run} = useAction();
+  const {busy, run} = useAction();
 
   const submit = (data: FormData) =>
     run(async () => {
@@ -33,7 +34,6 @@ export default function ResetPassword() {
     <AuthForm
       title="Choose a Password"
       lede="You’ll sign in with your email and this password from now on."
-      error={error}
       busy={busy}
       submit="Set Password"
       onSubmit={submit}

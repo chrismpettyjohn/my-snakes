@@ -3,8 +3,9 @@ import {dayKey} from '../../lib/date';
 import {clock} from '../../lib/format';
 import {useMemo, useState} from 'react';
 import {LOG_STYLE} from '../../lib/art';
+import {useAction} from '../../lib/toast';
 import type {SnakeLog} from '@snake/shared';
-import {CellContent, SwipeRow, useAction, useResource, vars} from '@ex-operato/design-kit';
+import {CellContent, SwipeRow, useResource, vars} from '@ex-operato/design-kit';
 
 export function useLogs(p: {path: string; from: Date; to: Date; keep?: (l: SnakeLog) => boolean}) {
   const from = p.from.getTime();
@@ -52,7 +53,6 @@ export function LogRows(p: {logs: SnakeLog[]; name?: (l: SnakeLog) => string | u
           <LogLine log={l} name={p.name?.(l)} />
         </SwipeRow>
       ))}
-      {del.error && <div className="dk-cell dk-error">{del.error}</div>}
     </>
   );
 }

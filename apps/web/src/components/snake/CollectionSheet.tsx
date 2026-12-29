@@ -4,9 +4,10 @@ import {SnakePic} from '../../lib/art';
 import {plural} from '../../lib/format';
 import type {Snake} from '@snake/shared';
 import {refetchHomes, useHome} from '../../lib/home';
+import {FormSheet, toastError} from '../../lib/toast';
 import {CollectionActivity} from './CollectionActivity';
 import {CollectionIconPicker} from './CollectionIconPicker';
-import {Cell, FormSheet, formValue, ListSection} from '@ex-operato/design-kit';
+import {Cell, formValue, ListSection} from '@ex-operato/design-kit';
 
 export function CollectionSheet(p: {open: boolean; snakes: Snake[]; onClose: () => void; onMoved: () => void; onLogChange: () => void}) {
   const {homes, homeId, current, isOwner} = useHome();
@@ -54,9 +55,9 @@ export function CollectionSheet(p: {open: boolean; snakes: Snake[]; onClose: () 
                           ok => {
                             if (!ok) el.value = '';
                           },
-                          (err: Error) => {
+                          (err: unknown) => {
                             el.value = '';
-                            alert(err.message);
+                            toastError(err);
                           },
                         );
                       }}
