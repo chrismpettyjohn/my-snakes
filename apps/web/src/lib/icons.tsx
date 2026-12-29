@@ -28,7 +28,16 @@ export const ZONE_GLYPH: Record<SensorRole, typeof KitIcon.bulb> = {
     ),
 };
 
+export const PERSON_GLYPH = () =>
+  svgIcon(
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+    </>,
+  );
+
 export const TILE = {
+  account: 'blue',
   herpstat: 'orange',
   govee: 'cyan',
   people: 'green',
@@ -36,7 +45,7 @@ export const TILE = {
   bridge: 'graphite',
 } as const satisfies Record<string, GradientName>;
 
-const DEVICE_GLYPH: Record<DeviceKind, typeof KitIcon.bulb> = {herpstat: KitIcon.thermostat, govee: KitIcon.droplet};
+export const DEVICE_GLYPH: Record<DeviceKind, typeof KitIcon.bulb> = {herpstat: KitIcon.thermostat, govee: KitIcon.droplet};
 
 export const DeviceTile = (p: {kind: DeviceKind}) => <IconTile color={TILE[p.kind]}>{DEVICE_GLYPH[p.kind]()}</IconTile>;
 

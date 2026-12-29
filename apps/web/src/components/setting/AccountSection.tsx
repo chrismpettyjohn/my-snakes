@@ -1,6 +1,8 @@
 import {useState} from 'react';
 import {useAction} from '../../lib/toast';
 import {PASSWORD_MIN} from '@snake/shared';
+import {SettingSection} from './SettingSection';
+import {PERSON_GLYPH, TILE} from '../../lib/icons';
 import {Avatar, Cell, ListSection, Sheet} from '@ex-operato/design-kit';
 import {changePassword, forgotPassword, useAuth} from '../../lib/client';
 
@@ -86,20 +88,25 @@ function SetPasswordCell(p: {email: string}) {
 }
 
 export function AccountSection() {
-  const me = useAuth(s => s.me);
+  const current = useAuth(s => s.me);
+  const [lastMe, setLastMe] = useState(current);
+  if (current && current !== lastMe) setLastMe(current);
+  const me = current ?? lastMe;
   const [open, setOpen] = useState(false);
   if (!me) return null;
   return (
-    <ListSection title="Account">
-      <Cell lead={<Avatar name={me.displayName} />} title={me.displayName} detail={me.email} />
-      {me.hasPassword ? (
-        <Cell action onClick={() => setOpen(true)}>
-          Change Password
-        </Cell>
-      ) : (
-        <SetPasswordCell email={me.email} />
-      )}
+    <>
+      <SettingSection title="Account" icon={PERSON_GLYPH()} color={TILE.account} open>
+        <Cell lead={<Avatar name={me.displayName} />} title={me.displayName} detail={me.email} />
+        {me.hasPassword ? (
+          <Cell action onClick={() => setOpen(true)}>
+            Change Password
+          </Cell>
+        ) : (
+          <SetPasswordCell email={me.email} />
+        )}
+      </SettingSection>
       <ChangePasswordSheet open={open} onClose={() => setOpen(false)} />
-    </ListSection>
+    </>
   );
 }

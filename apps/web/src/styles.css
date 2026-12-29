@@ -559,6 +559,10 @@
   user-select: none;
   -webkit-user-select: none;
 }
+.device-head .dk-cell-detail {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .coll-title {
   display: inline-flex;
   align-items: center;
@@ -1078,6 +1082,15 @@ button.date-title {
   display: inline-flex;
   align-items: center;
   gap: 12px;
+}
+.dk-list-section.setting-section {
+  margin-bottom: 12px;
+}
+.setting-section .dk-list-foot {
+  padding-bottom: 12px;
+}
+.setting-section + .dk-list-section:not(.setting-section) {
+  margin-top: 32px;
 }
 .acc-value {
   display: inline-flex;

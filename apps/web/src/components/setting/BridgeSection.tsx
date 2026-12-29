@@ -3,10 +3,11 @@ import {ago} from '../../lib/format';
 import {TILE} from '../../lib/icons';
 import {BridgeLogs} from './BridgeLogs';
 import {LoadCell} from '../../lib/LoadError';
+import {SettingSection} from './SettingSection';
 import {api, useRealtime} from '../../lib/client';
 import {toastDone, useAction} from '../../lib/toast';
 import type {Bridge, CreatedBridge} from '@snake/shared';
-import {ActionSheet, Cell, CopyCell, Icon, IconButton, IconTile, ListSection, Row, Sheet, StatusDot, useResource} from '@ex-operato/design-kit';
+import {ActionSheet, Cell, CopyCell, Icon, IconButton, IconTile, ListSection, Sheet, StatusDot, useResource} from '@ex-operato/design-kit';
 
 type LiveBridge = Bridge & {online: boolean};
 
@@ -39,14 +40,10 @@ export function BridgeSection(p: {onChange: () => void}) {
 
   return (
     <>
-      <ListSection
-        collapse="setup-bridge"
-        title={
-          <Row gap={8}>
-            <IconTile color={TILE.bridge}>{Icon.plug()}</IconTile>
-            Bridge
-          </Row>
-        }
+      <SettingSection
+        title="Bridge"
+        icon={Icon.plug()}
+        color={TILE.bridge}
         foot={
           <>
             Herpstats can't send HTTPS, so a small bridge runs in Docker on a computer on the same network. When first installed, it finds every
@@ -77,7 +74,7 @@ export function BridgeSection(p: {onChange: () => void}) {
         <Cell action disabled={busy} onClick={add}>
           Install Bridge…
         </Cell>
-      </ListSection>
+      </SettingSection>
 
       <ActionSheet
         open={!!menu}

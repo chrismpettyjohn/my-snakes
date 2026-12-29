@@ -5,17 +5,19 @@ import {DeviceHead} from '../components/setting/DeviceHead';
 import {BridgeLogs} from '../components/setting/BridgeLogs';
 import {FormSheet, toastDone, useAction} from '../lib/toast';
 import {ChannelCell} from '../components/setting/ChannelCell';
-import {CollectionTile, DeviceTile, TILE} from '../lib/icons';
 import {refetchHomes, selectHome, useHome} from '../lib/home';
 import {OptionsMenu} from '../components/setting/OptionsMenu';
 import {useRealtime, api, logout, useAuth} from '../lib/client';
 import {SyncMenuItem} from '../components/setting/SyncMenuItem';
 import {BridgeSection} from '../components/setting/BridgeSection';
+import {SettingSection} from '../components/setting/SettingSection';
 import {RawStatusSheet} from '../components/setting/RawStatusSheet';
 import {AccountSection} from '../components/setting/AccountSection';
+import {CollectionTile, DEVICE_GLYPH, DeviceTile, TILE} from '../lib/icons';
 import {assignSensor, fetchDevices, resumeSync, setHost} from '../lib/device';
 import {GOVEE_CHANNEL, type Device, type Member, type SensorRole} from '@snake/shared';
 import {
+  AccordionGroup,
   Avatar,
   Badge,
   Cell,
@@ -26,7 +28,6 @@ import {
   MenuItem,
   MenuSeparator,
   PageHead,
-  Row,
   StatusDot,
   useResource,
 } from '@ex-operato/design-kit';
@@ -161,162 +162,141 @@ export default function Settings() {
     <>
       <PageHead title="Settings" sub={current?.name} />
 
-      <AccountSection />
+      <AccordionGroup>
+        <AccountSection />
 
-      <ListSection
-        collapse="setup-herpstat"
-        title={
-          <Row gap={8}>
-            <DeviceTile kind="herpstat" />
-            Herpstat
-          </Row>
-        }
-        foot={<>Units show up here once a bridge finds them. Assign each output to a snake's basking bulb or RHP.</>}
-      >
-        {herpstats.map(d => (
-          <Fragment key={d.id}>
-            <DeviceHead
-              expanded={expanded.has(d.id)}
-              onToggle={() => toggle(d.id)}
-              tile={
-                <>
-                  <DeviceTile kind={d.kind} />
-                  <StatusDot corner tone={d.lastError ? 'bad' : online(d) ? 'ok' : 'idle'} />
-                </>
-              }
-              title={d.name}
-              detail={
-                d.syncPausedAt
-                  ? (d.lastError ?? `Sync paused ${ago(d.syncPausedAt)}`)
-                  : d.lastSeenAt
-                    ? updated(d, hardware(d))
-                    : 'Waiting for a bridge to find it'
-              }
-              badge={d.syncPausedAt ? <Badge tone="bad">Paused</Badge> : undefined}
-              menu={isOwner ? deviceMenu(d) : undefined}
-            />
-            {d.syncPausedAt && isOwner && (
-              <Cell action onClick={() => !busy && run(() => resumeSync(d.id), `${d.name} syncing resumed`)}>
-                Resume Syncing {d.name}
-              </Cell>
-            )}
-            {expanded.has(d.id) && d.channels.map(c => channel({d, c}))}
-          </Fragment>
-        ))}
-        {!data && <LoadCell what="Herpstats" error={error} onRetry={refetch} />}
-        {data && !herpstats.length && <Cell title={<span className="muted">No Herpstats yet. Install a bridge to find them.</span>} />}
-      </ListSection>
-
-      {isOwner && <BridgeSection onChange={() => void refetch()} />}
-
-      <ListSection
-        collapse="setup-govee"
-        title={
-          <Row gap={8}>
-            <DeviceTile kind="govee" />
-            Govee
-          </Row>
-        }
-        foot={
-          !data || govee?.configured ? undefined : (
-            <>
-              Get a key in the Govee Home app under <b>Profile → Settings → Apply for API Key</b>. Assign each sensor to a snake's hot or cold side.
-            </>
-          )
-        }
-      >
-        {!data ? (
-          <LoadCell what="Govee" error={error} onRetry={refetch} />
-        ) : govee?.configured ? (
-          <>
-            <DeviceHead
-              expanded={expanded.has(GOVEE_ACCOUNT)}
-              onToggle={() => toggle(GOVEE_ACCOUNT)}
-              tile={<IconTile color={TILE.govee}>{Icon.cloud()}</IconTile>}
-              title={govee.email ?? 'Govee account'}
-              detail={govee.lastError ?? `${plural(govees.length, 'sensor')} · synced ${ago(govee.lastSyncAt)}`}
-              badge={<Badge tone={govee.lastError ? 'bad' : 'ok'}>{govee.lastError ? 'Error' : 'Connected'}</Badge>}
-              menu={isOwner ? goveeMenu : undefined}
-            />
-            {expanded.has(GOVEE_ACCOUNT) &&
-              govees.map(d =>
-                channel({
-                  d,
-                  c: d.channels.find(c => c.channel === GOVEE_CHANNEL) ?? {channel: GOVEE_CHANNEL, label: null, snakeIds: [], role: null},
-                  title: d.name,
-                  menu: true,
-                  detail: d.lastError ?? updated(d, d.model),
-                }),
+        <SettingSection
+          title="Herpstat"
+          icon={DEVICE_GLYPH.herpstat()}
+          color={TILE.herpstat}
+          foot={<>Units show up here once a bridge finds them. Assign each output to a snake's basking bulb or RHP.</>}
+        >
+          {herpstats.map(d => (
+            <Fragment key={d.id}>
+              <DeviceHead
+                expanded={expanded.has(d.id)}
+                onToggle={() => toggle(d.id)}
+                tile={
+                  <>
+                    <DeviceTile kind={d.kind} />
+                    <StatusDot corner tone={d.lastError ? 'bad' : online(d) ? 'ok' : 'idle'} />
+                  </>
+                }
+                title={d.name}
+                detail={
+                  d.lastError ??
+                  (d.syncPausedAt ? `Sync paused ${ago(d.syncPausedAt)}` : d.lastSeenAt ? updated(d, hardware(d)) : 'Waiting for a bridge to find it')
+                }
+                badge={d.syncPausedAt ? <Badge tone="bad">Paused</Badge> : undefined}
+                menu={isOwner ? deviceMenu(d) : undefined}
+              />
+              {d.syncPausedAt && isOwner && (
+                <Cell action onClick={() => !busy && run(() => resumeSync(d.id), `${d.name} syncing resumed`)}>
+                  Resume Syncing {d.name}
+                </Cell>
               )}
-          </>
-        ) : isOwner ? (
-          <Cell action onClick={() => setSheet('govee')}>
-            Connect Govee Account…
-          </Cell>
-        ) : (
-          <Cell title={<span className="muted">Not connected</span>} />
-        )}
-      </ListSection>
+              {expanded.has(d.id) && d.channels.map(c => channel({d, c}))}
+            </Fragment>
+          ))}
+          {!data && <LoadCell what="Herpstats" error={error} onRetry={refetch} />}
+          {data && !herpstats.length && <Cell title={<span className="muted">No Herpstats yet. Install a bridge to find them.</span>} />}
+        </SettingSection>
 
-      <ListSection
-        collapse="setup-people"
-        title={
-          <Row gap={8}>
-            <IconTile color={TILE.people}>{Icon.people()}</IconTile>
-            People
-          </Row>
-        }
-        foot="Everyone here sees these snakes and sensors. Only owners can change devices."
-      >
-        {!members && <LoadCell what="people" error={membersError} onRetry={refetchMembers} />}
-        {members?.map(m => (
-          <Cell
-            key={m.id}
-            lead={<Avatar name={m.displayName} />}
-            title={m.displayName}
-            detail={m.email}
-            value={<span className="member-role">{m.role}</span>}
-            trailing={
-              m.role === 'member' &&
-              (isOwner || m.id === me?.id) && (
-                <OptionsMenu label={`${m.displayName} options`}>
-                  <MenuItem danger onSelect={() => void removeMember(m)}>
-                    {m.id === me?.id ? 'Leave Collection' : 'Remove from Collection'}
-                  </MenuItem>
-                </OptionsMenu>
-              )
-            }
-          />
-        ))}
-        {isOwner && (
-          <Cell action onClick={() => setSheet('member')}>
-            Add Person…
-          </Cell>
-        )}
-      </ListSection>
+        {isOwner && <BridgeSection onChange={() => void refetch()} />}
 
-      <ListSection
-        collapse="setup-collections"
-        title={
-          <Row gap={8}>
-            <IconTile color={TILE.home}>{Icon.house()}</IconTile>
-            Collections
-          </Row>
-        }
-      >
-        {homes.map(h => (
-          <Cell
-            key={h.id}
-            lead={<CollectionTile icon={h.icon} color={h.color} />}
-            title={h.name}
-            checked={h.id === homeId}
-            onClick={() => selectHome(h.id)}
-          />
-        ))}
-        <Cell action onClick={() => setSheet('home')}>
-          New Collection…
-        </Cell>
-      </ListSection>
+        <SettingSection
+          title="Govee"
+          icon={DEVICE_GLYPH.govee()}
+          color={TILE.govee}
+          foot={
+            !data || govee?.configured ? undefined : (
+              <>
+                Get a key in the Govee Home app under <b>Profile → Settings → Apply for API Key</b>. Assign each sensor to a snake's hot or cold side.
+              </>
+            )
+          }
+        >
+          {!data ? (
+            <LoadCell what="Govee" error={error} onRetry={refetch} />
+          ) : govee?.configured ? (
+            <>
+              <DeviceHead
+                expanded={expanded.has(GOVEE_ACCOUNT)}
+                onToggle={() => toggle(GOVEE_ACCOUNT)}
+                tile={<IconTile color={TILE.govee}>{Icon.cloud()}</IconTile>}
+                title={govee.email ?? 'Govee account'}
+                detail={govee.lastError ?? `${plural(govees.length, 'sensor')} · synced ${ago(govee.lastSyncAt)}`}
+                badge={<Badge tone={govee.lastError ? 'bad' : 'ok'}>{govee.lastError ? 'Error' : 'Connected'}</Badge>}
+                menu={isOwner ? goveeMenu : undefined}
+              />
+              {expanded.has(GOVEE_ACCOUNT) &&
+                govees.map(d =>
+                  channel({
+                    d,
+                    c: d.channels.find(c => c.channel === GOVEE_CHANNEL) ?? {channel: GOVEE_CHANNEL, label: null, snakeIds: [], role: null},
+                    title: d.name,
+                    menu: true,
+                    detail: d.lastError ?? updated(d, d.model),
+                  }),
+                )}
+            </>
+          ) : isOwner ? (
+            <Cell action onClick={() => setSheet('govee')}>
+              Connect Govee Account…
+            </Cell>
+          ) : (
+            <Cell title={<span className="muted">Not connected</span>} />
+          )}
+        </SettingSection>
+
+        <SettingSection
+          title="People"
+          icon={Icon.people()}
+          color={TILE.people}
+          foot="Everyone here sees these snakes and sensors. Only owners can change devices."
+        >
+          {!members && <LoadCell what="people" error={membersError} onRetry={refetchMembers} />}
+          {members?.map(m => (
+            <Cell
+              key={m.id}
+              lead={<Avatar name={m.displayName} />}
+              title={m.displayName}
+              detail={m.email}
+              value={<span className="member-role">{m.role}</span>}
+              trailing={
+                m.role === 'member' &&
+                (isOwner || m.id === me?.id) && (
+                  <OptionsMenu label={`${m.displayName} options`}>
+                    <MenuItem danger onSelect={() => void removeMember(m)}>
+                      {m.id === me?.id ? 'Leave Collection' : 'Remove from Collection'}
+                    </MenuItem>
+                  </OptionsMenu>
+                )
+              }
+            />
+          ))}
+          {isOwner && (
+            <Cell action onClick={() => setSheet('member')}>
+              Add Person…
+            </Cell>
+          )}
+        </SettingSection>
+
+        <SettingSection title="Collections" icon={Icon.house()} color={TILE.home}>
+          {homes.map(h => (
+            <Cell
+              key={h.id}
+              lead={<CollectionTile icon={h.icon} color={h.color} />}
+              title={h.name}
+              checked={h.id === homeId}
+              onClick={() => selectHome(h.id)}
+            />
+          ))}
+          <Cell action onClick={() => setSheet('home')}>
+            New Collection…
+          </Cell>
+        </SettingSection>
+      </AccordionGroup>
 
       <ListSection>
         <Cell danger style={{justifyContent: 'center'}} onClick={logout}>
