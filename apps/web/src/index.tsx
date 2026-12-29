@@ -10,6 +10,7 @@ import Register from './pages/Register';
 import {SIGNUP_DISABLED} from './config';
 import {LoadError} from './lib/LoadError';
 import EditSnake from './pages/EditSnake';
+import {CrashGuard} from './lib/CrashGuard';
 import {createRoot} from 'react-dom/client';
 import Notifications from './pages/Notifications';
 import ResetPassword from './pages/ResetPassword';
@@ -37,6 +38,7 @@ function Links() {
 }
 
 function Layout(props: {children: ReactNode}) {
+  const [path] = useLocation();
   const token = useAuth(s => s.token);
   const {homeId} = useHome();
   const failed = useHomesFailed();
@@ -50,7 +52,11 @@ function Layout(props: {children: ReactNode}) {
       </Navbar>
       <Container>
         {failed && <LoadError title="Couldn't load your collections" busy={loading} onRetry={refetchHomes} />}
-        {homeId && <Fragment key={homeId}>{props.children}</Fragment>}
+        {homeId && (
+          <CrashGuard key={path}>
+            <Fragment key={homeId}>{props.children}</Fragment>
+          </CrashGuard>
+        )}
       </Container>
     </NotificationGate>
   );
@@ -64,37 +70,39 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Links />
     <Toasts />
-    <Switch>
-      <Route path="/reset-password" component={ResetPassword} />
-      <Route>
-        <InstallGate>
-          <Switch>
-            <Route path="/login" component={Login} />
-            <Route path="/register" component={SIGNUP_DISABLED ? LoginRedirect : Register} />
-            <Route path="/forgot-password" component={ForgotPassword} />
-            <Route path="/auth/callback">
-              <Redirect to="/login" replace />
-            </Route>
-            <Route>
-              <Layout>
-                <Switch>
-                  <Route path="/" component={Snakes} />
-                  <Route path="/activity" component={Activity} />
-                  <Route path="/snakes/:id/edit">{({id}) => <EditSnake key={id} id={id} />}</Route>
-                  <Route path="/setup">
-                    <Redirect to="/settings" />
-                  </Route>
-                  <Route path="/settings" component={Settings} />
-                  <Route path="/notifications" component={Notifications} />
-                  <Route>
-                    <Redirect to="/" />
-                  </Route>
-                </Switch>
-              </Layout>
-            </Route>
-          </Switch>
-        </InstallGate>
-      </Route>
-    </Switch>
+    <CrashGuard>
+      <Switch>
+        <Route path="/reset-password" component={ResetPassword} />
+        <Route>
+          <InstallGate>
+            <Switch>
+              <Route path="/login" component={Login} />
+              <Route path="/register" component={SIGNUP_DISABLED ? LoginRedirect : Register} />
+              <Route path="/forgot-password" component={ForgotPassword} />
+              <Route path="/auth/callback">
+                <Redirect to="/login" replace />
+              </Route>
+              <Route>
+                <Layout>
+                  <Switch>
+                    <Route path="/" component={Snakes} />
+                    <Route path="/activity" component={Activity} />
+                    <Route path="/snakes/:id/edit">{({id}) => <EditSnake key={id} id={id} />}</Route>
+                    <Route path="/setup">
+                      <Redirect to="/settings" />
+                    </Route>
+                    <Route path="/settings" component={Settings} />
+                    <Route path="/notifications" component={Notifications} />
+                    <Route>
+                      <Redirect to="/" />
+                    </Route>
+                  </Switch>
+                </Layout>
+              </Route>
+            </Switch>
+          </InstallGate>
+        </Route>
+      </Switch>
+    </CrashGuard>
   </StrictMode>,
 );
