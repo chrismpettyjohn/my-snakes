@@ -1,4 +1,3 @@
-import {plural} from '../lib/format';
 import {LoadError} from '../lib/LoadError';
 import {api, useRealtime} from '../lib/client';
 import {EmptyScene, SnakePic} from '../lib/art';
@@ -91,17 +90,11 @@ export default function Snakes() {
   const focusRow = (id: string) => rowsEl.current?.querySelector<HTMLElement>(`.snake-row[data-id="${id}"] .snake-toggle`)?.focus();
 
   const alerting = status?.filter(s => s.alerts.length).length ?? 0;
-  const summary = status?.length ? (
-    <>
-      {plural(status.length, 'snake')} · {alerting ? `${alerting} need${alerting === 1 ? 's' : ''} attention` : 'all good'}
-    </>
-  ) : undefined;
 
   return (
     <>
       <PageHead
         small
-        sub={summary}
         lead={
           <button
             type="button"
