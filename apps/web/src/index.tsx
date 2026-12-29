@@ -9,6 +9,7 @@ import {UserMenu} from './lib/UserMenu';
 import Register from './pages/Register';
 import {SIGNUP_DISABLED} from './config';
 import {LoadError} from './lib/LoadError';
+import EditSnake from './pages/EditSnake';
 import {createRoot} from 'react-dom/client';
 import {client, useAuth} from './lib/client';
 import Notifications from './pages/Notifications';
@@ -78,6 +79,7 @@ createRoot(document.getElementById('root')!).render(
                 <Switch>
                   <Route path="/" component={Snakes} />
                   <Route path="/activity" component={Activity} />
+                  <Route path="/snakes/:id/edit">{({id}) => <EditSnake key={id} id={id} />}</Route>
                   <Route path="/setup">
                     <Redirect to="/settings" />
                   </Route>

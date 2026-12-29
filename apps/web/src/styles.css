@@ -236,7 +236,11 @@
 .photo-pick .avatar-tongue {
   animation: flick 1.6s ease-in-out infinite;
 }
-.link-btn {
+.edit-snake {
+  max-width: 640px;
+  margin: 0 auto;
+}
+.edit-snake .link-btn {
   font-size: 15px;
   color: var(--dk-tint);
 }
@@ -835,6 +839,9 @@
 }
 .date-unset {
   color: var(--dk-text-2);
+}
+.dk-sheet-body > form.snake-form:last-child > section.dk-list-section:last-of-type {
+  margin-bottom: 32px;
 }
 .activity-stat.empty .dk-stat-icon {
   background: var(--dk-fill);

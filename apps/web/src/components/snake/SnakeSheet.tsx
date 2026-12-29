@@ -2,14 +2,14 @@ import {useState} from 'react';
 import {ZoneList} from './Zones';
 import {Climate} from './Climate';
 import {Feeding} from './Feeding';
-import {SnakeForm} from './SnakeForm';
+import {useLocation} from 'wouter';
 import {SnakePic} from '../../lib/art';
 import {ActivityLog, AddActivityForm, ADD_ACTIVITY_FORM} from './ActivityLog';
 import {Accordion, AccordionGroup, Alert, Cell, ListSection, Sheet, SheetHero} from '@ex-operato/design-kit';
 import {levelsFor, speciesLevels, type Level, type LogEventType, type SensorRole, type Snake, type SnakeStatus} from '@snake/shared';
 
-type Mode = 'view' | 'edit' | 'add';
-const TITLES: Record<Mode, string> = {view: '', edit: 'Edit', add: 'Add Activity'};
+type Mode = 'view' | 'add';
+const TITLES: Record<Mode, string> = {view: '', add: 'Add Activity'};
 
 export function SnakeSheet(p: {
   status?: SnakeStatus;
@@ -32,6 +32,8 @@ export function SnakeSheet(p: {
     p.onClose();
   };
   const s = p.status;
+  const [, nav] = useLocation();
+  const edit = () => s && nav(`/snakes/${s.id}/edit`);
   return (
     <Sheet
       open={!!s}
@@ -41,27 +43,18 @@ export function SnakeSheet(p: {
       title={mode === 'add' && addType === 'weight' ? 'Weigh-in' : TITLES[mode]}
       done={
         mode === 'view' ? (
-          <button type="button" onClick={() => setMode('edit')}>
+          <button type="button" onClick={edit}>
             Edit
           </button>
-        ) : mode === 'add' ? (
+        ) : (
           <button type="submit" form={ADD_ACTIVITY_FORM}>
             Add
           </button>
-        ) : undefined
+        )
       }
     >
       {s &&
-        (mode === 'edit' ? (
-          <SnakeForm
-            snake={p.snake}
-            onDone={deleted => {
-              setMode('view');
-              p.onChange();
-              if (deleted) p.onClose();
-            }}
-          />
-        ) : mode === 'add' ? (
+        (mode === 'add' ? (
           <AddActivityForm
             day={day ?? new Date()}
             type={addType}
@@ -90,7 +83,7 @@ export function SnakeSheet(p: {
               <ListSection>
                 <ZoneList s={s} snake={p.snake} onPick={role => p.onPick(s, role)} />
               </ListSection>
-              <Feeding s={s} onWeigh={() => add(undefined, 'weight')} onEdit={() => setMode('edit')} />
+              <Feeding s={s} onWeigh={() => add(undefined, 'weight')} onEdit={edit} />
               {Object.keys(s.zones).length > 0 && <Climate snakeId={s.id} species={s.species} snake={p.snake} zones={s.zones} openFirst={false} />}
               <ActivityLog snakeId={s.id} initialDay={day} onAdd={d => add(d)} onChange={p.onChange} />
               <Details snake={p.snake} species={s.species} />

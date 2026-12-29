@@ -46,6 +46,11 @@ export class HusbandryController {
     return {ok: true};
   }
 
+  @Get('snakes/:id')
+  getSnake(@UserId() u: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.access.snake(u, id);
+  }
+
   @Put('snakes/:id')
   async updateSnake(@UserId() u: string, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(UpsertSnakeInput)) body: UpsertSnakeInput) {
     const {homeId} = await this.access.snake(u, id);

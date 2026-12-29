@@ -2,9 +2,9 @@ import {api} from '../../lib/client';
 import {homeId} from '../../lib/home';
 import {DateInput} from './DateInput';
 import {toLocalInput} from '../../lib/date';
-import {useState, type FormEvent} from 'react';
 import {SnakePicPicker} from './SnakePicPicker';
 import {toastError, useAction} from '../../lib/toast';
+import {useEffect, useState, type FormEvent} from 'react';
 import {Button, Cell, Icon, ListSection, Segmented} from '@ex-operato/design-kit';
 import {
   findSpecies,
@@ -90,7 +90,7 @@ function LevelInput(p: {label: string; unit: '°F' | '%'; value: number | null; 
   );
 }
 
-export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void}) {
+export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void; onDirty?: (dirty: boolean) => void}) {
   const a = p.snake;
   const [species, setSpecies] = useState(a?.species ?? '');
   const [name, setName] = useState(a?.name ?? '');
@@ -105,6 +105,12 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
   const [pic, setPic] = useState<Pick<Snake, 'photo' | 'avatar'>>({photo: a?.photo ?? null, avatar: a?.avatar ?? null});
   const {busy, run} = useAction();
   const preset = findSpecies(species.trim());
+
+  const {onDirty} = p;
+  const current = JSON.stringify([name, species, gender, birthday, overrides, pic]);
+  const [initial] = useState(current);
+  const dirty = current !== initial;
+  useEffect(() => onDirty?.(dirty), [onDirty, dirty]);
 
   const pickSpecies = (v: string) => {
     if (v === OTHER) {
@@ -148,7 +154,7 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
   }
 
   return (
-    <form onSubmit={save}>
+    <form className="snake-form" onSubmit={save}>
       <SnakePicPicker s={{name, species, ...pic}} onChange={setPic} />
       <ListSection foot="Birthday sets how often to feed. An estimate is fine.">
         <Cell>
