@@ -12,6 +12,7 @@ import {
   type SensorRole,
   type Snake,
   type SnakeClimate,
+  type Zones,
   levelsFor,
 } from '@snake/shared';
 
@@ -21,7 +22,15 @@ const isRange = (v: string): v is ClimateRange => (CLIMATE_RANGES as readonly st
 
 const zoneColor = (role: SensorRole) => `var(--zone-${role})`;
 
-export function Climate(p: {snakeId: string; species: string | null; snake?: Snake; roles?: SensorRole[]; title?: string; openFirst?: boolean}) {
+export function Climate(p: {
+  snakeId: string;
+  species: string | null;
+  snake?: Snake;
+  zones?: Zones;
+  roles?: SensorRole[];
+  title?: string;
+  openFirst?: boolean;
+}) {
   const [range, setRange] = useStoredState<ClimateRange>('climate.range.v2', '7D', isRange);
   const [open, setOpen] = useState(() => new Set<string>(p.openFirst === false ? [] : [DEFAULT_OPEN]));
   const data = useResource(open.size > 0 && `${p.snakeId}|${range}`, async key => {
@@ -41,19 +50,24 @@ export function Climate(p: {snakeId: string; species: string | null; snake?: Sna
   const ambientOnly = roles.some(r => AMBIENT.includes(r));
   const points = (role: SensorRole, metric: ClimateMetric) =>
     (latest?.series.find(x => x.role === role && x.metric === metric)?.points ?? []).map(q => ({t: Date.parse(q.at), p: q}));
-  const lines = (metric: ClimateMetric): Line[] =>
+  const reading = (role: SensorRole, field: 'tempF' | 'humidity' | 'powerPct' | 'setpointF') => {
+    const z = p.zones?.[role];
+    return z && !z.stale ? (z[field] ?? undefined) : undefined;
+  };
+  const lines = (metric: ClimateMetric, field: 'tempF' | 'humidity' | 'powerPct'): Line[] =>
     roles.flatMap(role => {
       const pts = points(role, metric);
-      return pts.length ? [{key: role, label: ROLE_LABEL[role], color: zoneColor(role), points: pts}] : [];
+      return pts.length ? [{key: role, label: ROLE_LABEL[role], color: zoneColor(role), points: pts, now: reading(role, field)}] : [];
     });
 
-  const temp = lines('temp_f');
+  const temp = lines('temp_f', 'tempF');
   if (isolated) {
     const set = points(roles[0]!, 'setpoint_f');
-    if (set.length) temp.push({key: 'setpoint', label: 'Setpoint', color: 'var(--text-2)', dashed: true, points: set});
+    if (set.length)
+      temp.push({key: 'setpoint', label: 'Setpoint', color: 'var(--text-2)', dashed: true, points: set, now: reading(roles[0]!, 'setpointF')});
   }
-  const rh = lines('humidity');
-  const power = isolated ? lines('power_pct').map(l => ({...l, label: 'Heater power'})) : [];
+  const rh = lines('humidity', 'humidity');
+  const power = isolated ? lines('power_pct', 'powerPct').map(l => ({...l, label: 'Heater power'})) : [];
   const ranges = levelsFor(p.snake, p.species);
   const heat = isolated && !AMBIENT.includes(roles[0]!);
   const onToggle = (key: string) => (isOpen: boolean) =>

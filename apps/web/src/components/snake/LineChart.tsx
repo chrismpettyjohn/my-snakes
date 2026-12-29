@@ -18,6 +18,7 @@ export interface Line {
   color: string;
   dashed?: boolean;
   points: Pt[];
+  now?: number;
 }
 
 type Stat = 'lo' | 'now' | 'avg' | 'hi';
@@ -120,7 +121,7 @@ export function LineChart(p: {
   const plotW = width - M.left - M.right;
   const x = (t: number) => M.left + ((t - p.from) / (p.to - p.from)) * plotW;
   const fmt = (v: number) => `${v.toFixed(p.digits)}${p.unit}`;
-  const latest = (l: Line) => l.points.at(-1)?.p.avg;
+  const latest = (l: Line) => l.now ?? l.points.at(-1)?.p.avg;
   const single = (() => {
     if (!p.stats || shown.length !== 1) return null;
     const l = shown[0]!;
@@ -242,7 +243,7 @@ export function LineChart(p: {
           {STATS.map(st => (
             <button key={st.key} type="button" className="chart-key" aria-pressed={marked.has(st.key)} onClick={() => toggleStat(st.key)}>
               <i style={{color: statColor(st.key)}} />
-              {st.label} <b>{fmt(single[st.key])}</b>
+              {st.key === 'now' && single.line.now == null ? 'Latest' : st.label} <b>{fmt(single[st.key])}</b>
             </button>
           ))}
         </div>

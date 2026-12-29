@@ -91,7 +91,7 @@ export function SnakeSheet(p: {
                 <ZoneList s={s} snake={p.snake} onPick={role => p.onPick(s, role)} />
               </ListSection>
               <Feeding s={s} onWeigh={() => add(undefined, 'weight')} onEdit={() => setMode('edit')} />
-              {Object.keys(s.zones).length > 0 && <Climate snakeId={s.id} species={s.species} snake={p.snake} openFirst={false} />}
+              {Object.keys(s.zones).length > 0 && <Climate snakeId={s.id} species={s.species} snake={p.snake} zones={s.zones} openFirst={false} />}
               <ActivityLog snakeId={s.id} initialDay={day} onAdd={d => add(d)} onChange={p.onChange} />
               <Details snake={p.snake} species={s.species} />
             </AccordionGroup>

@@ -120,7 +120,7 @@ export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onCha
             }
           />
 
-          {pk.s.zones[pk.role] && <Climate snakeId={pk.s.id} species={pk.s.species} snake={pk.snake} roles={[pk.role]} />}
+          {pk.s.zones[pk.role] && <Climate snakeId={pk.s.id} species={pk.s.species} snake={pk.snake} zones={pk.s.zones} roles={[pk.role]} />}
 
           {devices.length > 0 && (
             <AccordionGroup>
