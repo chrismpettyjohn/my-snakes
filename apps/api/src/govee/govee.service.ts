@@ -101,7 +101,7 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
     this.running = true;
     try {
       const rows = await this.db.select({id: users.id}).from(users).where(isNotNull(users.goveeApiKeyEnc));
-      for (const u of rows) await this.pollUser(u.id);
+      for (const u of rows) await this.pollUser(u.id).catch(e => this.log.warn(`user ${u.id}: ${errorMessage(e)}`));
     } catch (e) {
       this.log.warn(`poll: ${errorMessage(e)}`);
     } finally {
