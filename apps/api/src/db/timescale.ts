@@ -2,8 +2,10 @@ import {sql} from 'drizzle-orm';
 import type {Db} from './db.module';
 
 const RETENTION_DAYS = 14;
+const REFRESH_DAYS = RETENTION_DAYS - 1;
 
 export async function setupTimescale(db: Db) {
+  const [view] = await db.execute<{exists: boolean}>(sql`select to_regclass('readings_5m') is not null as exists`);
   const steps = [
     sql`create extension if not exists timescaledb`,
     sql`select create_hypertable('readings', by_range('at', interval '1 day'), if_not_exists => true, migrate_data => true)`,
@@ -22,5 +24,6 @@ export async function setupTimescale(db: Db) {
 
   await db.execute(sql`select remove_retention_policy('readings', if_exists => true)`);
   await db.execute(sql.raw(`select add_retention_policy('readings', interval '${RETENTION_DAYS} days')`));
-  await db.execute(sql`call refresh_continuous_aggregate('readings_5m', null, now() - interval '5 minutes')`);
+  const start = view?.exists ? `now() - interval '${REFRESH_DAYS} days'` : 'null';
+  await db.execute(sql.raw(`call refresh_continuous_aggregate('readings_5m', ${start}, now() - interval '5 minutes')`));
 }
