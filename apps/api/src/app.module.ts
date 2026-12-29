@@ -6,6 +6,7 @@ import {HomeModule} from './home/home.module';
 import {setupTimescale} from './db/timescale';
 import {SIGNUP_DISABLED, env} from './config';
 import {AppController} from './app.controller';
+import {AdminModule} from './admin/admin.module';
 import {GoveeModule} from './govee/govee.module';
 import {signupDisabled} from './signup.middleware';
 import {RefuseLoginAs} from './login-as.middleware';
@@ -45,6 +46,7 @@ import {BridgeModule as KitBridgeModule, DatabaseModule, NotificationModule, Rea
     WebhookModule,
     HerpstatModule,
     BridgeModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [{provide: APP_FILTER, useClass: DatabaseErrorFilter}],
