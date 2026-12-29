@@ -21,6 +21,7 @@ export class HerpstatWebhookProvider implements WebhookProvider {
         model: device.model ?? parsed.model ?? null,
         firmware: parsed.firmware ?? device.firmware,
         channelLabels: parsed.channelLabels ?? device.channelLabels,
+        channelErrors: parsed.channelErrors ?? device.channelErrors,
       })
       .where(eq(devices.id, device.id));
     return {readings: parsed.readings.length, rebooted: parsed.powerResets != null && (await this.trackResets(tx, device.id, parsed.powerResets))};

@@ -6,6 +6,7 @@ export interface ParsedUpload {
   firmware?: string;
   powerResets?: number;
   channelLabels?: Record<string, string>;
+  channelErrors?: Record<string, string>;
   readings: ReadingInput[];
 }
 
@@ -35,11 +36,14 @@ function fromStatus(s: RawStatus): ParsedUpload {
     if (v !== undefined && v !== null && v !== '' && Number.isFinite(num)) readings.push({channel, metric, value: num});
   };
   const channelLabels: Record<string, string> = {};
+  const channelErrors: Record<string, string> = {};
   for (const [ch, o] of outputs) {
     if (!o) continue;
     const name = o.outputnickname?.trim();
     if (name) channelLabels[ch] = name;
-    push(ch, 'temp_f', o.probereadingTEMP);
+    if (Number(o.errorcode) > 0) channelErrors[ch] = o.errorcodedescription?.trim().slice(0, 200) || `error ${o.errorcode}`;
+    const unprobed = Number(o.probereadingTEMP) === 0 && o.currentsetting === undefined;
+    if (!unprobed) push(ch, 'temp_f', o.probereadingTEMP);
     if (Number(o.probereadingRH) > 0) push(ch, 'humidity', o.probereadingRH);
     push(ch, 'power_pct', o.poweroutput);
     push(ch, 'setpoint_f', o.currentsetting);
@@ -50,6 +54,7 @@ function fromStatus(s: RawStatus): ParsedUpload {
     firmware: firmwareOf(s),
     powerResets: counter(s.system.powerresets),
     channelLabels,
+    channelErrors,
     readings,
   };
 }

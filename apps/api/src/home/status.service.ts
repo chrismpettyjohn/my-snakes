@@ -48,6 +48,7 @@ function toZones(rs: StatusReading[]): Zones {
 
 type SnakeAlert = {key: string; text: string; holdMs: number | null};
 
+const HOLD_FAULT_MS = 2 * 60_000;
 const HOLD_AMBIENT_MS = 10 * 60_000;
 const HOLD_SENSOR_MS = 30 * 60_000;
 
@@ -116,6 +117,7 @@ export class StatusService {
         deviceName: devices.name,
         kind: devices.kind,
         labels: devices.channelLabels,
+        errors: devices.channelErrors,
         pausedAt: devices.syncPausedAt,
       })
       .from(snakeSensors)
@@ -162,7 +164,13 @@ export class StatusService {
       });
       const zones = toZones(rs);
       const paused = new Set(mine.filter(m => m.pausedAt).map(m => m.l.deviceId));
-      const alerts = alertsFor(levelsFor(a, a.species), zones, rs, mine.length > 0, paused, now);
+      const faults = mine.flatMap(({l, labels, errors}): SnakeAlert[] => {
+        const fault = live.has(`${l.deviceId}:${l.channel}`) && errors?.[l.channel];
+        if (!fault) return [];
+        const name = l.role ? ROLE_LABEL[l.role] : (labels?.[l.channel] ?? l.channel);
+        return [{key: `fault:${l.deviceId}:${l.channel}`, text: `${name}: Herpstat reports “${fault}”`, holdMs: HOLD_FAULT_MS}];
+      });
+      const alerts = [...faults, ...alertsFor(levelsFor(a, a.species), zones, rs, mine.length > 0, paused, now)];
 
       const lastLog: SnakeStatus['lastLog'] = {};
       for (const l of lastLogs) if (l.snakeId === a.id) lastLog[l.type as LogEventType] = l.at.toISOString();
