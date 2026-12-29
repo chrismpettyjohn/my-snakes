@@ -1,9 +1,11 @@
 import {AuthCardLogo} from './AuthForm';
 import {useAction} from '../../lib/toast';
+import {refetchHomes} from '../../lib/home';
+import {LoadError} from '../../lib/LoadError';
 import type {AppSettings} from '@snake/shared';
 import {useEffect, type ReactNode} from 'react';
 import {AuthCard, Button, useResource} from '@ex-operato/design-kit';
-import {api, enablePush, isIos, logout, syncPush, usePush} from '../../lib/client';
+import {api, enablePush, ensureMe, isIos, logout, syncPush, usePush, useRealtime} from '../../lib/client';
 
 function lede(support: ReturnType<typeof usePush.getState>['support']): ReactNode {
   switch (support) {
@@ -19,6 +21,7 @@ export function NotificationGate(p: {children: ReactNode}) {
   const push = usePush();
   const {busy, run} = useAction();
   const settings = useResource(() => api<AppSettings>('/app/settings'));
+  useRealtime('homes', () => !settings.data && void settings.refetch());
 
   useEffect(() => {
     const recheck = () => document.visibilityState === 'visible' && void syncPush();
@@ -33,6 +36,14 @@ export function NotificationGate(p: {children: ReactNode}) {
   if (settings.data?.notificationsDisabled) return <>{p.children}</>;
   if (push.subscribed === undefined || (!settings.data && !settings.error)) return null;
   if (push.subscribed || push.support === 'unsupported' || push.available === false) return <>{p.children}</>;
+  if (!settings.data)
+    return (
+      <LoadError
+        title="Couldn't reach MySnakes"
+        busy={settings.loading}
+        onRetry={() => Promise.all([settings.refetch(), refetchHomes(), ensureMe()])}
+      />
+    );
 
   return (
     <AuthCard logo={<AuthCardLogo />} title="Turn On Notifications" lede={lede(push.support)}>

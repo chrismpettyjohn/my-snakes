@@ -16,8 +16,8 @@ import Notifications from './pages/Notifications';
 import ResetPassword from './pages/ResetPassword';
 import ForgotPassword from './pages/ForgotPassword';
 import {InstallGate} from './components/auth/InstallGate';
-import {client, useAuth, useRealtime} from './lib/client';
 import {Redirect, Route, Switch, useLocation} from 'wouter';
+import {client, ensureMe, useAuth, useRealtime} from './lib/client';
 import {NotificationGate} from './components/auth/NotificationGate';
 import {Fragment, StrictMode, useEffect, type ReactNode} from 'react';
 import {Brand, Container, interceptLinks, Navbar} from '@ex-operato/design-kit';
@@ -43,7 +43,8 @@ function Layout(props: {children: ReactNode}) {
   const {homeId} = useHome();
   const failed = useHomesFailed();
   const loading = useHomesLoading();
-  useRealtime('homes', () => void refetchHomes());
+  const reload = () => Promise.all([refetchHomes(), ensureMe()]);
+  useRealtime('homes', () => void reload());
   if (!token) return <Redirect to="/login" />;
   return (
     <NotificationGate>
@@ -51,7 +52,7 @@ function Layout(props: {children: ReactNode}) {
         <UserMenu />
       </Navbar>
       <Container>
-        {failed && <LoadError title="Couldn't load your collections" busy={loading} onRetry={refetchHomes} />}
+        {failed && <LoadError title="Couldn't load your collections" busy={loading} onRetry={reload} />}
         {homeId && (
           <CrashGuard key={path}>
             <Fragment key={homeId}>{props.children}</Fragment>
