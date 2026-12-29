@@ -2,44 +2,29 @@ import * as schema from './db/schema';
 import {migrator} from './db/migrate';
 import {APP_FILTER} from '@nestjs/core';
 import {JobModule} from './job/job.module';
-import {SnakeAuthHooks} from './auth.hooks';
 import {HomeModule} from './home/home.module';
 import {setupTimescale} from './db/timescale';
+import {SIGNUP_DISABLED, env} from './config';
 import {AppController} from './app.controller';
-import {SnakeAuthService} from './auth.service';
 import {GoveeModule} from './govee/govee.module';
 import {signupDisabled} from './signup.middleware';
+import {RefuseLoginAs} from './login-as.middleware';
 import {CommonModule} from './common/common.module';
 import {DeviceModule} from './device/device.module';
 import {BridgeModule} from './bridge/bridge.module';
+import {authModule, coreModule} from './auth.module';
 import {ReadingModule} from './reading/reading.module';
 import {WebhookModule} from './webhook/webhook.module';
-import {SIGNUP_DISABLED, env, kitOptions} from './config';
 import {HerpstatModule} from './herpstat/herpstat.module';
 import {agentSource, agentVersion} from '@snake/lan-bridge';
 import {HusbandryModule} from './husbandry/husbandry.module';
 import {DatabaseErrorFilter} from './common/database-error.filter';
-import {Module, RequestMethod, type DynamicModule, type MiddlewareConsumer, type NestModule} from '@nestjs/common';
-import {
-  ApiKitModule,
-  AuthModule,
-  AuthService,
-  BridgeModule as KitBridgeModule,
-  DatabaseModule,
-  NotificationModule,
-  RealtimeModule,
-} from '@ex-operato/api-kit';
-
-const kitAuth = AuthModule.forRoot({
-  hooks: SnakeAuthHooks,
-  imports: [HomeModule, GoveeModule],
-  welcome: {title: 'Welcome to MySnakes', body: 'Alerts from MySnakes will show up here.', url: '/'},
-});
-const authModule: DynamicModule = {...kitAuth, providers: [...(kitAuth.providers ?? []), {provide: AuthService, useClass: SnakeAuthService}]};
+import {Module, RequestMethod, type MiddlewareConsumer, type NestModule} from '@nestjs/common';
+import {BridgeModule as KitBridgeModule, DatabaseModule, NotificationModule, RealtimeModule} from '@ex-operato/api-kit';
 
 @Module({
   imports: [
-    ApiKitModule.forRoot(kitOptions),
+    coreModule,
     DatabaseModule.forRoot({url: env.databaseUrl, schema, migrator, afterMigrate: setupTimescale}),
     NotificationModule.forRoot(),
     RealtimeModule.forRoot(),
@@ -66,6 +51,9 @@ const authModule: DynamicModule = {...kitAuth, providers: [...(kitAuth.providers
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(RefuseLoginAs)
+      .forRoutes({path: 'auth/password/change', method: RequestMethod.POST}, {path: 'notifications/push/subscription', method: RequestMethod.PUT});
     if (SIGNUP_DISABLED) consumer.apply(signupDisabled).forRoutes({path: 'auth/register', method: RequestMethod.POST});
   }
 }
