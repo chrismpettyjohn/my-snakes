@@ -1,6 +1,6 @@
 import {acting} from './acting';
 import {selectAll, selectHome, useHome} from './home';
-import {logout, useAuth, badgeText, useUnread} from './client';
+import {logout, useAuth, badgeText, useIsAdmin, useUnread} from './client';
 import {Avatar, Menu, MenuHeader, MenuItem, MenuLabel, MenuSeparator, MenuTrigger} from '@ex-operato/design-kit';
 
 function CountBadge(p: {count: number; onAvatar?: boolean}) {
@@ -14,6 +14,7 @@ function CountBadge(p: {count: number; onAvatar?: boolean}) {
 export function UserMenu() {
   const u = useAuth(s => s.me);
   const unread = useUnread(s => s.count);
+  const isAdmin = useIsAdmin();
   const {homes, homeId, showAll} = useHome();
   if (!u) return null;
   return (
@@ -51,6 +52,7 @@ export function UserMenu() {
         {!!unread && <CountBadge count={unread} />}
       </MenuItem>
       <MenuItem href="/settings">Settings</MenuItem>
+      {isAdmin && <MenuItem href="/admin/users">Admin</MenuItem>}
       <MenuItem danger onSelect={logout}>
         {acting ? 'Return to Admin' : 'Log Out'}
       </MenuItem>

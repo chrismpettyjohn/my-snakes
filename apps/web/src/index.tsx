@@ -21,10 +21,11 @@ import {Redirect, Route, Switch, useLocation} from 'wouter';
 import {ActingBanner} from './components/admin/ActingBanner';
 import {client, ensureMe, useAuth, useRealtime} from './lib/client';
 import {NotificationGate} from './components/auth/NotificationGate';
-import {Fragment, StrictMode, useEffect, type ReactNode} from 'react';
 import {Brand, Container, interceptLinks, Navbar} from '@ex-operato/design-kit';
 import {refetchHomes, useHome, useHomesFailed, useHomesLoading} from './lib/home';
+import {Fragment, lazy, StrictMode, Suspense, useEffect, type ReactNode} from 'react';
 
+const Admin = lazy(() => import('./pages/admin/Admin'));
 const Gate = acting ? Fragment : NotificationGate;
 
 function Links() {
@@ -87,6 +88,11 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/forgot-password" component={ForgotPassword} />
               <Route path="/auth/callback">
                 <Redirect to="/login" replace />
+              </Route>
+              <Route path="/admin/*?">
+                <Suspense>
+                  <Admin />
+                </Suspense>
               </Route>
               <Route>
                 <Layout>
