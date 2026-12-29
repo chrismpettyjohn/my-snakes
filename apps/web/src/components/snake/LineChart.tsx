@@ -71,11 +71,11 @@ const fmtWhen = (t: number, bucketMinutes: number) =>
 
 function stats(points: Pt[]) {
   if (!points.length) return null;
-  let lo = Infinity,
-    hi = -Infinity,
-    loAt = 0,
-    hiAt = 0,
-    sum = 0;
+  let lo = Infinity;
+  let hi = -Infinity;
+  let loAt = 0;
+  let hiAt = 0;
+  let sum = 0;
   for (const {t, p} of points) {
     if (p.min < lo) [lo, loAt] = [p.min, t];
     if (p.max > hi) [hi, hiAt] = [p.max, t];
@@ -135,8 +135,8 @@ export function LineChart(p: {
     for (const b of [p.band?.lo, p.band?.hi]) if (b != null) vs.push(b);
     if (single && marked.has('lo')) vs.push(single.lo);
     if (single && marked.has('hi')) vs.push(single.hi);
-    let lo = Math.min(...vs),
-      hi = Math.max(...vs);
+    let lo = Math.min(...vs);
+    let hi = Math.max(...vs);
     const pad = Math.max((hi - lo) * 0.06, p.unit === '%' ? 1 : 0.5);
     lo -= pad;
     hi += pad;

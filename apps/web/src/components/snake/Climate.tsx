@@ -1,4 +1,4 @@
-import {api} from '../../lib/client';
+import {sdk} from '../../lib/client';
 import {HOUR, LineChart, type Line} from './LineChart';
 import {useMemo, useState, type ReactNode} from 'react';
 import {Accordion, AccordionGroup, ListSection, Segmented, useResource, useStoredState} from '@ex-operato/design-kit';
@@ -11,7 +11,6 @@ import {
   type ClimateRange,
   type SensorRole,
   type Snake,
-  type SnakeClimate,
   type Zones,
   levelsFor,
 } from '@snake/shared';
@@ -33,9 +32,8 @@ export function Climate(p: {
 }) {
   const [range, setRange] = useStoredState<ClimateRange>('climate.range.v2', '7D', isRange);
   const [open, setOpen] = useState(() => new Set<string>(p.openFirst === false ? [] : [DEFAULT_OPEN]));
-  const data = useResource(open.size > 0 && `${p.snakeId}|${range}`, async key => {
-    const [id, r] = key.split('|');
-    const climate = await api<SnakeClimate>(`/snakes/${id}/climate?range=${r}`);
+  const data = useResource(open.size > 0 && {snakeId: p.snakeId, range}, async ({snakeId, range}) => {
+    const climate = await sdk.snakes.climate(snakeId, {range});
     return {...climate, at: Date.now()};
   });
   const [latest, setLatest] = useState(data.data);

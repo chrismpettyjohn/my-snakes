@@ -1,6 +1,6 @@
 import {useLocation} from 'wouter';
+import {sdk} from '../../lib/client';
 import {plural} from '../../lib/format';
-import type {AdminCollection} from '@snake/shared';
 import {COLLECTION_GLYPH, Icon} from '../../lib/icons';
 import {yesNo} from '../../components/admin/FilterMenu';
 import {AdminList} from '../../components/admin/AdminList';
@@ -12,9 +12,9 @@ const FILTERS = [yesNo('shared', 'Sharing', 'Shared', 'Not shared')];
 export default function CollectionsPage() {
   const [, nav] = useLocation();
   return (
-    <AdminList<AdminCollection>
+    <AdminList
       title="Collections"
-      list="collections"
+      load={sdk.admin.collections}
       noun="collection"
       scopes={['user']}
       filters={FILTERS}

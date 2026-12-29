@@ -1,15 +1,29 @@
 import {DB, type Db} from '../db/db.module';
 import {Inject, Injectable} from '@nestjs/common';
-import type {UpsertSnakeInput} from '@snake/shared';
 import {and, eq, inArray, notInArray, sql} from 'drizzle-orm';
 import {devices, homeMembers, homes, snakes, snakeSensors} from '../db/schema';
+import {levelOverrides, type Snake, type UpsertSnakeInput} from '@snake/shared';
+
+type SnakeRow = typeof snakes.$inferSelect;
+
+export const toSnake = (s: SnakeRow): Snake => ({
+  id: s.id,
+  name: s.name,
+  species: s.species,
+  gender: s.gender,
+  hatchDate: s.hatchDate,
+  photo: s.photo,
+  avatar: s.avatar,
+  ...levelOverrides(s),
+});
 
 @Injectable()
 export class SnakeService {
   constructor(@Inject(DB) private db: Db) {}
 
-  list(homeId: string) {
-    return this.db.select().from(snakes).where(eq(snakes.homeId, homeId)).orderBy(snakes.position, snakes.name);
+  async list(homeId: string): Promise<Snake[]> {
+    const rows = await this.db.select().from(snakes).where(eq(snakes.homeId, homeId)).orderBy(snakes.position, snakes.name);
+    return rows.map(toSnake);
   }
 
   private async nextPosition(homeId: string, db: Pick<Db, 'select'> = this.db) {
@@ -20,18 +34,18 @@ export class SnakeService {
     return next;
   }
 
-  async create(homeId: string, input: UpsertSnakeInput) {
+  async create(homeId: string, input: UpsertSnakeInput): Promise<Snake> {
     const next = await this.nextPosition(homeId);
     const [row] = await this.db
       .insert(snakes)
       .values({...input, homeId, position: next})
       .returning();
-    return row!;
+    return toSnake(row!);
   }
 
-  async update(id: string, input: UpsertSnakeInput) {
+  async update(id: string, input: UpsertSnakeInput): Promise<Snake> {
     const [row] = await this.db.update(snakes).set(input).where(eq(snakes.id, id)).returning();
-    return row!;
+    return toSnake(row!);
   }
 
   async move(id: string, homeId: string) {

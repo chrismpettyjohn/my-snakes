@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {useLocation} from 'wouter';
+import {sdk} from '../../lib/client';
 import {plural} from '../../lib/format';
-import type {AdminUser} from '@snake/shared';
 import {UserForm} from '../../components/admin/UserForm';
 import {AdminList} from '../../components/admin/AdminList';
 import {Avatar, Badge, Button, Cell} from '@ex-operato/design-kit';
@@ -26,9 +26,9 @@ export default function UsersPage() {
   const [creating, setCreating] = useState(false);
   return (
     <>
-      <AdminList<AdminUser>
+      <AdminList
         title="Users"
-        list="users"
+        load={sdk.admin.users}
         noun="user"
         filters={FILTERS}
         action={

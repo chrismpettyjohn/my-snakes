@@ -1,6 +1,7 @@
 import {desc, eq} from 'drizzle-orm';
 import {rawUploads} from '../db/schema';
 import {DB, type Db} from '../db/db.module';
+import type {RawUpload} from '@snake/shared';
 import {Inject, Injectable} from '@nestjs/common';
 
 const RECENT_RAW_UPLOADS = 20;
@@ -9,7 +10,13 @@ const RECENT_RAW_UPLOADS = 20;
 export class HerpstatService {
   constructor(@Inject(DB) private db: Db) {}
 
-  rawUploads(deviceId: string) {
-    return this.db.select().from(rawUploads).where(eq(rawUploads.deviceId, deviceId)).orderBy(desc(rawUploads.receivedAt)).limit(RECENT_RAW_UPLOADS);
+  async rawUploads(deviceId: string): Promise<RawUpload[]> {
+    const rows = await this.db
+      .select()
+      .from(rawUploads)
+      .where(eq(rawUploads.deviceId, deviceId))
+      .orderBy(desc(rawUploads.receivedAt))
+      .limit(RECENT_RAW_UPLOADS);
+    return rows.map(r => ({...r, receivedAt: r.receivedAt.toISOString()}));
   }
 }

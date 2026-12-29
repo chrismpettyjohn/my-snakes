@@ -3,18 +3,7 @@ import {desc, eq, inArray} from 'drizzle-orm';
 import {Inject, Injectable} from '@nestjs/common';
 import {ReadingService} from '../reading/reading.service';
 import {snakeSensors, snakeLogs, snakes, devices} from '../db/schema';
-import {
-  ROLE_LABEL,
-  ambient,
-  levelsFor,
-  type Levels,
-  type LogEventType,
-  type Metric,
-  type SensorRole,
-  type SnakeStatus,
-  type Zone,
-  type Zones,
-} from '@snake/shared';
+import {ROLE_LABEL, ambient, levelsFor, type Levels, type Metric, type SensorRole, type SnakeStatus, type Zone, type Zones} from '@snake/shared';
 
 const STALE_MS = 15 * 60_000;
 const SETPOINT_DRIFT_F = 5;
@@ -45,9 +34,9 @@ const emptyZone = (role: SensorRole): Zone => ({
   bad: false,
 });
 
-function toZones(rs: StatusReading[], linkedRoles: SensorRole[]): Zones {
+function toZones(readings: StatusReading[], linkedRoles: SensorRole[]): Zones {
   const zones: Zones = {};
-  for (const r of rs) {
+  for (const r of readings) {
     if (!r.role) continue;
     const z = (zones[r.role] ??= emptyZone(r.role));
     z[ZONE_FIELD[r.metric]] = r.value;
@@ -69,7 +58,7 @@ const HOLD_FAULT_MS = 2 * 60_000;
 const HOLD_AMBIENT_MS = 10 * 60_000;
 const HOLD_SENSOR_MS = 30 * 60_000;
 
-function alertsFor(a: Levels, zones: Zones, rs: StatusReading[], linked: boolean, paused: Set<string>, now: number): SnakeAlert[] {
+function alertsFor(levels: Levels, zones: Zones, readings: StatusReading[], linked: boolean, paused: Set<string>, now: number): SnakeAlert[] {
   const alerts: SnakeAlert[] = [];
   const add = (key: string, text: string, holdMs: number | null) => alerts.push({key, text, holdMs});
   for (const z of Object.values(zones)) {
@@ -79,9 +68,9 @@ function alertsFor(a: Levels, zones: Zones, rs: StatusReading[], linked: boolean
       add(
         `stale:${z.role}`,
         `${label}: no data for ${gapText(now - Date.parse(z.at))}`,
-        rs.some(r => r.role === z.role && r.stale && !paused.has(r.deviceId)) ? HOLD_SENSOR_MS : null,
+        readings.some(r => r.role === z.role && r.stale && !paused.has(r.deviceId)) ? HOLD_SENSOR_MS : null,
       );
-    if (z.stale && !z.at && rs.length) add(`stale:${z.role}`, `${label}: no data in the last 24h`, null);
+    if (z.stale && !z.at && readings.length) add(`stale:${z.role}`, `${label}: no data in the last 24h`, null);
     if (side) continue;
     if (z.tempF == null) {
       if (z.setpointF == null || z.stale) continue;
@@ -98,24 +87,24 @@ function alertsFor(a: Levels, zones: Zones, rs: StatusReading[], linked: boolean
   const {sides, stale, tempF: temp, humidity: rh} = ambient(zones);
   if (temp != null && !stale) {
     const t = temp.toFixed(1);
-    const low = a.minTempF != null && temp < a.minTempF,
-      high = a.maxTempF != null && temp > a.maxTempF;
-    if (low) add('temp:low', `Ambient: ${t}°F avg below ${a.minTempF}°F`, HOLD_AMBIENT_MS);
-    if (high) add('temp:high', `Ambient: ${t}°F avg above ${a.maxTempF}°F`, HOLD_AMBIENT_MS);
+    const low = levels.minTempF != null && temp < levels.minTempF;
+    const high = levels.maxTempF != null && temp > levels.maxTempF;
+    if (low) add('temp:low', `Ambient: ${t}°F avg below ${levels.minTempF}°F`, HOLD_AMBIENT_MS);
+    if (high) add('temp:high', `Ambient: ${t}°F avg above ${levels.maxTempF}°F`, HOLD_AMBIENT_MS);
     if (low || high) for (const z of sides) if (!z.stale) z.bad = true;
   }
   if (rh != null && !stale) {
-    if (a.minHumidity != null && rh < a.minHumidity)
-      add('humidity:low', `Ambient: ${Math.round(rh)}% RH avg below ${a.minHumidity}%`, HOLD_AMBIENT_MS);
-    if (a.maxHumidity != null && rh > a.maxHumidity)
-      add('humidity:high', `Ambient: ${Math.round(rh)}% RH avg above ${a.maxHumidity}%`, HOLD_AMBIENT_MS);
+    if (levels.minHumidity != null && rh < levels.minHumidity)
+      add('humidity:low', `Ambient: ${Math.round(rh)}% RH avg below ${levels.minHumidity}%`, HOLD_AMBIENT_MS);
+    if (levels.maxHumidity != null && rh > levels.maxHumidity)
+      add('humidity:high', `Ambient: ${Math.round(rh)}% RH avg above ${levels.maxHumidity}%`, HOLD_AMBIENT_MS);
   }
-  for (const r of rs)
+  for (const r of readings)
     if (!r.role && r.stale) {
       const name = r.channelLabel ?? `${r.deviceName} ${r.channel}`;
       add(`stale:${r.deviceId}:${r.channel}`, `${name}: no recent data`, null);
     }
-  if (linked && !rs.length) add('silent', 'No sensor data in the last 24h', null);
+  if (linked && !readings.length) add('silent', 'No sensor data in the last 24h', null);
   return [...new Map(alerts.map(x => [x.text, x])).values()];
 }
 
@@ -131,9 +120,9 @@ export class StatusService {
   }
 
   async withAlerts(homeId: string): Promise<{status: SnakeStatus; alerts: SnakeAlert[]}[]> {
-    const anims = await this.db.select().from(snakes).where(eq(snakes.homeId, homeId)).orderBy(snakes.position, snakes.name);
-    if (!anims.length) return [];
-    const snakeIds = anims.map(a => a.id);
+    const rows = await this.db.select().from(snakes).where(eq(snakes.homeId, homeId)).orderBy(snakes.position, snakes.name);
+    if (!rows.length) return [];
+    const snakeIds = rows.map(snake => snake.id);
 
     const links = await this.db
       .select({
@@ -164,10 +153,10 @@ export class StatusService {
 
     const now = Date.now();
     const fresh = (at: Date) => now - at.getTime() <= STALE_MS;
-    return anims.map(a => {
-      const mine = links.filter(x => x.l.snakeId === a.id);
+    return rows.map(snake => {
+      const mine = links.filter(x => x.l.snakeId === snake.id);
       const live = new Set(latest.filter(r => fresh(r.at)).map(r => `${r.deviceId}:${r.channel}`));
-      const rs = latest.flatMap((r): StatusReading[] => {
+      const readings = latest.flatMap((r): StatusReading[] => {
         if (!fresh(r.at) && live.has(`${r.deviceId}:${r.channel}`)) return [];
         const link = mine.find(m => m.l.deviceId === r.deviceId && m.l.channel === r.channel);
         if (!link) return [];
@@ -176,7 +165,7 @@ export class StatusService {
           {
             deviceId: r.deviceId,
             channel: r.channel,
-            metric: r.metric as Metric,
+            metric: r.metric,
             value: r.value,
             at: r.at.toISOString(),
             deviceName: link.deviceName,
@@ -187,7 +176,7 @@ export class StatusService {
         ];
       });
       const roles = mine.map(m => m.l.role ?? guessRole(m.labels?.[m.l.channel] ?? null, m.kind)).filter(r => r !== null);
-      const zones = toZones(rs, roles);
+      const zones = toZones(readings, roles);
       const paused = new Set(mine.filter(m => m.pausedAt).map(m => m.l.deviceId));
       const faults = mine.flatMap(({l, labels, errors}): SnakeAlert[] => {
         const fault = live.has(`${l.deviceId}:${l.channel}`) && errors?.[l.channel];
@@ -195,24 +184,24 @@ export class StatusService {
         const name = l.role ? ROLE_LABEL[l.role] : (labels?.[l.channel] ?? l.channel);
         return [{key: `fault:${l.deviceId}:${l.channel}`, text: `${name}: Herpstat reports “${fault}”`, holdMs: HOLD_FAULT_MS}];
       });
-      const alerts = [...faults, ...alertsFor(levelsFor(a, a.species), zones, rs, mine.length > 0, paused, now)];
+      const alerts = [...faults, ...alertsFor(levelsFor(snake, snake.species), zones, readings, mine.length > 0, paused, now)];
 
       const lastLog: SnakeStatus['lastLog'] = {};
-      for (const l of lastLogs) if (l.snakeId === a.id) lastLog[l.type as LogEventType] = l.at.toISOString();
+      for (const l of lastLogs) if (l.snakeId === snake.id) lastLog[l.type] = l.at.toISOString();
 
-      const weighIn = lastLogs.find(l => l.snakeId === a.id && l.type === 'weight');
+      const weighIn = lastLogs.find(l => l.snakeId === snake.id && l.type === 'weight');
       const weight = weighIn?.value != null ? {grams: weighIn.value, at: weighIn.at.toISOString()} : null;
 
       const status: SnakeStatus = {
-        id: a.id,
-        name: a.name,
-        species: a.species,
-        photo: a.photo,
-        avatar: a.avatar,
-        hatchDate: a.hatchDate,
+        id: snake.id,
+        name: snake.name,
+        species: snake.species,
+        photo: snake.photo,
+        avatar: snake.avatar,
+        hatchDate: snake.hatchDate,
         weight,
         zones,
-        readings: rs,
+        readings,
         alerts: alerts.map(x => x.text),
         lastLog,
       };

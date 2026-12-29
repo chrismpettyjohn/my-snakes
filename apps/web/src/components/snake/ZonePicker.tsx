@@ -1,11 +1,11 @@
 import {Climate} from './Climate';
+import {sdk} from '../../lib/client';
 import {useHome} from '../../lib/home';
 import {plural} from '../../lib/format';
 import {Fragment, useState} from 'react';
 import {LoadCell} from '../../lib/LoadError';
 import {toastDone, useAction} from '../../lib/toast';
 import {DeviceTile, ZONE_GLYPH} from '../../lib/icons';
-import {assignSensor, fetchDevices} from '../../lib/device';
 import {Accordion, AccordionGroup, Cell, Icon, ListSection, Sheet, SheetHero, useResource, vars} from '@ex-operato/design-kit';
 import {ROLE_KIND, ROLE_LABEL, type Device, type DeviceChannel, type SensorRole, type Snake, type SnakeStatus} from '@snake/shared';
 
@@ -14,7 +14,9 @@ export type ZonePick = {s: SnakeStatus; role: SensorRole; homeId?: string; snake
 export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onChange: () => void}) {
   const current = useHome().homeId;
   const pickHome = p.pick ? (p.pick.homeId ?? current) : null;
-  const data = useResource(pickHome && p.pick ? `${pickHome}|${p.pick.s.id}|${p.pick.role}` : null, key => fetchDevices(key.split('|')[0]!));
+  const data = useResource(pickHome && p.pick ? {homeId: pickHome, snakeId: p.pick.s.id, role: p.pick.role} : null, ({homeId}) =>
+    sdk.homes.devices(homeId),
+  );
   const {busy, run} = useAction();
 
   const kind = p.pick ? ROLE_KIND[p.pick.role] : undefined;
@@ -66,7 +68,7 @@ export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onCha
     );
   };
   const assign = (d: Device, c: DeviceChannel, snakeIds: string[], role: SensorRole | null) =>
-    assignSensor({deviceId: d.id, channel: c.channel, snakeIds, role: snakeIds.length ? role : null});
+    sdk.devices.assignSensor({deviceId: d.id, channel: c.channel, snakeIds, role: snakeIds.length ? role : null});
 
   const choose = (target: {d: Device; c: DeviceChannel} | null) =>
     run(async () => {

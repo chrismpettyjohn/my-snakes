@@ -13,7 +13,7 @@ export function CollectionActivity(p: {homeId: string; names: Map<string, string
   const [selected, setSelected] = useState(() => midnight(new Date()));
   const from = monthly ? monthOf(selected) : weekOf(selected);
   const to = monthly ? addMonths(from, 1) : addDays(from, 7);
-  const logs = useLogs({path: `/homes/${p.homeId}`, from, to});
+  const logs = useLogs({of: 'homes', id: p.homeId, from, to});
   const onThisWeek = from.getTime() === weekOf(new Date()).getTime();
   const changed = () => {
     void logs.refetch();

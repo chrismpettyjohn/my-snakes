@@ -1,13 +1,13 @@
 import {useMemo} from 'react';
-import {api} from '../../lib/client';
+import {sdk} from '../../lib/client';
 import {SnakePic} from '../../lib/art';
 import {plural} from '../../lib/format';
-import type {Snake} from '@snake/shared';
 import {refetchHomes, useHome} from '../../lib/home';
 import {CollectionActivity} from './CollectionActivity';
 import {CollectionIconPicker} from './CollectionIconPicker';
 import {FormSheet, toastDone, toastError} from '../../lib/toast';
 import {Cell, formValue, ListSection} from '@ex-operato/design-kit';
+import {CollectionColor, CollectionIcon, type Snake} from '@snake/shared';
 
 export function CollectionSheet(p: {open: boolean; snakes: Snake[]; onClose: () => void; onMoved: () => void; onLogChange: () => void}) {
   const {homes, homeId, current, isOwner} = useHome();
@@ -16,7 +16,7 @@ export function CollectionSheet(p: {open: boolean; snakes: Snake[]; onClose: () 
   async function move(snake: Snake, toId: string) {
     const to = otherHomes.find(h => h.id === toId);
     if (!to || !confirm(`Move ${snake.name} to ${to.name}?`)) return false;
-    await api(`/snakes/${snake.id}/home`, {method: 'PUT', body: {homeId: to.id}});
+    await sdk.snakes.move(snake.id, {homeId: to.id});
     toastDone(`${snake.name} moved to ${to.name}`);
     p.onMoved();
     return true;
@@ -28,10 +28,11 @@ export function CollectionSheet(p: {open: boolean; snakes: Snake[]; onClose: () 
       title="Collection"
       onClose={p.onClose}
       onSubmit={async e => {
-        if (!isOwner) return p.onClose();
-        await api(`/homes/${homeId}`, {
-          method: 'PUT',
-          body: {name: formValue(e, 'name'), icon: formValue(e, 'icon'), color: formValue(e, 'color')},
+        if (!isOwner || !homeId) return p.onClose();
+        await sdk.homes.update(homeId, {
+          name: formValue(e, 'name'),
+          icon: CollectionIcon.parse(formValue(e, 'icon')),
+          color: CollectionColor.parse(formValue(e, 'color')),
         });
         toastDone('Collection saved');
         await refetchHomes();

@@ -1,30 +1,29 @@
-import {UserId} from '@ex-operato/api-kit';
-import {ZodPipe} from '@ex-operato/api-kit';
 import {GoveeService} from './govee.service';
-import {SetGoveeKeyInput} from '@snake/shared';
-import {BadRequestException, Body, Controller, Delete, Post, Put} from '@nestjs/common';
+import {errorMessage, UserId, ZodBody} from '@ex-operato/api-kit';
+import {SetGoveeKeyInput, type GoveeImport, type Ok} from '@snake/shared';
+import {BadRequestException, Controller, Delete, Post, Put} from '@nestjs/common';
 
 @Controller('govee')
 export class GoveeController {
   constructor(private govee: GoveeService) {}
 
   @Put()
-  async setKey(@UserId() u: string, @Body(new ZodPipe(SetGoveeKeyInput)) body: SetGoveeKeyInput) {
+  async setKey(@UserId() u: string, @ZodBody(SetGoveeKeyInput) body: SetGoveeKeyInput): Promise<GoveeImport> {
     try {
       return await this.govee.setKey(u, body.apiKey, body.email);
     } catch (e) {
-      throw new BadRequestException(e instanceof Error ? e.message : 'Govee rejected the key');
+      throw new BadRequestException(errorMessage(e));
     }
   }
 
   @Delete()
-  async clearKey(@UserId() u: string) {
+  async clearKey(@UserId() u: string): Promise<Ok> {
     await this.govee.clearKey(u);
     return {ok: true};
   }
 
   @Post('refresh')
-  async refresh(@UserId() u: string) {
+  async refresh(@UserId() u: string): Promise<Ok> {
     await this.govee.pollUser(u, {fresh: true});
     return {ok: true};
   }

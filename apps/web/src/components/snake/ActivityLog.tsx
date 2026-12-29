@@ -1,5 +1,5 @@
 import {DateCell} from './DateCell';
-import {api} from '../../lib/client';
+import {sdk} from '../../lib/client';
 import {QUICK_LOG} from './QuickLog';
 import {LOG_STYLE} from '../../lib/art';
 import {LogRows, useLogs} from './logs';
@@ -18,7 +18,7 @@ const ADDABLE = QUICK_LOG.flatMap(g => g.items);
 export function ActivityLog(p: {snakeId: string; initialDay?: Date; onAdd: (day: Date) => void; onChange: () => void}) {
   const [selected, setSelected] = useState(() => midnight(p.initialDay ?? new Date()));
   const week = weekOf(selected);
-  const logs = useLogs({path: `/snakes/${p.snakeId}`, from: week, to: addDays(week, 7)});
+  const logs = useLogs({of: 'snakes', id: p.snakeId, from: week, to: addDays(week, 7)});
   const onThisWeek = week.getTime() === weekOf(new Date()).getTime();
   const changed = () => {
     void logs.refetch();
@@ -87,7 +87,7 @@ export function AddActivityForm(p: {day: Date; type?: LogEventType; snakeId: str
     if (type === 'weight' && grams == null) return toastError('Enter a weight in grams');
     const body: CreateLogInput = {type, at: at.toISOString(), value: type === 'weight' ? grams : undefined};
     void run(async () => {
-      await api(`/snakes/${p.snakeId}/logs`, {body});
+      await sdk.snakes.addLog(p.snakeId, body);
       toastDone(`Logged for ${p.snakeName}: ${LOG_STYLE[type].label}`);
       p.onAdded(at);
     });

@@ -1,6 +1,5 @@
-import {api} from '../lib/client';
+import {sdk} from '../lib/client';
 import {useLocation} from 'wouter';
-import type {Snake} from '@snake/shared';
 import {LoadError} from '../lib/LoadError';
 import {SnakeForm} from '../components/snake/SnakeForm';
 import {Icon, useResource} from '@ex-operato/design-kit';
@@ -51,7 +50,7 @@ function useLeaveGuard(dirty: boolean) {
 }
 
 export default function EditSnake(p: {id: string}) {
-  const {data, error, loading, refetch} = useResource(p.id, id => api<Snake>(`/snakes/${id}`));
+  const {data, error, loading, refetch} = useResource(p.id, sdk.snakes.get);
   const [dirty, setDirty] = useState(false);
   const [, nav] = useLocation();
   const back = `/?snake=${p.id}`;

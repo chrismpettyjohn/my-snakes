@@ -1,9 +1,9 @@
 import {LoadError} from '../lib/LoadError';
-import {api, useRealtime} from '../lib/client';
+import {sdk, useRealtime} from '../lib/client';
+import type {SnakeStatus} from '@snake/shared';
 import {EmptyScene, SnakePic} from '../lib/art';
 import {CollectionTile, Icon} from '../lib/icons';
 import {useLocation, useSearchParams} from 'wouter';
-import type {Snake, SnakeStatus} from '@snake/shared';
 import {SnakeForm} from '../components/snake/SnakeForm';
 import {SnakeSheet} from '../components/snake/SnakeSheet';
 import {useReorder} from '../components/snake/useReorder';
@@ -12,21 +12,28 @@ import {VIEWS, Zones, isView} from '../components/snake/Zones';
 import {ActivitySheet} from '../components/snake/ActivitySheet';
 import {QuickLog, WEIGHT_GROUP} from '../components/snake/QuickLog';
 import {CollectionSheet} from '../components/snake/CollectionSheet';
-import {COLLAPSED_KEY, cycleHome, homeId, useHome} from '../lib/home';
 import {ZonePicker, type ZonePick} from '../components/snake/ZonePicker';
+import {COLLAPSED_KEY, currentHomeId, cycleHome, useHome} from '../lib/home';
 import {Button, EmptyState, IconTile, PageHead, Sheet, storage, useResource, useStoredState} from '@ex-operato/design-kit';
 
 const NONE: (SnakeStatus & {homeId: string})[] = [];
 
-const fromEach = async <T,>(ids: string, path: string) =>
-  (await Promise.all(ids.split(',').map(id => api<T[]>(`/homes/${id}/${path}`).then(l => l.map(x => ({...x, homeId: id})))))).flat();
+async function fromEachHome<T>(homeIds: string, load: (homeId: string) => Promise<T[]>) {
+  const lists = await Promise.all(
+    homeIds.split(',').map(async homeId => {
+      const items = await load(homeId);
+      return items.map(item => ({...item, homeId}));
+    }),
+  );
+  return lists.flat();
+}
 
 export default function Snakes() {
   const home = useHome();
   const {homes, showAll, current} = home;
   const scope = showAll ? homes.map(h => h.id).join(',') : home.homeId;
-  const statusRes = useResource(scope, ids => fromEach<SnakeStatus>(ids, 'status'));
-  const snakesRes = useResource(scope, ids => fromEach<Snake>(ids, 'snakes'));
+  const statusRes = useResource(scope, ids => fromEachHome(ids, sdk.homes.status));
+  const snakesRes = useResource(scope, ids => fromEachHome(ids, sdk.homes.snakes));
   const status = statusRes.data;
   const snakes = snakesRes.data;
   const refetchStatus = statusRes.refetch;
@@ -82,7 +89,7 @@ export default function Snakes() {
     items: status ?? NONE,
     container: rowsEl,
     save: async ids => {
-      await api(`/homes/${homeId()}/snakes/order`, {method: 'PUT', body: {ids}});
+      await sdk.homes.reorderSnakes(currentHomeId(), {ids});
       await refetchStatus();
       void snakesRes.refetch();
     },

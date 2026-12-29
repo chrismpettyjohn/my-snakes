@@ -8,7 +8,7 @@ import {ReadingService} from '../reading/reading.service';
 import {decryptSecret, encryptSecret} from '../common/crypto';
 import {JobService, type JobContext} from '../job/job.service';
 import {Inject, Injectable, Logger, type OnModuleInit} from '@nestjs/common';
-import {GOVEE_CHANNEL, type GoveeAccount, type ReadingInput} from '@snake/shared';
+import {GOVEE_CHANNEL, type GoveeAccount, type GoveeImport, type ReadingInput} from '@snake/shared';
 
 const POLL_MS = 5 * 60_000;
 const REMOVED = 'Not in Govee account';
@@ -54,7 +54,7 @@ export class GoveeService implements OnModuleInit {
     };
   }
 
-  async setKey(userId: string, apiKey: string, email: string) {
+  async setKey(userId: string, apiKey: string, email: string): Promise<GoveeImport> {
     const list = await govee.listDevices(apiKey);
     const {passwordHash} = await this.secrets(userId);
     if (!passwordHash) throw new Error(NO_PASSWORD);

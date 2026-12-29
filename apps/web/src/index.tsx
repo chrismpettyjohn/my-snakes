@@ -19,7 +19,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import {InstallGate} from './components/auth/InstallGate';
 import {Redirect, Route, Switch, useLocation} from 'wouter';
 import {ActingBanner} from './components/admin/ActingBanner';
-import {client, ensureMe, useAuth, useRealtime} from './lib/client';
+import {ensureMe, start, useAuth, useRealtime} from './lib/client';
 import {NotificationGate} from './components/auth/NotificationGate';
 import {Brand, Container, interceptLinks, Navbar} from '@ex-operato/design-kit';
 import {refetchHomes, useHome, useHomesFailed, useHomesLoading} from './lib/home';
@@ -71,7 +71,7 @@ function Layout(props: {children: ReactNode}) {
 
 const LoginRedirect = () => <Redirect to="/login" replace />;
 
-client.start();
+start();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

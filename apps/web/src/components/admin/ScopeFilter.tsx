@@ -1,22 +1,21 @@
 import {useState} from 'react';
-import {api} from '../../lib/client';
-import {fetchPage} from '../../lib/admin';
+import {sdk} from '../../lib/client';
 import {LoadCell} from '../../lib/LoadError';
-import type {AdminCollection, AdminRef, AdminUser} from '@snake/shared';
+import type {AdminNameKind, AdminRef} from '@snake/shared';
 import {Cell, Icon, ListSection, SearchField, Sheet, useResource} from '@ex-operato/design-kit';
 
-export type Scope = 'user' | 'collection' | 'snake';
+export type Scope = AdminNameKind;
+type SearchableScope = Exclude<Scope, 'snake'>;
 const LABEL: Record<Scope, string> = {user: 'User', collection: 'Collection', snake: 'Snake'};
 
 type Option = AdminRef & {detail: string};
 
-const search: Record<'user' | 'collection', (q: string) => Promise<Option[]>> = {
-  user: async q => (await fetchPage<AdminUser>('users', {q})).items.map(u => ({id: u.id, name: u.displayName, detail: u.email})),
-  collection: async q =>
-    (await fetchPage<AdminCollection>('collections', {q})).items.map(c => ({id: c.id, name: c.name, detail: c.members.map(m => m.name).join(', ')})),
+const search: Record<SearchableScope, (q: string) => Promise<Option[]>> = {
+  user: async q => (await sdk.admin.users({q})).items.map(u => ({id: u.id, name: u.displayName, detail: u.email})),
+  collection: async q => (await sdk.admin.collections({q})).items.map(c => ({id: c.id, name: c.name, detail: c.members.map(m => m.name).join(', ')})),
 };
 
-function Picker(p: {scope: 'user' | 'collection'; onPick: (id: string) => void; onClose: () => void}) {
+function Picker(p: {scope: SearchableScope; onPick: (id: string) => void; onClose: () => void}) {
   const [q, setQ] = useState('');
   const {data, error, refetch} = useResource(`q:${q.trim()}`, () => search[p.scope](q.trim()));
   return (
@@ -38,7 +37,7 @@ function Picker(p: {scope: 'user' | 'collection'; onPick: (id: string) => void; 
 export function ScopeFilter(p: {scope: Scope; value: string | null; onChange: (v: string | undefined) => void}) {
   const {scope, value} = p;
   const [open, setOpen] = useState(false);
-  const {data} = useResource(value, id => api<AdminRef>(`/admin/names/${scope}/${id}`).catch(() => null));
+  const {data} = useResource(value, id => sdk.admin.name(scope, id).catch(() => null));
   if (value)
     return (
       <button type="button" className="log-filter on" aria-label={`Remove ${LABEL[scope]} filter`} onClick={() => p.onChange(undefined)}>

@@ -4,7 +4,7 @@ import type {SnakeTokenService} from '../auth.tokens';
 import {and, count, desc, eq, inArray, sql} from 'drizzle-orm';
 import {adminUserColumns, toAdminUser} from './admin-list.service';
 import {adminLogins, bridges, homeMembers, homes, users} from '../db/schema';
-import type {AdminUserDetail, AdminUserInput, LoginAsResponse} from '@snake/shared';
+import type {AdminUserDetail, AdminUserInput, Created, LoginAsResponse} from '@snake/shared';
 import {BadRequestException, ConflictException, Inject, Injectable, NotFoundException} from '@nestjs/common';
 import {AuthService, BridgeService, passwordTokens, pushSubscriptions, RealtimeService, TokenService} from '@ex-operato/api-kit';
 
@@ -80,7 +80,7 @@ export class AdminUserService {
     };
   }
 
-  async create(input: AdminUserInput, ip: string): Promise<{id: string}> {
+  async create(input: AdminUserInput, ip: string): Promise<Created> {
     const user = await this.db
       .transaction(async tx => {
         const [u] = await tx.insert(users).values(input).returning({id: users.id});

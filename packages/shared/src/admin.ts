@@ -54,6 +54,9 @@ export type AdminUserInput = z.infer<typeof AdminUserInput>;
 export const AdminFlagInput = z.object({on: z.boolean()});
 export type AdminFlagInput = z.infer<typeof AdminFlagInput>;
 
+export const AdminNameKind = z.enum(['user', 'collection', 'snake']);
+export type AdminNameKind = z.infer<typeof AdminNameKind>;
+
 export interface AdminPage<T> {
   items: T[];
   total: number;

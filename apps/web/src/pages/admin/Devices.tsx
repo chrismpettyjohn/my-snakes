@@ -1,10 +1,11 @@
 import {useLocation} from 'wouter';
 import {ago} from '../../lib/format';
+import {sdk} from '../../lib/client';
 import {DeviceTile} from '../../lib/icons';
+import type {AdminDeviceState} from '@snake/shared';
 import {AdminList} from '../../components/admin/AdminList';
 import {Badge, Cell, MenuItem} from '@ex-operato/design-kit';
 import type {Filter} from '../../components/admin/FilterMenu';
-import type {AdminDevice, AdminDeviceState} from '@snake/shared';
 import {OptionsMenu} from '../../components/setting/OptionsMenu';
 
 const STATE: Record<AdminDeviceState, {label: string; tone?: 'warn' | 'bad'}> = {
@@ -28,9 +29,9 @@ const FILTERS: Filter[] = [
 export default function DevicesPage() {
   const [, nav] = useLocation();
   return (
-    <AdminList<AdminDevice>
+    <AdminList
       title="Devices"
-      list="devices"
+      load={sdk.admin.devices}
       noun="device"
       scopes={['user', 'collection', 'snake']}
       filters={FILTERS}

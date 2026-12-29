@@ -1,7 +1,7 @@
 import type {Request} from 'express';
-import {Public} from '@ex-operato/api-kit';
-import {bearerToken} from '@ex-operato/api-kit';
 import {WebhookService} from './webhook.service';
+import type {WebhookReceipt} from '@snake/shared';
+import {bearerToken, Public} from '@ex-operato/api-kit';
 import {Controller, HttpCode, Param, Post, Req, UnauthorizedException} from '@nestjs/common';
 
 @Controller()
@@ -11,7 +11,7 @@ export class WebhookController {
   @Post('webhook/:webhookId')
   @Public()
   @HttpCode(200)
-  receive(@Req() req: Request, @Param('webhookId') webhookId: string) {
+  receive(@Req() req: Request, @Param('webhookId') webhookId: string): Promise<WebhookReceipt> {
     const body = typeof req.body === 'string' ? req.body : '';
     const apiKey = findApiKey(req, body);
     if (!apiKey) throw new UnauthorizedException('Missing API key');

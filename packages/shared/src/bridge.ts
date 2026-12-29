@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import type {Bridge} from '@ex-operato/api-kit/contracts';
 
 const Mac = z
   .string()
@@ -133,4 +134,6 @@ export interface BridgeLogPage {
   before: string | null;
 }
 
-export type {Bridge, CreatedBridge} from '@ex-operato/api-kit/contracts';
+export interface LiveBridge extends Bridge {
+  online: boolean;
+}

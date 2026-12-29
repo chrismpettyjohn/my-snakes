@@ -1,6 +1,7 @@
 import {toast} from 'sonner';
-import {syncNow} from '../../lib/device';
+import {sdk} from '../../lib/client';
 import {useEffect, useState} from 'react';
+import {errorMessage} from '@snake/shared';
 import {Icon, MenuItem} from '@ex-operato/design-kit';
 
 const SYNCED_MS = 2_500;
@@ -19,12 +20,12 @@ export function SyncMenuItem(p: {deviceId: string; name: string; onSynced: () =>
   const sync = async () => {
     setS({phase: 'busy'});
     try {
-      await syncNow(p.deviceId);
+      await sdk.devices.sync(p.deviceId);
       setS({phase: 'done'});
       p.onSynced();
     } catch (e) {
       setS({phase: 'idle'});
-      toast.error(`Couldn’t sync ${p.name}`, {id: `sync:${p.deviceId}`, description: e instanceof Error ? e.message : String(e)});
+      toast.error(`Couldn’t sync ${p.name}`, {id: `sync:${p.deviceId}`, description: errorMessage(e)});
     }
   };
 

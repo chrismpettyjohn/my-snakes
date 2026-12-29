@@ -1,5 +1,6 @@
 import {toast, Toaster} from 'sonner';
 import {createPortal} from 'react-dom';
+import {errorMessage} from '@snake/shared';
 import {useEffect, useState, type ComponentProps} from 'react';
 import {FormSheet as KitFormSheet, Icon, IconTile, useAction as useKitAction, useSheetStack} from '@ex-operato/design-kit';
 
@@ -36,7 +37,7 @@ function readable(msg: string) {
 }
 
 export function toastError(e: unknown) {
-  const msg = readable(e instanceof Error ? e.message : String(e));
+  const msg = readable(errorMessage(e));
   if (msg) toast.error(msg, {id: msg});
 }
 

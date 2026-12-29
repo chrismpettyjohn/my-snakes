@@ -1,4 +1,5 @@
 import {DB, type Db} from '../db/db.module';
+import {toSnake} from '../husbandry/snake.service';
 import {GoveeService} from '../govee/govee.service';
 import {and, eq, inArray, notInArray} from 'drizzle-orm';
 import {ReadingService} from '../reading/reading.service';
@@ -35,7 +36,7 @@ export class DeviceService {
           assigns.filter(a => a.deviceId === d.id),
         ),
       ),
-      snakes: linkable.map(({s, collection}) => ({...s, collection})),
+      snakes: linkable.map(({s, collection}) => ({...toSnake(s), collection})),
     };
   }
 

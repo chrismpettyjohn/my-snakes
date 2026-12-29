@@ -1,6 +1,6 @@
-import {api} from '../../lib/client';
-import type {AdminUser} from '@snake/shared';
+import {sdk} from '../../lib/client';
 import {FormSheet, toastDone} from '../../lib/toast';
+import type {AdminUser, AdminUserInput} from '@snake/shared';
 import {Cell, formValue, ListSection} from '@ex-operato/design-kit';
 
 export function UserForm(p: {user?: AdminUser; onClose: () => void; onSaved: (id: string) => void}) {
@@ -12,9 +12,9 @@ export function UserForm(p: {user?: AdminUser; onClose: () => void; onSaved: (id
       doneLabel={user ? 'Save' : 'Create'}
       onClose={p.onClose}
       onSubmit={async e => {
-        const body = {displayName: formValue(e, 'name'), email: formValue(e, 'email')};
-        if (user) await api(`/admin/users/${user.id}`, {method: 'PUT', body});
-        const id = user?.id ?? (await api<{id: string}>('/admin/users', {body})).id;
+        const input: AdminUserInput = {displayName: formValue(e, 'name'), email: formValue(e, 'email')};
+        if (user) await sdk.admin.updateUser(user.id, input);
+        const id = user?.id ?? (await sdk.admin.createUser(input)).id;
         toastDone(user ? 'User saved' : 'User created');
         p.onSaved(id);
       }}

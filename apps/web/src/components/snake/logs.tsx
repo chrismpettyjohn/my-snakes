@@ -1,4 +1,4 @@
-import {api} from '../../lib/client';
+import {sdk} from '../../lib/client';
 import {dayKey} from '../../lib/date';
 import {clock} from '../../lib/format';
 import {useMemo, useState} from 'react';
@@ -7,7 +7,7 @@ import type {SnakeLog} from '@snake/shared';
 import {toastDone, useAction} from '../../lib/toast';
 import {CellContent, SwipeRow, useResource, vars} from '@ex-operato/design-kit';
 
-export function useLogs(p: {path: string; from: Date; to: Date; keep?: (l: SnakeLog) => boolean}) {
+export function useLogs(p: {of: 'homes' | 'snakes'; id: string; from: Date; to: Date; keep?: (l: SnakeLog) => boolean}) {
   const from = p.from.getTime();
   const to = p.to.getTime();
   const {
@@ -15,10 +15,9 @@ export function useLogs(p: {path: string; from: Date; to: Date; keep?: (l: Snake
     error,
     loading: fetching,
     refetch,
-  } = useResource(`${p.path}|${from}|${to}`, async key => {
-    const [path, f, t] = key.split('|');
-    const q = new URLSearchParams({from: new Date(Number(f)).toISOString(), to: new Date(Number(t)).toISOString()});
-    return {from: Number(f), rows: await api<SnakeLog[]>(`${path}/logs?${q}`)};
+  } = useResource({of: p.of, id: p.id, from, to}, async ({of, id, from, to}) => {
+    const range = {from: new Date(from).toISOString(), to: new Date(to).toISOString()};
+    return {from, rows: await sdk[of].logs(id, range)};
   });
   const loading = data?.from !== from;
   const keep = p.keep;
@@ -48,7 +47,7 @@ export function LogRows(p: {logs: SnakeLog[]; name?: (l: SnakeLog) => string | u
   const del = useAction();
   const remove = (l: SnakeLog) =>
     del.run(async () => {
-      await api(`/snakes/${l.snakeId}/logs/${l.id}`, {method: 'DELETE'});
+      await sdk.snakes.removeLog(l.snakeId, l.id);
       toastDone('Activity deleted');
       setOpenId(null);
       p.onDeleted();

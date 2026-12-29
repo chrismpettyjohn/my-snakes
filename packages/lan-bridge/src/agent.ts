@@ -101,7 +101,8 @@ interface Unit {
   reported: boolean;
 }
 
-type Read = {text: string; status: RawStatus} | {error: string; disabled?: boolean};
+type FailedRead = {error: string; disabled?: boolean};
+type Read = {text: string; status: RawStatus} | FailedRead;
 
 const units = new Map<string, Unit>();
 const disabledHosts = new Set<string>();
@@ -257,66 +258,79 @@ async function reportPaused() {
   }
 }
 
+function pause(u: Unit, message: string) {
+  u.paused = true;
+  u.reported = false;
+  log(message);
+}
+
+function readFailed(u: Unit, r: FailedRead) {
+  u.failures++;
+  u.lastError = r.error;
+  u.disabled = r.disabled;
+  if (r.disabled) {
+    return pause(
+      u,
+      `Pausing Herpstat ${u.mac} at ${u.host}: ${r.error}. ${ENABLE_RAWSTATUS}, then resume it from the dashboard. If it moved to a new address, run Scan from the bridge menu`,
+    );
+  }
+  if (u.failures >= MAX_ATTEMPTS) {
+    return pause(
+      u,
+      `Pausing Herpstat ${u.mac} at ${u.host} after ${u.failures} failed reads (${r.error}); if it moved to a new address, run Scan from the bridge menu, then resume it from the dashboard`,
+    );
+  }
+  const delay = retryDelay(u.failures);
+  u.retryAt = Date.now() + delay;
+  log(`Herpstat ${u.mac} at ${u.host}: ${r.error}; retry ${u.failures + 1}/${MAX_ATTEMPTS} in ${Math.round(delay / 1000)}s`);
+}
+
+function updateDetails(u: Unit, status: RawStatus): boolean {
+  const nickname = nicknameOf(status);
+  const outputs = status.system.numberofoutputs;
+  const firmware = firmwareOf(status);
+  if (firmware && firmware !== u.firmware) {
+    if (u.firmware) log(`Herpstat ${u.mac} firmware ${fw(u.firmware)} → ${fw(firmware)}`);
+    else log(`Herpstat ${u.mac} at ${u.host} is on ${fw(firmware)}`);
+  }
+  const changed = nickname !== u.nickname || outputs !== u.outputs || firmware !== u.firmware;
+  Object.assign(u, {nickname, outputs, firmware});
+  return changed;
+}
+
+function recovered(u: Unit) {
+  if (u.failures) log(`Herpstat ${u.mac} recovered at ${u.host}`);
+  u.failures = 0;
+  u.retryAt = 0;
+}
+
+async function pollUnit(u: Unit): Promise<{resync: boolean}> {
+  const r = await readStatus(u.host, READ_TIMEOUT_MS);
+  if (!('status' in r)) {
+    readFailed(u, r);
+    return {resync: false};
+  }
+  if (r.status.system.mac.toUpperCase() !== u.mac) {
+    remember(u.host, r.status);
+    return {resync: true};
+  }
+  const changed = updateDetails(u, r.status);
+  recovered(u);
+  try {
+    const sent = await agent.publish(BRIDGE_STATUS, {mac: u.mac, body: r.text});
+    return {resync: changed || !sent};
+  } catch (e) {
+    log(`Status for ${u.mac} failed: ${errorMessage(e)}`);
+    return {resync: changed};
+  }
+}
+
 async function poll(): Promise<{resync: boolean}> {
-  let resync = false;
   const now = Date.now();
-  await Promise.all(
-    [...units.values()]
-      .filter(u => !u.paused && u.retryAt <= now)
-      .map(async u => {
-        const r = await readStatus(u.host, READ_TIMEOUT_MS);
-        if (!('status' in r)) {
-          u.failures++;
-          u.lastError = r.error;
-          u.disabled = r.disabled;
-          if (r.disabled) {
-            u.paused = true;
-            u.reported = false;
-            log(
-              `Pausing Herpstat ${u.mac} at ${u.host}: ${r.error}. ${ENABLE_RAWSTATUS}, then resume it from the dashboard. If it moved to a new address, run Scan from the bridge menu`,
-            );
-          } else if (u.failures >= MAX_ATTEMPTS) {
-            u.paused = true;
-            u.reported = false;
-            log(
-              `Pausing Herpstat ${u.mac} at ${u.host} after ${u.failures} failed reads (${r.error}); if it moved to a new address, run Scan from the bridge menu, then resume it from the dashboard`,
-            );
-          } else {
-            u.retryAt = Date.now() + retryDelay(u.failures);
-            log(
-              `Herpstat ${u.mac} at ${u.host}: ${r.error}; retry ${u.failures + 1}/${MAX_ATTEMPTS} in ${Math.round(retryDelay(u.failures) / 1000)}s`,
-            );
-          }
-          return;
-        }
-        if (r.status.system.mac.toUpperCase() !== u.mac) {
-          remember(u.host, r.status);
-          resync = true;
-          return;
-        }
-        const firmware = firmwareOf(r.status);
-        if (firmware !== u.firmware) {
-          if (u.firmware && firmware) log(`Herpstat ${u.mac} firmware ${fw(u.firmware)} → ${fw(firmware)}`);
-          else if (firmware) log(`Herpstat ${u.mac} at ${u.host} is on ${fw(firmware)}`);
-        }
-        if (nicknameOf(r.status) !== u.nickname || r.status.system.numberofoutputs !== u.outputs || firmware !== u.firmware) {
-          u.nickname = nicknameOf(r.status);
-          u.outputs = r.status.system.numberofoutputs;
-          u.firmware = firmware;
-          resync = true;
-        }
-        if (u.failures) log(`Herpstat ${u.mac} recovered at ${u.host}`);
-        u.failures = 0;
-        u.retryAt = 0;
-        try {
-          if (!(await agent.publish(BRIDGE_STATUS, {mac: u.mac, body: r.text}))) resync = true;
-        } catch (e) {
-          log(`Status for ${u.mac} failed: ${errorMessage(e)}`);
-        }
-      }),
-  );
+  const due = [...units.values()].filter(u => !u.paused && u.retryAt <= now);
+  const results = await Promise.all(due.map(pollUnit));
   await reportPaused();
-  return {resync};
+  return {resync: results.some(r => r.resync)};
 }
 
 let nextDiscover = Infinity;
@@ -373,9 +387,7 @@ async function syncNow(u: Unit, requestId: string) {
     log(`Sync of Herpstat ${u.mac} failed: ${r.error}`);
     return agent.publish(BRIDGE_POLLED, {requestId, mac: u.mac, error: r.error});
   }
-  if (u.failures) log(`Herpstat ${u.mac} recovered at ${u.host}`);
-  u.failures = 0;
-  u.retryAt = 0;
+  recovered(u);
   return agent.publish(BRIDGE_POLLED, {requestId, mac: u.mac, body: r.text});
 }
 

@@ -1,7 +1,6 @@
 import {useLocation} from 'wouter';
-import {api} from '../../lib/client';
+import {sdk} from '../../lib/client';
 import {plural} from '../../lib/format';
-import type {AdminSnake} from '@snake/shared';
 import {yesNo} from '../../components/admin/FilterMenu';
 import {AdminList} from '../../components/admin/AdminList';
 import {OptionsMenu} from '../../components/setting/OptionsMenu';
@@ -9,11 +8,11 @@ import {Cell, MenuItem, useResource} from '@ex-operato/design-kit';
 
 export default function SnakesPage() {
   const [, nav] = useLocation();
-  const {data: species = []} = useResource(() => api<string[]>('/admin/species'));
+  const {data: species = []} = useResource(sdk.admin.species);
   return (
-    <AdminList<AdminSnake>
+    <AdminList
       title="Snakes"
-      list="snakes"
+      load={sdk.admin.snakes}
       noun="snake"
       scopes={['user', 'collection']}
       filters={[

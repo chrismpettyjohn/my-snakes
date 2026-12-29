@@ -60,6 +60,10 @@ export interface GoveeAccount {
   lastError: string | null;
 }
 
+export interface GoveeImport {
+  imported: number;
+}
+
 export type LinkableSnake = Snake & {collection: string};
 
 export interface DeviceList {

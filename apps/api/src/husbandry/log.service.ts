@@ -2,13 +2,24 @@ import {DB, type Db} from '../db/db.module';
 import {snakeLogs, snakes} from '../db/schema';
 import {AttemptService} from './attempt.service';
 import {Inject, Injectable} from '@nestjs/common';
-import type {CreateLogInput, LogRangeQuery} from '@snake/shared';
+import type {CreateLogInput, LogRangeQuery, SnakeLog} from '@snake/shared';
 import {and, desc, eq, getTableColumns, gte, lt, type SQL} from 'drizzle-orm';
 
 const MAX_LOGS = 200;
 const MAX_HOME_LOGS = 1000;
 const BACKDATE_MS = 24 * 60 * 60_000;
 const RESOLVE_WITHIN_MS = 3 * 24 * 60 * 60_000;
+
+type LogRow = typeof snakeLogs.$inferSelect;
+
+const toLog = (l: LogRow): SnakeLog => ({
+  id: l.id,
+  snakeId: l.snakeId,
+  type: l.type,
+  at: l.at.toISOString(),
+  value: l.value,
+  notes: l.notes,
+});
 
 @Injectable()
 export class LogService {
@@ -17,28 +28,30 @@ export class LogService {
     private attempt: AttemptService,
   ) {}
 
-  forSnake(snakeId: string, range: LogRangeQuery = {}) {
-    return this.db
+  async forSnake(snakeId: string, range: LogRangeQuery): Promise<SnakeLog[]> {
+    const rows = await this.db
       .select()
       .from(snakeLogs)
       .where(and(eq(snakeLogs.snakeId, snakeId), inRange(range)))
       .orderBy(desc(snakeLogs.at))
       .limit(MAX_LOGS);
+    return rows.map(toLog);
   }
 
-  forHome(homeId: string, range: LogRangeQuery = {}) {
-    return this.db
+  async forHome(homeId: string, range: LogRangeQuery): Promise<SnakeLog[]> {
+    const rows = await this.db
       .select(getTableColumns(snakeLogs))
       .from(snakeLogs)
       .innerJoin(snakes, eq(snakes.id, snakeLogs.snakeId))
       .where(and(eq(snakes.homeId, homeId), inRange(range)))
       .orderBy(desc(snakeLogs.at))
       .limit(MAX_HOME_LOGS);
+    return rows.map(toLog);
   }
 
-  async add(snakeId: string, userId: string, input: CreateLogInput) {
+  async add(snakeId: string, userId: string, input: CreateLogInput): Promise<SnakeLog> {
     const resolved = await this.resolveAttempt(snakeId, input);
-    if (resolved) return resolved;
+    if (resolved) return toLog(resolved);
     const [row] = await this.db
       .insert(snakeLogs)
       .values({
@@ -50,7 +63,7 @@ export class LogService {
         at: input.at ? new Date(input.at) : undefined,
       })
       .returning();
-    return row!;
+    return toLog(row!);
   }
 
   private async resolveAttempt(snakeId: string, input: CreateLogInput) {

@@ -1,18 +1,8 @@
-import {api} from './client';
 import {useCallback} from 'react';
 import {useSearchParams} from 'wouter';
-import type {AdminPage, JobStatus} from '@snake/shared';
+import type {JobStatus} from '@snake/shared';
 
 export type Params = Record<string, string | undefined>;
-
-export function withParams(path: string, params: Params) {
-  const q = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) if (v) q.set(k, v);
-  const qs = q.toString();
-  return qs ? `${path}?${qs}` : path;
-}
-
-export const fetchPage = <T>(list: string, params: Params) => api<AdminPage<T>>(withParams(`/admin/${list}`, params));
 
 export function useFilters() {
   const [params, setParams] = useSearchParams();

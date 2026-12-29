@@ -9,6 +9,7 @@ import {
   type AdminDevice,
   type AdminDeviceQuery,
   type AdminDeviceState,
+  type AdminNameKind,
   type AdminPage,
   type AdminRef,
   type AdminSnake,
@@ -202,7 +203,7 @@ export class AdminListService {
     };
   }
 
-  async name(kind: 'user' | 'collection' | 'snake', id: string): Promise<AdminRef | null> {
+  async name(kind: AdminNameKind, id: string): Promise<AdminRef | null> {
     const table = {
       user: () => this.db.select({id: users.id, name: users.displayName}).from(users).where(eq(users.id, id)),
       collection: () => this.db.select({id: homes.id, name: homes.name}).from(homes).where(eq(homes.id, id)),

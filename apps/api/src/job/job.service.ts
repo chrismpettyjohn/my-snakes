@@ -2,7 +2,7 @@ import {DB, type Db} from '../db/db.module';
 import {jobRuns, users} from '../db/schema';
 import {and, desc, eq, gte, inArray, lt, sql} from 'drizzle-orm';
 import {errorMessage, RealtimeService} from '@ex-operato/api-kit';
-import type {Job, JobEvent, JobRun, JobRunPage, JobRunQuery, JobSummary, JobTrigger} from '@snake/shared';
+import type {Created, Job, JobEvent, JobRun, JobRunPage, JobRunQuery, JobSummary, JobTrigger} from '@snake/shared';
 import {
   ConflictException,
   Inject,
@@ -179,7 +179,7 @@ export class JobService implements OnModuleInit, OnApplicationBootstrap, OnAppli
     return {items, before: rows.length > RUN_PAGE ? items.at(-1)!.id : null};
   }
 
-  async runNow(key: string, adminId: string): Promise<{id: string}> {
+  async runNow(key: string, adminId: string): Promise<Created> {
     const entry = this.entry(key);
     if (entry.running) throw new ConflictException(`${entry.job.name} is already running.`);
     return {id: String(await this.start(entry, 'manual', adminId))};

@@ -1,8 +1,8 @@
 import {useState} from 'react';
 import {useAction} from '../../lib/toast';
 import {LoadCell} from '../../lib/LoadError';
-import {api, useRealtime} from '../../lib/client';
-import {BRIDGE_LOG_LABEL, bridgeLogKinds, type BridgeLogKind, type BridgeLogLine, type BridgeLogPage} from '@snake/shared';
+import {sdk, useRealtime} from '../../lib/client';
+import {BRIDGE_LOG_LABEL, bridgeLogKinds, type BridgeLogKind, type BridgeLogPage} from '@snake/shared';
 import {Cell, cx, Icon, ListSection, Menu, MenuItem, MenuLabel, MenuSeparator, Sheet, useResource, useStoredState} from '@ex-operato/design-kit';
 
 type Filters = Partial<Record<BridgeLogKind, string>>;
@@ -15,43 +15,30 @@ const isFilter = (filters: Filters) => {
 const isBridgeFilter = isFilter(BRIDGE_FILTERS);
 const isActivityFilter = isFilter(ACTIVITY_FILTERS);
 
-const page = (path: string, kinds: string, before?: string) => {
-  const q = new URLSearchParams();
-  if (kinds) q.set('kinds', kinds);
-  if (before) q.set('before', before);
-  const qs = q.toString();
-  return api<BridgeLogPage>(`${path}${qs ? `?${qs}` : ''}`);
-};
+type LogSource = {source: 'bridges' | 'devices'; id: string};
 
 const isCutoff = (v: string): v is string => /^\d*$/.test(v);
 
 const stamp = (iso: string, second?: '2-digit') =>
   new Date(iso).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second});
 
-export function BridgeLogs(p: {
-  path: string;
-  title: string;
-  foot: string;
-  empty: string;
-  bridgeId?: string;
-  activity?: boolean;
-  onClose: () => void;
-}) {
-  const filters = p.activity ? ACTIVITY_FILTERS : BRIDGE_FILTERS;
+export function BridgeLogs(p: LogSource & {title: string; foot: string; empty: string; onClose: () => void}) {
+  const activity = p.source === 'devices';
+  const filters = activity ? ACTIVITY_FILTERS : BRIDGE_FILTERS;
   const options = Object.keys(filters) as BridgeLogKind[];
   const [stored, setStored] = useStoredState(
-    p.activity ? 'herpstat-activity-kinds' : 'bridge-log-kinds',
+    activity ? 'herpstat-activity-kinds' : 'bridge-log-kinds',
     '',
-    p.activity ? isActivityFilter : isBridgeFilter,
+    activity ? isActivityFilter : isBridgeFilter,
   );
   const kinds = bridgeLogKinds(stored);
   const toggle = (k: BridgeLogKind) => setStored(options.filter(o => (o === k ? !kinds.includes(o) : kinds.includes(o))).join(','));
   const summary = kinds.length ? kinds.map(k => filters[k]).join(', ') : 'All Events';
-  const [cutoff, setCutoff] = useStoredState(`bridge-log-cleared:${p.path}`, '', isCutoff);
+  const [cutoff, setCutoff] = useStoredState(`bridge-log-cleared:/bridge/${p.source}/${p.id}/logs`, '', isCutoff);
   const {run} = useAction();
   const clear = () =>
     run(async () => {
-      const newest = (await page(p.path, '')).items[0];
+      const newest = (await sdk[p.source].logs(p.id, {})).items[0];
       if (newest) setCutoff(newest.id);
     });
 
@@ -100,10 +87,9 @@ export function BridgeLogs(p: {
       >
         <LogLines
           key={stored}
-          path={p.path}
+          source={p.source}
+          id={p.id}
           kinds={stored}
-          bridgeId={p.bridgeId}
-          activity={p.activity}
           cutoff={cutoff}
           empty={cutoff ? 'Log cleared. New events will show up here.' : kinds.length ? `No ${summary.toLowerCase()} logged.` : p.empty}
         />
@@ -112,12 +98,14 @@ export function BridgeLogs(p: {
   );
 }
 
-function LogLines(p: {path: string; kinds: string; bridgeId?: string; activity?: boolean; cutoff: string; empty: string}) {
-  const {data, error, refetch} = useResource(`${p.path}|${p.kinds}`, () => page(p.path, p.kinds));
-  const [older, setOlder] = useState<{items: BridgeLogLine[]; before: string | null} | null>(null);
+function LogLines(p: LogSource & {kinds: string; cutoff: string; empty: string}) {
+  const activity = p.source === 'devices';
+  const load = (before?: string) => sdk[p.source].logs(p.id, {kinds: p.kinds, before});
+  const {data, error, refetch} = useResource({source: p.source, id: p.id, kinds: p.kinds}, () => load());
+  const [older, setOlder] = useState<BridgeLogPage | null>(null);
   const {busy, run} = useAction();
   useRealtime('bridge-logs', e => {
-    if (!p.bridgeId || e.bridgeId === p.bridgeId) void refetch();
+    if (activity || e.bridgeId === p.id) void refetch();
   });
 
   const latest = data?.items ?? [];
@@ -130,18 +118,18 @@ function LogLines(p: {path: string; kinds: string; bridgeId?: string; activity?:
   const loadOlder = () =>
     before &&
     run(async () => {
-      const next = await page(p.path, p.kinds, before);
+      const next = await load(before);
       setOlder(prev => ({items: [...(prev?.items ?? []), ...next.items], before: next.before}));
     });
 
   return (
     <>
       {lines.length ? (
-        <div className={cx('bridge-log', p.activity && 'plain')}>
+        <div className={cx('bridge-log', activity && 'plain')}>
           {lines.map(l => (
             <div key={l.id} className={cx('bridge-log-line', `kind-${l.kind}`)}>
-              <time dateTime={l.at}>{stamp(l.at, p.activity ? undefined : '2-digit')}</time>
-              {!p.activity && <span className="bridge-log-kind">{BRIDGE_LOG_LABEL[l.kind]}</span>}
+              <time dateTime={l.at}>{stamp(l.at, activity ? undefined : '2-digit')}</time>
+              {!activity && <span className="bridge-log-kind">{BRIDGE_LOG_LABEL[l.kind]}</span>}
               <span>{l.message}</span>
             </div>
           ))}

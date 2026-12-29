@@ -18,7 +18,7 @@ const RAW_MAX_HOURS = 24;
 interface Bucket {
   deviceId: string;
   channel: string;
-  metric: string;
+  metric: ClimateMetric;
   at: Date | string;
   avg: number;
   min: number;
@@ -53,26 +53,25 @@ export class ClimateService {
     const rows = await this.buckets([...new Set(links.map(l => l.deviceId))], hours, bucketMinutes);
 
     const series = new Map<string, ClimateSeries>();
-    const acc = new Map<string, {at: string; sum: number; n: number; min: number; max: number}>();
+    const totals = new Map<string, {seriesKey: string; at: string; sum: number; count: number; min: number; max: number}>();
     for (const r of rows) {
       const role = roleOf.get(`${r.deviceId}|${r.channel}`);
       if (!role) continue;
-      const metric = r.metric as ClimateMetric;
-      const sKey = `${role}|${metric}`;
-      if (!series.has(sKey)) series.set(sKey, {role, metric, points: []});
+      const {metric} = r;
+      const seriesKey = `${role}|${metric}`;
+      if (!series.has(seriesKey)) series.set(seriesKey, {role, metric, points: []});
       const at = new Date(r.at).toISOString();
-      const k = `${sKey}|${at}`;
-      const a = acc.get(k);
-      if (a) {
-        a.sum += r.avg;
-        a.n++;
-        a.min = Math.min(a.min, r.min);
-        a.max = Math.max(a.max, r.max);
-      } else acc.set(k, {at, sum: r.avg, n: 1, min: r.min, max: r.max});
+      const pointKey = `${seriesKey}|${at}`;
+      const total = totals.get(pointKey);
+      if (total) {
+        total.sum += r.avg;
+        total.count++;
+        total.min = Math.min(total.min, r.min);
+        total.max = Math.max(total.max, r.max);
+      } else totals.set(pointKey, {seriesKey, at, sum: r.avg, count: 1, min: r.min, max: r.max});
     }
-    for (const [k, a] of acc) {
-      const s = series.get(k.slice(0, k.lastIndexOf('|')))!;
-      s.points.push({at: a.at, avg: a.sum / a.n, min: a.min, max: a.max});
+    for (const {seriesKey, at, sum, count, min, max} of totals.values()) {
+      series.get(seriesKey)!.points.push({at, avg: sum / count, min, max});
     }
     for (const s of series.values()) s.points.sort((x, y) => (x.at < y.at ? -1 : 1));
     return {range, bucketMinutes, series: [...series.values()]};

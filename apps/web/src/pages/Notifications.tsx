@@ -5,7 +5,7 @@ import {LoadCell} from '../lib/LoadError';
 import {toastDone, useAction} from '../lib/toast';
 import type {UserNotification} from '@snake/shared';
 import {OptionsMenu} from '../components/setting/OptionsMenu';
-import {api, useRealtime, fetchInbox, markAllRead, markRead, setUnread} from '../lib/client';
+import {sdk, useRealtime, fetchInbox, markAllRead, markRead, setUnread} from '../lib/client';
 import {Cell, Icon, IconButton, ListSection, MenuItem, PageHead, useResource} from '@ex-operato/design-kit';
 
 export default function Notifications() {
@@ -42,7 +42,7 @@ export default function Notifications() {
     });
   const clearAll = () =>
     run(async () => {
-      await api('/notifications', {method: 'DELETE'});
+      await sdk.notifications.clear();
       toastDone('Notifications deleted');
       mutate(() => ({items: [], unread: 0}));
     });

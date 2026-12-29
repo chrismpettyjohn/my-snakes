@@ -1,7 +1,7 @@
 import {ago} from '../../lib/format';
 import type {Job} from '@snake/shared';
 import {LoadCell} from '../../lib/LoadError';
-import {api, useRealtime} from '../../lib/client';
+import {sdk, useRealtime} from '../../lib/client';
 import {duration, JOB_STATUS} from '../../lib/admin';
 import {Badge, Cell, ListSection, PageHead, useResource} from '@ex-operato/design-kit';
 
@@ -12,7 +12,7 @@ function detail(j: Job) {
 }
 
 export default function JobsPage() {
-  const {data: jobs, error, refetch} = useResource(() => api<Job[]>('/admin/jobs'));
+  const {data: jobs, error, refetch} = useResource(sdk.admin.jobs);
   useRealtime('jobs', () => void refetch());
   return (
     <>

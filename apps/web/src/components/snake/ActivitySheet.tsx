@@ -1,4 +1,4 @@
-import {api} from '../../lib/client';
+import {sdk} from '../../lib/client';
 import {QUICK_LOG} from './QuickLog';
 import {LOG_STYLE} from '../../lib/art';
 import {LogRows, useLogs} from './logs';
@@ -30,7 +30,7 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
   const keep = useCallback((l: SnakeLog) => items.some(it => it.type === l.type), [items]);
   const [selected, setSelected] = useState(() => midnight(new Date()));
   const month = monthOf(selected);
-  const logs = useLogs({path: `/snakes/${p.snakeId}`, from: month, to: addMonths(month, 1), keep});
+  const logs = useLogs({of: 'snakes', id: p.snakeId, from: month, to: addMonths(month, 1), keep});
   const changed = () => {
     void logs.refetch();
     p.onChange();
@@ -44,7 +44,7 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
     if (busy || (type === 'weight' && grams == null)) return;
     const body: CreateLogInput = {type, at: onDay(selected).toISOString(), value: type === 'weight' ? grams : undefined};
     void run(async () => {
-      await api(`/snakes/${p.snakeId}/logs`, {body});
+      await sdk.snakes.addLog(p.snakeId, body);
       toastDone(`Logged for ${p.snakeName}: ${LOG_STYLE[type].label}`);
       setWeight('');
       changed();

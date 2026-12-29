@@ -4,15 +4,13 @@ import {TILE} from '../../lib/icons';
 import {BridgeLogs} from './BridgeLogs';
 import {LoadCell} from '../../lib/LoadError';
 import {SettingSection} from './SettingSection';
-import {api, useRealtime} from '../../lib/client';
+import {sdk, useRealtime} from '../../lib/client';
 import {toastDone, useAction} from '../../lib/toast';
 import type {Bridge, CreatedBridge} from '@snake/shared';
 import {ActionSheet, Cell, CopyCell, Icon, IconButton, IconTile, ListSection, Sheet, StatusDot, useResource} from '@ex-operato/design-kit';
 
-type LiveBridge = Bridge & {online: boolean};
-
 export function BridgeSection(p: {onChange: () => void}) {
-  const {data: bridges, error, refetch} = useResource(() => api<LiveBridge[]>('/bridges'));
+  const {data: bridges, error, refetch} = useResource(sdk.bridges.list);
   useRealtime('devices', () => void refetch());
   const [created, setCreated] = useState<CreatedBridge | null>(null);
   const [menu, setMenu] = useState<Bridge | null>(null);
@@ -22,19 +20,19 @@ export function BridgeSection(p: {onChange: () => void}) {
 
   const add = () =>
     act(async () => {
-      setCreated(await api<CreatedBridge>('/bridges', {method: 'POST'}));
+      setCreated(await sdk.bridges.create());
     });
   const remove = (b: Bridge) =>
     confirm(`Remove ${b.hostname ?? 'this bridge'}? Its Herpstats stop reporting until another bridge picks them up.`) &&
     act(async () => {
-      await api(`/bridges/${b.id}`, {method: 'DELETE'});
+      await sdk.bridges.remove(b.id);
       toastDone('Bridge removed');
       void refetch();
     });
 
   const scan = (b: Bridge) =>
     act(async () => {
-      await api(`/bridge/bridges/${b.id}/scan`, {method: 'POST'});
+      await sdk.bridges.scan(b.id);
       setLogs(b);
     });
 
@@ -93,8 +91,8 @@ export function BridgeSection(p: {onChange: () => void}) {
 
       {logs && (
         <BridgeLogs
-          path={`/bridge/bridges/${logs.id}/logs`}
-          bridgeId={logs.id}
+          source="bridges"
+          id={logs.id}
           title={`${name(logs)} Logs`}
           foot="Newest first. Every line the bridge logged while it could reach MySnakes, including lines it held while offline."
           empty="No logs yet. Bridges on an older version start sending logs once they update."

@@ -1,6 +1,5 @@
-import type {SnakeStatus} from '@snake/shared';
-import {ageInMonths, openOffer} from '@snake/shared';
 import {Accordion, Cell, ListSection} from '@ex-operato/design-kit';
+import {ageInMonths, openOffer, type SnakeStatus} from '@snake/shared';
 import {ageText, ago, day, dueText, everyText, planFor} from '../../lib/format';
 
 export function Feeding(p: {s: SnakeStatus; onWeigh: () => void; onEdit: () => void}) {

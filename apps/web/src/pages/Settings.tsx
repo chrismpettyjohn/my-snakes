@@ -5,17 +5,16 @@ import {DeviceHead} from '../components/setting/DeviceHead';
 import {BridgeLogs} from '../components/setting/BridgeLogs';
 import {FormSheet, toastDone, useAction} from '../lib/toast';
 import {ChannelCell} from '../components/setting/ChannelCell';
-import {refetchHomes, selectHome, useHome} from '../lib/home';
 import {OptionsMenu} from '../components/setting/OptionsMenu';
-import {useRealtime, api, logout, useAuth} from '../lib/client';
+import {useRealtime, sdk, logout, useAuth} from '../lib/client';
 import {SyncMenuItem} from '../components/setting/SyncMenuItem';
 import {BridgeSection} from '../components/setting/BridgeSection';
 import {SettingSection} from '../components/setting/SettingSection';
 import {RawStatusSheet} from '../components/setting/RawStatusSheet';
 import {AccountSection} from '../components/setting/AccountSection';
 import {CollectionTile, DEVICE_GLYPH, DeviceTile, TILE} from '../lib/icons';
-import {assignSensor, fetchDevices, resumeSync, setHost} from '../lib/device';
-import {GOVEE_CHANNEL, type Device, type Member, type SensorRole} from '@snake/shared';
+import {currentHomeId, refetchHomes, selectHome, useHome} from '../lib/home';
+import {GOVEE_CHANNEL, type Device, type Member, type SensorRole, type SetGoveeKeyInput} from '@snake/shared';
 import {
   AccordionGroup,
   Avatar,
@@ -42,9 +41,9 @@ type SheetId = 'govee' | 'member' | 'home' | 'host';
 
 export default function Settings() {
   const {homes, homeId, current, isOwner} = useHome();
-  const {data, error, refetch} = useResource(homeId, fetchDevices);
+  const {data, error, refetch} = useResource(homeId, sdk.homes.devices);
   useRealtime('devices', () => void refetch());
-  const {data: members, error: membersError, refetch: refetchMembers} = useResource(homeId, id => api<Member[]>(`/homes/${id}/members`));
+  const {data: members, error: membersError, refetch: refetchMembers} = useResource(homeId, sdk.homes.members);
   useRealtime('homes', () => void refetchMembers());
   const herpstats = data?.devices.filter(d => d.kind === 'herpstat') ?? [];
   const govees = data?.devices.filter(d => d.kind === 'govee') ?? [];
@@ -64,9 +63,9 @@ export default function Settings() {
     const ask = leaving
       ? `Leave ${current?.name}? You won't see its snakes unless you're added again.`
       : `Remove ${m.displayName} from ${current?.name}? They'll stop seeing its snakes and alerts.`;
-    if (!confirm(ask)) return;
+    if (!homeId || !confirm(ask)) return;
     return runAction(async () => {
-      await api(`/homes/${homeId}/members/${m.id}`, {method: 'DELETE'});
+      await sdk.homes.removeMember(homeId, m.id);
       toastDone(leaving ? `You left ${current?.name}` : `${m.displayName} removed`);
       if (leaving) await refetchHomes();
       else await refetchMembers();
@@ -102,19 +101,16 @@ export default function Settings() {
           </MenuItem>
         )}
         {bridged && !d.syncPausedAt && <SyncMenuItem deviceId={d.id} name={d.name} onSynced={() => void refetch()} />}
-        {d.syncPausedAt && <MenuItem onSelect={() => run(() => resumeSync(d.id), `${d.name} syncing resumed`)}>Resume Syncing</MenuItem>}
-        <MenuItem
-          danger
-          onSelect={() => confirm(`Delete ${d.name} and its history?`) && run(() => api(`/devices/${d.id}`, {method: 'DELETE'}), `${d.name} deleted`)}
-        >
+        {d.syncPausedAt && <MenuItem onSelect={() => run(() => sdk.devices.resume(d.id), `${d.name} syncing resumed`)}>Resume Syncing</MenuItem>}
+        <MenuItem danger onSelect={() => confirm(`Delete ${d.name} and its history?`) && run(() => sdk.devices.remove(d.id), `${d.name} deleted`)}>
           Delete
         </MenuItem>
       </OptionsMenu>
     );
   };
   const syncGovee = async () => {
-    await api('/govee/refresh', {method: 'POST'});
-    const fresh = homeId ? await fetchDevices(homeId) : null;
+    await sdk.govee.refresh();
+    const fresh = homeId ? await sdk.homes.devices(homeId) : null;
     if (!fresh?.govee?.lastError) return;
     void refetch();
     throw new Error(fresh.govee.lastError);
@@ -124,7 +120,7 @@ export default function Settings() {
       <MenuItem onSelect={() => run(syncGovee, 'Govee synced')}>Sync Now</MenuItem>
       <MenuItem onSelect={() => setSheet('govee')}>Replace API Key</MenuItem>
       <MenuSeparator />
-      <MenuItem danger onSelect={() => confirm('Disconnect Govee?') && run(() => api('/govee', {method: 'DELETE'}), 'Govee disconnected')}>
+      <MenuItem danger onSelect={() => confirm('Disconnect Govee?') && run(sdk.govee.disconnect, 'Govee disconnected')}>
         Disconnect Govee
       </MenuItem>
     </OptionsMenu>
@@ -151,7 +147,7 @@ export default function Settings() {
       menu={p.menu && isOwner ? deviceMenu(p.d) : undefined}
       onAssign={(snakeId, role: SensorRole | null) =>
         run(
-          () => assignSensor({deviceId: p.d.id, channel: p.c.channel, snakeIds: snakeId ? [snakeId] : [], role}),
+          () => sdk.devices.assignSensor({deviceId: p.d.id, channel: p.c.channel, snakeIds: snakeId ? [snakeId] : [], role}),
           snakeId ? `Sensor linked to ${data?.snakes.find(s => s.id === snakeId)?.name ?? 'snake'}` : 'Sensor unlinked',
         )
       }
@@ -191,7 +187,7 @@ export default function Settings() {
                 menu={isOwner ? deviceMenu(d) : undefined}
               />
               {d.syncPausedAt && isOwner && (
-                <Cell action onClick={() => !busy && run(() => resumeSync(d.id), `${d.name} syncing resumed`)}>
+                <Cell action onClick={() => !busy && run(() => sdk.devices.resume(d.id), `${d.name} syncing resumed`)}>
                   Resume Syncing {d.name}
                 </Cell>
               )}
@@ -306,11 +302,11 @@ export default function Settings() {
 
       {activity && (
         <BridgeLogs
-          path={`/bridge/devices/${activity.id}/logs`}
+          source="devices"
+          id={activity.id}
           title={`${activity.name} Activity`}
           foot="Newest first. Only changes are listed."
           empty="No changes for this Herpstat yet."
-          activity
           onClose={() => setActivity(null)}
         />
       )}
@@ -321,8 +317,8 @@ export default function Settings() {
         title="Govee"
         onClose={() => setSheet(null)}
         onSubmit={e => {
-          const body = {email: formValue(e, 'email'), apiKey: formValue(e, 'apiKey')};
-          return submit(() => api('/govee', {method: 'PUT', body}), 'Govee account saved');
+          const input: SetGoveeKeyInput = {email: formValue(e, 'email'), apiKey: formValue(e, 'apiKey')};
+          return submit(() => sdk.govee.connect(input), 'Govee account saved');
         }}
         foot={
           <>
@@ -352,7 +348,7 @@ export default function Settings() {
         onClose={() => setSheet(null)}
         onSubmit={e => {
           const host = formValue(e, 'host');
-          return hostDevice ? submit(() => setHost(hostDevice.id, host), `${hostDevice.name} saved`) : Promise.resolve();
+          return hostDevice ? submit(() => sdk.devices.setHost(hostDevice.id, {host}), `${hostDevice.name} saved`) : Promise.resolve();
         }}
         foot={
           <>
@@ -383,7 +379,7 @@ export default function Settings() {
         onClose={() => setSheet(null)}
         onSubmit={async e => {
           const email = formValue(e, 'email');
-          await api(`/homes/${homeId}/members`, {body: {email}});
+          await sdk.homes.addMember(currentHomeId(), {email});
           toastDone(`${email} added`);
           void refetchMembers();
           setSheet(null);
@@ -401,7 +397,7 @@ export default function Settings() {
         onClose={() => setSheet(null)}
         onSubmit={async e => {
           const name = formValue(e, 'name');
-          const h = await api<{id: string}>('/homes', {body: {name}});
+          const h = await sdk.homes.create({name});
           toastDone(`${name} created`);
           await refetchHomes();
           selectHome(h.id);

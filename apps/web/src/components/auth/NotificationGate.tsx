@@ -2,10 +2,9 @@ import {AuthCardLogo} from './AuthForm';
 import {useAction} from '../../lib/toast';
 import {refetchHomes} from '../../lib/home';
 import {LoadError} from '../../lib/LoadError';
-import type {AppSettings} from '@snake/shared';
 import {useEffect, type ReactNode} from 'react';
 import {AuthCard, Button, useResource} from '@ex-operato/design-kit';
-import {api, enablePush, ensureMe, isIos, logout, syncPush, usePush, useRealtime} from '../../lib/client';
+import {enablePush, ensureMe, isIos, logout, sdk, syncPush, usePush, useRealtime} from '../../lib/client';
 
 function lede(support: ReturnType<typeof usePush.getState>['support']): ReactNode {
   switch (support) {
@@ -20,7 +19,7 @@ function lede(support: ReturnType<typeof usePush.getState>['support']): ReactNod
 export function NotificationGate(p: {children: ReactNode}) {
   const push = usePush();
   const {busy, run} = useAction();
-  const settings = useResource(() => api<AppSettings>('/app/settings'));
+  const settings = useResource(sdk.app.settings);
   useRealtime('homes', () => !settings.data && void settings.refetch());
 
   useEffect(() => {

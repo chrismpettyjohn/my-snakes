@@ -33,6 +33,14 @@ export default tseslint.config(
   },
   {...reactHooks.configs.flat['recommended-latest'], files: ['apps/web/**/*.{ts,tsx}']},
   {
+    files: ['apps/api/src/**/*.controller.ts'],
+    rules: {'@typescript-eslint/explicit-module-boundary-types': 'error'},
+  },
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    rules: {'no-restricted-globals': ['error', {name: 'fetch', message: 'Call the API through sdk from lib/client.'}]},
+  },
+  {
     files: ['**/*.cjs'],
     languageOptions: {sourceType: 'commonjs', globals: {__dirname: 'readonly', process: 'readonly', require: 'readonly', module: 'writable'}},
   },
@@ -42,6 +50,8 @@ export default tseslint.config(
     rules: {
       'local/no-comments': 'error',
       'no-unreachable': 'error',
+      'no-duplicate-imports': 'error',
+      'one-var': ['error', 'never'],
       'no-empty': ['error', {allowEmptyCatch: true}],
       eqeqeq: ['error', 'always', {null: 'ignore'}],
       'no-unused-expressions': 'off',

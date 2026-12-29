@@ -1,4 +1,4 @@
-import {api} from '../../lib/client';
+import {sdk} from '../../lib/client';
 import {LOG_STYLE} from '../../lib/art';
 import {MenuFit} from '../../lib/MenuFit';
 import type {LogEventType} from '@snake/shared';
@@ -61,7 +61,7 @@ export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => voi
   const locked = busy || !!done;
   const log = (type: LogEventType) =>
     run(async () => {
-      await api(`/snakes/${p.snakeId}/logs`, {body: {type}});
+      await sdk.snakes.addLog(p.snakeId, {type});
       toastDone(`Logged for ${p.name}: ${LOG_STYLE[type].label}`);
       setDone(type);
       p.onLogged?.();

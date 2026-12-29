@@ -141,8 +141,8 @@ export function useReorder<T extends {id: string}>(opts: Opts<T>) {
       if (!d) return;
       e.preventDefault();
       const ids = currentIds();
-      const i = ids.indexOf(id),
-        j = i + d;
+      const i = ids.indexOf(id);
+      const j = i + d;
       if (j < 0 || j >= ids.length) return;
       [ids[i], ids[j]] = [ids[j]!, ids[i]!];
       before = currentIds().join();

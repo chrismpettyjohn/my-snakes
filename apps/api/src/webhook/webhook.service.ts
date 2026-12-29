@@ -3,11 +3,11 @@ import {and, eq, sql} from 'drizzle-orm';
 import {timingSafeEqual} from 'node:crypto';
 import {LiveService} from '../common/live.service';
 import {DB, type Db, type Tx} from '../db/db.module';
-import type {WebhookProviderName} from '@snake/shared';
 import {DiscoveryService, Reflector} from '@nestjs/core';
 import {devices, rawUploads, webhooks} from '../db/schema';
 import {WEBHOOK_PROVIDER, type WebhookProvider} from './provider';
 import {NotificationService, randomToken} from '@ex-operato/api-kit';
+import type {WebhookProviderName, WebhookReceipt} from '@snake/shared';
 import {BadRequestException, Inject, Injectable, UnauthorizedException, type OnModuleInit} from '@nestjs/common';
 
 const MAX_RAW_PER_DEVICE = 200;
@@ -35,8 +35,8 @@ const safeHeaders = (headers: Record<string, unknown>, secret: string) =>
   JSON.parse(redact(JSON.stringify(Object.fromEntries(Object.entries(headers).filter(([k]) => !SECRET_HEADERS.includes(k.toLowerCase())))), secret));
 
 const sameKey = (a: string, b: string) => {
-  const x = Buffer.from(a),
-    y = Buffer.from(b);
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
@@ -94,7 +94,7 @@ export class WebhookService implements OnModuleInit {
     return this.ingest(webhook, device, {body, contentType, headers: {}});
   }
 
-  private async ingest(webhook: WebhookRow, device: DeviceRow, u: Pick<Delivery, 'body' | 'contentType' | 'headers'>) {
+  private async ingest(webhook: WebhookRow, device: DeviceRow, u: Pick<Delivery, 'body' | 'contentType' | 'headers'>): Promise<WebhookReceipt> {
     const provider = this.providers.get(webhook.provider);
     if (!provider || provider.deviceKind !== device.kind) throw new UnauthorizedException('Unknown webhook');
 

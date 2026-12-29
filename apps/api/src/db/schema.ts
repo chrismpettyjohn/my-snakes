@@ -1,5 +1,4 @@
-import {bridges} from '@ex-operato/api-kit';
-import {userColumns} from '@ex-operato/api-kit';
+import {bridges, userColumns} from '@ex-operato/api-kit';
 import {
   pgTable,
   pgMaterializedView,
@@ -30,6 +29,7 @@ import {
   type JobSummary,
   type JobTrigger,
   type Level,
+  type Metric,
   type SensorRole,
   type SnakeAvatar,
 } from '@snake/shared';
@@ -203,7 +203,7 @@ export const readings = pgTable(
       .notNull()
       .references(() => devices.id, {onDelete: 'cascade'}),
     channel: text('channel').notNull(),
-    metric: text('metric').notNull(),
+    metric: text('metric').$type<Metric>().notNull(),
     value: doublePrecision('value').notNull(),
     at: timestamp('at', {withTimezone: true}).notNull().defaultNow(),
   },
@@ -213,7 +213,7 @@ export const readings = pgTable(
 export const readings5m = pgMaterializedView('readings_5m', {
   deviceId: uuid('device_id').notNull(),
   channel: text('channel').notNull(),
-  metric: text('metric').notNull(),
+  metric: text('metric').$type<Metric>().notNull(),
   bucket: timestamp('bucket', {withTimezone: true}).notNull(),
   avg: doublePrecision('avg').notNull(),
   min: doublePrecision('min').notNull(),

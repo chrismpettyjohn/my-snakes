@@ -4,11 +4,11 @@ import {dateTime} from '../../lib/admin';
 import {ago, plural} from '../../lib/format';
 import {LoadCell} from '../../lib/LoadError';
 import {startActing} from '../../lib/acting';
-import {api, useAuth} from '../../lib/client';
+import {sdk, useAuth} from '../../lib/client';
+import type {AdminUserDetail} from '@snake/shared';
 import {ConfirmAlert} from '../../lib/ConfirmAlert';
 import {toastDone, useAction} from '../../lib/toast';
 import {UserForm} from '../../components/admin/UserForm';
-import type {AdminUserDetail, LoginAsResponse} from '@snake/shared';
 import {Avatar, Badge, Button, Cell, ListSection, PageHead, StatusDot, useResource} from '@ex-operato/design-kit';
 
 type Confirm = {message: string; action: string; run: () => Promise<unknown>};
@@ -26,7 +26,7 @@ export default function UserPage({id}: {id: string}) {
   const {busy, run} = useAction();
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState<Confirm | null>(null);
-  const {data: u, error, refetch} = useResource(() => api<AdminUserDetail>(`/admin/users/${id}`));
+  const {data: u, error, refetch} = useResource(() => sdk.admin.user(id));
   if (!u)
     return (
       <ListSection>
@@ -35,37 +35,35 @@ export default function UserPage({id}: {id: string}) {
     );
 
   const self = u.id === myId;
-  const path = `/admin/users/${id}`;
   const act = (done: string, fn: () => Promise<unknown>) =>
     run(async () => {
       await fn();
       toastDone(done);
       await refetch();
     });
-  const flag = (name: 'admin' | 'disabled', on: boolean) => api(`${path}/${name}`, {method: 'PUT', body: {on}});
-  const loginAs = () => run(async () => startActing(await api<LoginAsResponse>(`${path}/login`, {method: 'POST'})));
+  const loginAs = () => run(async () => startActing(await sdk.admin.loginAs(id)));
 
   const signOut = {
     message: `Sign ${u.displayName} out on every device? They won’t get notifications until they sign in again.`,
     action: 'Sign Out Everywhere',
-    run: () => act('Signed out everywhere', () => api(`${path}/sign-out`, {method: 'POST'})),
+    run: () => act('Signed out everywhere', () => sdk.admin.signOutUser(id)),
   };
   const disable = {
     message: `Disable ${u.displayName}? They’re signed out and can’t sign in. Nothing is deleted.`,
     action: 'Disable Account',
-    run: () => act('Account disabled', () => flag('disabled', true)),
+    run: () => act('Account disabled', () => sdk.admin.setDisabled(id, {on: true})),
   };
   const promote = {
     message: `Make ${u.displayName} an admin? They’ll be able to manage every user and log in as them.`,
     action: 'Make Admin',
-    run: () => act('Admin added', () => flag('admin', true)),
+    run: () => act('Admin added', () => sdk.admin.setAdmin(id, {on: true})),
   };
   const remove = {
     message: deleteMessage(u),
     action: 'Delete User',
     run: () =>
       run(async () => {
-        await api(path, {method: 'DELETE'});
+        await sdk.admin.removeUser(id);
         toastDone('User deleted');
         nav('/admin/users', {replace: true});
       }),
@@ -141,7 +139,7 @@ export default function UserPage({id}: {id: string}) {
       </ListSection>
 
       <ListSection title="Manage" foot={self ? 'You can’t disable, demote or delete your own account.' : undefined}>
-        <Cell action disabled={busy} onClick={() => act('Password email requested', () => api(`${path}/password-email`, {method: 'POST'}))}>
+        <Cell action disabled={busy} onClick={() => act('Password email requested', () => sdk.admin.sendPasswordEmail(id))}>
           Send Password Email
         </Cell>
         <Cell action disabled={busy} onClick={() => setConfirming(signOut)}>
@@ -149,11 +147,15 @@ export default function UserPage({id}: {id: string}) {
         </Cell>
         {!self && (
           <>
-            <Cell action disabled={busy} onClick={() => (u.isAdmin ? void act('Admin removed', () => flag('admin', false)) : setConfirming(promote))}>
+            <Cell
+              action
+              disabled={busy}
+              onClick={() => (u.isAdmin ? void act('Admin removed', () => sdk.admin.setAdmin(id, {on: false})) : setConfirming(promote))}
+            >
               {u.isAdmin ? 'Remove Admin' : 'Make Admin'}
             </Cell>
             {u.disabledAt ? (
-              <Cell action disabled={busy} onClick={() => act('Account enabled', () => flag('disabled', false))}>
+              <Cell action disabled={busy} onClick={() => act('Account enabled', () => sdk.admin.setDisabled(id, {on: false}))}>
                 Enable Account
               </Cell>
             ) : (

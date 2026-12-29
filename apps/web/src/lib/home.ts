@@ -1,14 +1,14 @@
 import {create} from 'zustand';
 import type {Home} from '@snake/shared';
 import {STORAGE_PREFIX} from './acting';
-import {api, token, useAuth} from './client';
+import {sdk, token, useAuth} from './client';
 import {createResourceStore, storage} from '@ex-operato/design-kit';
 
 const SELECTED_KEY = `${STORAGE_PREFIX}.home`;
 const ALL_KEY = `${STORAGE_PREFIX}.home.all`;
 export const COLLAPSED_KEY = 'collapsed';
 
-const homes = createResourceStore(() => api<Home[]>('/homes'), {key: token, watch: [useAuth]});
+const homes = createResourceStore(sdk.homes.list, {key: token, watch: [useAuth]});
 export const refetchHomes = homes.load;
 export const useHomesFailed = () => homes(s => !!s.error && !s.data);
 export const useHomesLoading = () => homes(s => s.loading);
@@ -44,7 +44,11 @@ const snapshot = () => {
   return view(homes.getState().data ?? [], selected, all);
 };
 
-export const homeId = () => snapshot().homeId;
+export function currentHomeId() {
+  const {homeId} = snapshot();
+  if (!homeId) throw new Error('Choose a collection first.');
+  return homeId;
+}
 
 export function useHome(): HomeView {
   const list = homes(s => s.data);

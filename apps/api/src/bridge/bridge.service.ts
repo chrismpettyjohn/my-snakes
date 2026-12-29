@@ -82,7 +82,7 @@ export class BridgeService {
   }
 
   async logs(userId: string, bridgeId: string, query: BridgeLogQuery): Promise<BridgeLogPage> {
-    if (!(await this.bridges.list(userId)).some(b => b.id === bridgeId)) throw new NotFoundException();
+    await this.requireBridge(userId, bridgeId);
     return this.logPage(eq(bridgeLogs.bridgeId, bridgeId), query);
   }
 
@@ -101,6 +101,10 @@ export class BridgeService {
       .filter(l => l.id < cursor && (!kinds.length || kinds.includes(l.kind)))
       .reverse();
     return toLogPage(changes.slice(0, LOG_PAGE + 1));
+  }
+
+  private async requireBridge(userId: string, bridgeId: string) {
+    if (!(await this.bridges.list(userId)).some(b => b.id === bridgeId)) throw new NotFoundException();
   }
 
   private async logPage(scope: SQL | undefined, query: BridgeLogQuery): Promise<BridgeLogPage> {
@@ -122,7 +126,7 @@ export class BridgeService {
   }
 
   async scan(userId: string, bridgeId: string) {
-    if (!(await this.bridges.list(userId)).some(b => b.id === bridgeId)) throw new NotFoundException();
+    await this.requireBridge(userId, bridgeId);
     if (!(await this.broker.send(bridgeId, BRIDGE_SCAN, {}))) throw new ServiceUnavailableException('The bridge is offline');
   }
 

@@ -1,16 +1,17 @@
 import {plural} from '../../lib/format';
 import {useAction} from '../../lib/toast';
 import {LoadCell} from '../../lib/LoadError';
+import type {AdminPage} from '@snake/shared';
 import {FilterMenu, type Filter} from './FilterMenu';
 import {ScopeFilter, type Scope} from './ScopeFilter';
+import {useFilters, type Params} from '../../lib/admin';
 import {useEffect, useState, type ReactNode} from 'react';
-import {fetchPage, useFilters, type Params} from '../../lib/admin';
 import {Cell, ListSection, PageHead, SearchField, useResource} from '@ex-operato/design-kit';
 
 const TYPING_MS = 250;
 
 type Row = {id: string};
-type ListProps<T> = {list: string; noun: string; row: (item: T) => ReactNode};
+type ListProps<T> = {load: (query: Params) => Promise<AdminPage<T>>; noun: string; row: (item: T) => ReactNode};
 
 export function AdminList<T extends Row>(p: ListProps<T> & {title: string; scopes?: Scope[]; filters: Filter[]; action?: ReactNode}) {
   const {params, set} = useFilters();
@@ -40,13 +41,13 @@ export function AdminList<T extends Row>(p: ListProps<T> & {title: string; scope
           ))}
         </div>
       </div>
-      <Rows key={JSON.stringify(query)} list={p.list} noun={p.noun} row={p.row} query={query} filtered={filtered} />
+      <Rows key={JSON.stringify(query)} load={p.load} noun={p.noun} row={p.row} query={query} filtered={filtered} />
     </>
   );
 }
 
 function Rows<T extends Row>(p: ListProps<T> & {query: Params; filtered: boolean}) {
-  const {data, error, refetch} = useResource(() => fetchPage<T>(p.list, p.query));
+  const {data, error, refetch} = useResource(() => p.load(p.query));
   const [more, setMore] = useState<T[]>([]);
   const {busy, run} = useAction();
   if (!data)
@@ -58,7 +59,7 @@ function Rows<T extends Row>(p: ListProps<T> & {query: Params; filtered: boolean
   const items = [...data.items, ...more];
   const loadMore = () =>
     run(async () => {
-      const next = await fetchPage<T>(p.list, {...p.query, offset: String(items.length)});
+      const next = await p.load({...p.query, offset: String(items.length)});
       setMore(prev => [...prev, ...next.items]);
     });
   return (

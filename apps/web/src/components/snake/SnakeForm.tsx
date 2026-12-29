@@ -1,6 +1,6 @@
 import {DateCell} from './DateCell';
-import {api} from '../../lib/client';
-import {homeId} from '../../lib/home';
+import {sdk} from '../../lib/client';
+import {currentHomeId} from '../../lib/home';
 import {SnakePicPicker} from './SnakePicPicker';
 import {ConfirmAlert} from '../../lib/ConfirmAlert';
 import {useEffect, useState, type FormEvent} from 'react';
@@ -91,23 +91,22 @@ function LevelInput(p: {label: string; unit: '°F' | '%'; value: number | null; 
 }
 
 export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void; onDirty?: (dirty: boolean) => void}) {
-  const a = p.snake;
-  const [species, setSpecies] = useState(a?.species ?? '');
-  const [name, setName] = useState(a?.name ?? '');
-  const [gender, setGender] = useState<Gender | null>(a?.gender ?? null);
-  const [birthday, setBirthday] = useState(a?.hatchDate ?? '');
-  const [overrides, setOverrides] = useState(() => levelOverrides(a));
+  const {snake, onDirty} = p;
+  const [species, setSpecies] = useState(snake?.species ?? '');
+  const [name, setName] = useState(snake?.name ?? '');
+  const [gender, setGender] = useState<Gender | null>(snake?.gender ?? null);
+  const [birthday, setBirthday] = useState(snake?.hatchDate ?? '');
+  const [overrides, setOverrides] = useState(() => levelOverrides(snake));
   const levels = levelsFor(overrides, species.trim());
   const defaults = speciesLevels(species.trim());
   const setLevel = (k: Level) => (v: number | null) => setOverrides(o => withLevel(o, k, v, species.trim()));
   const resetLevels = (keys: Level[]) => setOverrides(o => keys.reduce((x, k) => withLevel(x, k, defaults[k], species.trim()), o));
-  const [custom, setCustom] = useState(!!a?.species && !findSpecies(a.species));
-  const [pic, setPic] = useState<Pick<Snake, 'photo' | 'avatar'>>({photo: a?.photo ?? null, avatar: a?.avatar ?? null});
+  const [custom, setCustom] = useState(!!snake?.species && !findSpecies(snake.species));
+  const [pic, setPic] = useState<Pick<Snake, 'photo' | 'avatar'>>({photo: snake?.photo ?? null, avatar: snake?.avatar ?? null});
   const [deleting, setDeleting] = useState(false);
   const {busy, run} = useAction();
   const preset = findSpecies(species.trim());
 
-  const {onDirty} = p;
   const current = JSON.stringify([name, species, gender, birthday, overrides, pic]);
   const [initial, setInitial] = useState(current);
   const dirty = current !== initial;
@@ -140,19 +139,19 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
       ...overrides,
     };
     void run(async () => {
-      if (a) await api(`/snakes/${a.id}`, {method: 'PUT', body});
-      else await api(`/homes/${homeId()}/snakes`, {body});
-      toastDone(a ? `${body.name} saved` : `${body.name} added`);
+      if (snake) await sdk.snakes.update(snake.id, body);
+      else await sdk.homes.createSnake(currentHomeId(), body);
+      toastDone(snake ? `${body.name} saved` : `${body.name} added`);
       setInitial(current);
       p.onDone();
     });
   }
 
   function remove() {
-    if (!a) return;
+    if (!snake) return;
     void run(async () => {
-      await api(`/snakes/${a.id}`, {method: 'DELETE'});
-      toastDone(`${a.name} deleted`);
+      await sdk.snakes.remove(snake.id);
+      toastDone(`${snake.name} deleted`);
       p.onDone(true);
     });
   }
@@ -171,7 +170,7 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
               required
               placeholder="Required"
               value={name}
-              data-autofocus={!a || undefined}
+              data-autofocus={!snake || undefined}
               onChange={e => setName(e.currentTarget.value)}
             />
           }
@@ -242,19 +241,19 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
       ))}
 
       <div className="form-actions">
-        <Button type="submit" block disabled={busy || (!!a && !dirty)}>
-          {a ? 'Save' : 'Add Snake'}
+        <Button type="submit" block disabled={busy || (!!snake && !dirty)}>
+          {snake ? 'Save' : 'Add Snake'}
         </Button>
-        {a && (
+        {snake && (
           <Button variant="danger" block disabled={busy} onClick={() => setDeleting(true)}>
             Delete Snake
           </Button>
         )}
       </div>
-      {a && (
+      {snake && (
         <ConfirmAlert
           open={deleting}
-          message={`Delete ${a.name} and its history? This can't be undone.`}
+          message={`Delete ${snake.name} and its history? This can't be undone.`}
           action="Delete"
           onConfirm={remove}
           onClose={() => setDeleting(false)}

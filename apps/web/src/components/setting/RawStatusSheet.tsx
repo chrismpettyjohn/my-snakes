@@ -1,20 +1,19 @@
-import {api} from '../../lib/client';
+import {sdk} from '../../lib/client';
 import {SnakePic} from '../../lib/art';
+import {errorMessage, prettyRawStatus, type Device} from '@snake/shared';
 import {Cell, ListSection, Sheet, useResource} from '@ex-operato/design-kit';
-import {prettyRawStatus, type Device, type RawStatusUpload} from '@snake/shared';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit', second: '2-digit'});
 
 export function RawStatusSheet(p: {device: Device; onClose: () => void}) {
-  const id = p.device.id;
-  const {data, loading, error, refetch} = useResource(id, () => api<RawStatusUpload>(`/bridge/devices/${id}/raw-status`));
+  const {data, loading, error, refetch} = useResource(p.device.id, sdk.devices.rawStatus);
 
   return (
     <Sheet open title={`${p.device.name} Status`} onClose={p.onClose} width={720}>
       <ListSection foot={data ? `Read from the unit at ${time(data.receivedAt)}.` : undefined}>
         {!!error && !loading && (
           <>
-            <div className="dk-cell dk-error">{error instanceof Error ? error.message : String(error)}</div>
+            <div className="dk-cell dk-error">{errorMessage(error)}</div>
             <Cell action onClick={() => void refetch()}>
               Try Again
             </Cell>

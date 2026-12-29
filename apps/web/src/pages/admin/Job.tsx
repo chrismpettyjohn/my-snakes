@@ -1,11 +1,11 @@
 import {ago} from '../../lib/format';
 import {useEffect, useState} from 'react';
 import {LoadCell} from '../../lib/LoadError';
-import {api, useRealtime} from '../../lib/client';
+import {sdk, useRealtime} from '../../lib/client';
 import {toastDone, useAction} from '../../lib/toast';
 import {FilterMenu, type Filter} from '../../components/admin/FilterMenu';
 import {JobStatus, type Job, type JobRun, type JobRunPage} from '@snake/shared';
-import {dateTime, duration, JOB_STATUS, useFilters, withParams, type Params} from '../../lib/admin';
+import {dateTime, duration, JOB_STATUS, useFilters, type Params} from '../../lib/admin';
 import {Accordion, Badge, Button, Cell, ListSection, PageHead, StatusDot, useResource} from '@ex-operato/design-kit';
 
 const FILTERS: Filter[] = [
@@ -49,7 +49,7 @@ function NextRun({job}: {job: Job}) {
 export default function JobPage({jobKey}: {jobKey: string}) {
   const {params, set} = useFilters();
   const {busy, run} = useAction();
-  const {data: jobs, error, refetch} = useResource(() => api<Job[]>('/admin/jobs'));
+  const {data: jobs, error, refetch} = useResource(sdk.admin.jobs);
   useRealtime('jobs', e => {
     if (e.type === 'ready' || e.job === jobKey) void refetch();
   });
@@ -63,7 +63,7 @@ export default function JobPage({jobKey}: {jobKey: string}) {
 
   const runNow = () =>
     run(async () => {
-      await api(`/admin/jobs/${jobKey}/run`, {method: 'POST'});
+      await sdk.admin.runJob(jobKey);
       toastDone(`${job.name} started`);
     });
   const query: Params = {};
@@ -93,7 +93,7 @@ export default function JobPage({jobKey}: {jobKey: string}) {
 }
 
 function Runs(p: {jobKey: string; query: Params}) {
-  const load = (before?: string) => api<JobRunPage>(withParams(`/admin/jobs/${p.jobKey}/runs`, {...p.query, before}));
+  const load = (before?: string) => sdk.admin.jobRuns(p.jobKey, {...p.query, before});
   const {data, error, refetch} = useResource(() => load());
   const [older, setOlder] = useState<JobRunPage | null>(null);
   const {busy, run} = useAction();
