@@ -30,13 +30,15 @@ export default function Snakes() {
   const status = statusRes.data;
   const snakes = snakesRes.data;
   const refetchStatus = statusRes.refetch;
-  useRealtime('status', e => {
-    if (e.type === 'ready' || (scope ?? '').split(',').includes(String(e.homeId))) void refetchStatus();
-  });
   const refresh = () => {
     void refetchStatus();
     void snakesRes.refetch();
   };
+  useRealtime('status', e => {
+    if (e.type !== 'ready' && !(scope ?? '').split(',').includes(String(e.homeId))) return;
+    if (e.type === 'ready' || e.edited) refresh();
+    else void refetchStatus();
+  });
   const byId = useMemo(() => new Map((snakes ?? []).map(a => [a.id, a])), [snakes]);
   const homeOf = (snakeId: string) => status?.find(s => s.id === snakeId)?.homeId;
   const homeName = (id: string) => homes.find(h => h.id === id)?.name;

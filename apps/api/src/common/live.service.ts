@@ -18,7 +18,7 @@ export class LiveService {
   }
 
   homeChanged(homeId: string) {
-    void this.notifyHomes([homeId]).catch(e => this.log.warn(`home ping failed: ${errorMessage(e)}`));
+    void this.notifyHomes([homeId], true).catch(e => this.log.warn(`home ping failed: ${errorMessage(e)}`));
   }
 
   devicesChanged(userId: string) {
@@ -36,12 +36,12 @@ export class LiveService {
     await this.notifyHomes(homes.map(h => h.homeId));
   }
 
-  private async notifyHomes(homeIds: string[]) {
+  private async notifyHomes(homeIds: string[], edited = false) {
     if (!homeIds.length) return;
     const members = await this.db
       .select({userId: homeMembers.userId, homeId: homeMembers.homeId})
       .from(homeMembers)
       .where(inArray(homeMembers.homeId, homeIds));
-    for (const m of members) this.realtime.notify(m.userId, {type: 'status', homeId: m.homeId});
+    for (const m of members) this.realtime.notify(m.userId, {type: 'status', homeId: m.homeId, edited});
   }
 }
