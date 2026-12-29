@@ -65,7 +65,12 @@ export class LogService {
       .set({type: input.type, at, value: input.value, notes: input.notes ?? open.notes})
       .where(and(eq(snakeLogs.id, open.id), eq(snakeLogs.type, 'offered')))
       .returning();
-    return row;
+    if (row) return row;
+    const [answered] = await this.db
+      .select()
+      .from(snakeLogs)
+      .where(and(eq(snakeLogs.id, open.id), eq(snakeLogs.type, input.type)));
+    return answered;
   }
 
   async remove(snakeId: string, id: string) {
