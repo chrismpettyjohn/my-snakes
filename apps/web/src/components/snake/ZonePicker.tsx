@@ -1,184 +1,110 @@
+import {useState} from 'react';
 import {Climate} from './Climate';
 import {sdk} from '../../lib/client';
 import {useHome} from '../../lib/home';
-import {plural} from '../../lib/format';
-import {Fragment, useState} from 'react';
+import {SensorGroup} from './SensorGroup';
+import {ZONE_GLYPH} from '../../lib/icons';
 import {LoadCell} from '../../lib/LoadError';
-import {toastDone, useAction} from '../../lib/toast';
-import {DeviceTile, ZONE_GLYPH} from '../../lib/icons';
-import {Accordion, AccordionGroup, Cell, Icon, ListSection, Sheet, SheetHero, useResource, vars} from '@ex-operato/design-kit';
-import {ROLE_KIND, ROLE_LABEL, type Device, type DeviceChannel, type SensorRole, type Snake, type SnakeStatus} from '@snake/shared';
+import {ROLE_KIND, ROLE_LABEL, type DeviceList} from '@snake/shared';
+import {isLinked, useSensorLink, type Sensor, type ZonePick} from './useSensorLink';
+import {AccordionGroup, Cell, ListSection, Sheet, SheetHero, useResource, vars} from '@ex-operato/design-kit';
 
-export type ZonePick = {s: SnakeStatus; role: SensorRole; homeId?: string; snake?: Snake};
+type DevicesResource = {data: DeviceList | undefined; error: unknown; refetch: () => Promise<unknown>};
 
-export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onChange: () => void}) {
-  const current = useHome().homeId;
-  const pickHome = p.pick ? (p.pick.homeId ?? current) : null;
-  const data = useResource(pickHome && p.pick ? {homeId: pickHome, snakeId: p.pick.s.id, role: p.pick.role} : null, ({homeId}) =>
-    sdk.homes.devices(homeId),
-  );
-  const {busy, run} = useAction();
-
-  const kind = p.pick ? ROLE_KIND[p.pick.role] : undefined;
-  const devices = (data.data?.devices ?? []).filter(d => d.kind === kind && d.channels.length);
-  const chans = devices.flatMap(d => d.channels.map(c => ({d, c})));
-  const isCurrent = (c: DeviceChannel) => !!p.pick && c.snakeIds.includes(p.pick.s.id) && c.role === p.pick.role;
-  const linked = chans.some(({c}) => isCurrent(c));
+function SensorPicker(p: {pick: ZonePick; devices: DevicesResource; link: ReturnType<typeof useSensorLink>; onClose: () => void}) {
+  const {pick} = p;
+  const [showAssigned, setShowAssigned] = useState(false);
+  const kind = ROLE_KIND[pick.role];
   const herp = kind === 'herpstat';
-  const sharedWith = (c: DeviceChannel) => {
-    const others = c.snakeIds.filter(id => id !== p.pick?.s.id).length;
-    return others ? `Also used by ${plural(others, 'other snake')}` : undefined;
+  const devices = (p.devices.data?.devices ?? []).filter(d => d.kind === kind && d.channels.length);
+  const sensors = devices.flatMap(d => d.channels.map(c => ({d, c})));
+  const group = {
+    pick,
+    showAssigned,
+    busy: p.link.busy,
+    onToggleAssigned: () => setShowAssigned(!showAssigned),
+    onChoose: (sensor: Sensor) => void p.link.choose(pick, sensors, sensor),
   };
-  const [showAll, setShowAll] = useState(false);
-  const [pickedFor, setPickedFor] = useState(p.pick);
-  if (pickedFor !== p.pick) {
-    setPickedFor(p.pick);
-    if (p.pick) setShowAll(false);
-  }
-  const visible = (c: DeviceChannel) => showAll || isCurrent(c) || !sharedWith(c);
-  type Chan = {d: Device; c: DeviceChannel};
-  const more = (cs: Chan[]) => {
-    const hidden = cs.filter(({c}) => !visible(c)).length;
-    return (
-      (showAll || hidden > 0) && (
-        <Cell className="acc-more" onClick={() => setShowAll(!showAll)} title={showAll ? 'Hide assigned' : `Show assigned (${hidden})`} />
-      )
-    );
-  };
-  const group = (key: string, kind: Device['kind'], name: string, cs: Chan[], title: (x: Chan) => string) => {
-    const hit = cs.find(({c}) => isCurrent(c));
-    return (
-      <Accordion
-        key={key}
-        label={
-          <span className="acc-lead">
-            <DeviceTile kind={kind} />
-            {name}
+  return (
+    <div>
+      <SheetHero
+        art={
+          <span className="pick-ic" style={vars({'--c': `var(--zone-${pick.role})`})}>
+            {ZONE_GLYPH[pick.role]()}
           </span>
         }
-        value={hit && title(hit)}
-      >
-        {cs
-          .filter(({c}) => visible(c))
-          .map(({d, c}) => (
-            <Fragment key={`${d.id}:${c.channel}`}>{row(d, c, title({d, c}))}</Fragment>
-          ))}
-        {more(cs)}
-      </Accordion>
-    );
-  };
-  const assign = (d: Device, c: DeviceChannel, snakeIds: string[], role: SensorRole | null) =>
-    sdk.devices.assignSensor({deviceId: d.id, channel: c.channel, snakeIds, role: snakeIds.length ? role : null});
-
-  const choose = (target: {d: Device; c: DeviceChannel} | null) =>
-    run(async () => {
-      const {s, role} = p.pick!;
-      const taken = target && target.c.role !== role && sharedWith(target.c);
-      if (taken && !confirm(`${taken} as ${target.c.role ? ROLE_LABEL[target.c.role] : 'another zone'}. Using it here unlinks it there. Continue?`))
-        return;
-      try {
-        if (target && !isCurrent(target.c)) {
-          const {d, c} = target;
-          await assign(d, c, c.role === role ? [...new Set([...c.snakeIds, s.id])] : [s.id], role);
+        title={ROLE_LABEL[pick.role]}
+        sub={
+          <>
+            {pick.s.name}
+            {devices.length > 0 && <> · {herp ? 'Choose a Herpstat output' : 'Choose a Govee sensor'}</>}
+          </>
         }
-        for (const {d, c} of chans) {
-          if (isCurrent(c) && c !== target?.c)
-            await assign(
-              d,
-              c,
-              c.snakeIds.filter(id => id !== s.id),
-              c.role,
-            );
-        }
-      } catch (e) {
-        void data.refetch();
-        p.onChange();
-        throw e;
-      }
-      if (!target) toastDone(`${ROLE_LABEL[role]} sensor unlinked from ${s.name}`);
-      else if (!isCurrent(target.c)) toastDone(`${ROLE_LABEL[role]} sensor linked to ${s.name}`);
-      p.onChange();
-      p.onClose();
-    });
+      />
 
-  const row = (d: Device, c: DeviceChannel, title: string) => (
-    <Cell
-      className={isCurrent(c) ? 'on' : undefined}
-      disabled={busy}
-      onClick={() => void choose({d, c})}
-      style={vars({'--c': `var(--zone-${p.pick!.role})`})}
-      lead={<span className="chan-ic">{herp ? Icon.plug() : Icon.droplet()}</span>}
-      title={title}
-      detail={sharedWith(c)}
-      checked={isCurrent(c)}
-    />
-  );
+      {pick.s.zones[pick.role] && (
+        <Climate snakeId={pick.s.id} species={pick.s.species} snake={pick.snake} zones={pick.s.zones} roles={[pick.role]} />
+      )}
 
-  const pk = p.pick;
-  return (
-    <Sheet open={!!pk} onClose={p.onClose} title="Sensor">
-      {pk && (
-        <div>
-          <SheetHero
-            art={
-              <span className="pick-ic" style={vars({'--c': `var(--zone-${pk.role})`})}>
-                {ZONE_GLYPH[pk.role]()}
-              </span>
-            }
-            title={ROLE_LABEL[pk.role]}
-            sub={
-              <>
-                {pk.s.name}
-                {devices.length > 0 && <> · {herp ? 'Choose a Herpstat output' : 'Choose a Govee sensor'}</>}
-              </>
-            }
-          />
+      {!p.devices.data && (
+        <ListSection>
+          <LoadCell what="sensors" error={p.devices.error} onRetry={p.devices.refetch} />
+        </ListSection>
+      )}
 
-          {pk.s.zones[pk.role] && <Climate snakeId={pk.s.id} species={pk.s.species} snake={pk.snake} zones={pk.s.zones} roles={[pk.role]} />}
-
-          {!data.data && (
-            <ListSection>
-              <LoadCell what="sensors" error={data.error} onRetry={data.refetch} />
-            </ListSection>
-          )}
-
-          {devices.length > 0 && (
-            <AccordionGroup>
-              <ListSection>
-                {herp
-                  ? devices.map(d =>
-                      group(
-                        d.id,
-                        d.kind,
-                        d.name,
-                        d.channels.map(c => ({d, c})),
-                        ({c}) => c.label ?? c.channel,
-                      ),
-                    )
-                  : group('govee', 'govee', 'Govee', chans, ({d}) => d.name)}
-              </ListSection>
-            </AccordionGroup>
-          )}
-
-          <ListSection
-            foot={
-              <>
-                Add or rename devices in{' '}
-                <a href="/settings" onClick={p.onClose}>
-                  Settings
-                </a>
-                .
-              </>
-            }
-          >
-            {linked && (
-              <Cell danger disabled={busy} onClick={() => void choose(null)}>
-                Unlink sensor
-              </Cell>
+      {devices.length > 0 && (
+        <AccordionGroup>
+          <ListSection>
+            {herp ? (
+              devices.map(d => (
+                <SensorGroup
+                  key={d.id}
+                  {...group}
+                  kind={d.kind}
+                  name={d.name}
+                  sensors={d.channels.map(c => ({d, c}))}
+                  titleOf={({c}) => c.label ?? c.channel}
+                />
+              ))
+            ) : (
+              <SensorGroup {...group} kind="govee" name="Govee" sensors={sensors} titleOf={({d}) => d.name} />
             )}
           </ListSection>
-        </div>
+        </AccordionGroup>
       )}
+
+      <ListSection
+        foot={
+          <>
+            Add or rename devices in{' '}
+            <a href="/settings" onClick={p.onClose}>
+              Settings
+            </a>
+            .
+          </>
+        }
+      >
+        {sensors.some(({c}) => isLinked(pick, c)) && (
+          <Cell danger disabled={p.link.busy} onClick={() => void p.link.choose(pick, sensors, null)}>
+            Unlink sensor
+          </Cell>
+        )}
+      </ListSection>
+    </div>
+  );
+}
+
+export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onChange: () => void}) {
+  const {pick, onChange, onClose} = p;
+  const current = useHome().homeId;
+  const pickHome = pick ? (pick.homeId ?? current) : null;
+  const devices = useResource(pickHome && pick ? {homeId: pickHome, snakeId: pick.s.id, role: pick.role} : null, ({homeId}) =>
+    sdk.homes.devices(homeId),
+  );
+  const link = useSensorLink({onFailed: () => void devices.refetch(), onChange, onClose});
+  return (
+    <Sheet open={!!pick} onClose={onClose} title="Sensor">
+      {pick && <SensorPicker pick={pick} devices={devices} link={link} onClose={onClose} />}
     </Sheet>
   );
 }

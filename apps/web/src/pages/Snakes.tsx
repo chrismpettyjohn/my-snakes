@@ -10,10 +10,11 @@ import {useSnakes} from '../components/snake/useSnakes';
 import {SnakeSheet} from '../components/snake/SnakeSheet';
 import {SnakesHead} from '../components/snake/SnakesHead';
 import {useReorder} from '../components/snake/useReorder';
-import {ZonePicker, type ZonePick} from '../components/snake/ZonePicker';
+import {ZonePicker} from '../components/snake/ZonePicker';
 import {useCollapsed} from '../components/snake/useCollapsed';
 import {useSnakeView} from '../components/snake/useSnakeView';
 import {ActivitySheet} from '../components/snake/ActivitySheet';
+import type {ZonePick} from '../components/snake/useSensorLink';
 import {Button, EmptyState, Sheet} from '@ex-operato/design-kit';
 import {CollectionSheet} from '../components/snake/CollectionSheet';
 
