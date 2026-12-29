@@ -1,5 +1,6 @@
 import * as schema from './db/schema';
 import {migrator} from './db/migrate';
+import {APP_FILTER} from '@nestjs/core';
 import {SnakeAuthHooks} from './auth.hooks';
 import {HomeModule} from './home/home.module';
 import {setupTimescale} from './db/timescale';
@@ -16,6 +17,7 @@ import {SIGNUP_DISABLED, env, kitOptions} from './config';
 import {HerpstatModule} from './herpstat/herpstat.module';
 import {agentSource, agentVersion} from '@snake/lan-bridge';
 import {HusbandryModule} from './husbandry/husbandry.module';
+import {DatabaseErrorFilter} from './common/database-error.filter';
 import {Module, RequestMethod, type DynamicModule, type MiddlewareConsumer, type NestModule} from '@nestjs/common';
 import {
   ApiKitModule,
@@ -58,6 +60,7 @@ const authModule: DynamicModule = {...kitAuth, providers: [...(kitAuth.providers
     BridgeModule,
   ],
   controllers: [AppController],
+  providers: [{provide: APP_FILTER, useClass: DatabaseErrorFilter}],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
