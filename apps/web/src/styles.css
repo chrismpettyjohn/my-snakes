@@ -1285,7 +1285,7 @@ button.date-title {
 
 .bridge-log-kind {
   flex: none;
-  width: 10ch;
+  width: 14ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1526,6 +1526,17 @@ button.renamable {
 .dk-menu-pop.up {
   top: auto;
   bottom: calc(100% + 6px);
+}
+
+@media (max-width: 640px) {
+  .bridge-log-line {
+    flex-wrap: wrap;
+    gap: 0 12px;
+    padding: 6px 0;
+  }
+  .bridge-log-line > :last-child {
+    flex: 1 0 100%;
+  }
 }
 
 @media (max-height: 480px) {
