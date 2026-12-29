@@ -1,6 +1,7 @@
 import * as schema from './db/schema';
 import {migrator} from './db/migrate';
 import {APP_FILTER} from '@nestjs/core';
+import {JobModule} from './job/job.module';
 import {SnakeAuthHooks} from './auth.hooks';
 import {HomeModule} from './home/home.module';
 import {setupTimescale} from './db/timescale';
@@ -50,6 +51,7 @@ const authModule: DynamicModule = {...kitAuth, providers: [...(kitAuth.providers
       install: {url: 'https://raw.githubusercontent.com/chrismpettyjohn/my-snakes/main/packages/lan-bridge/install', localPath: env.bridgePath},
     }),
     CommonModule,
+    JobModule,
     ReadingModule,
     HomeModule,
     HusbandryModule,

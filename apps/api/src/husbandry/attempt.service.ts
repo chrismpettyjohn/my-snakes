@@ -1,9 +1,10 @@
 import {alias} from 'drizzle-orm/pg-core';
 import {DB, type Db} from '../db/db.module';
 import {homeMembers, snakeLogs, snakes} from '../db/schema';
+import {JobService, type JobContext} from '../job/job.service';
 import {and, eq, gt, gte, inArray, notExists, or} from 'drizzle-orm';
+import {Inject, Injectable, type OnModuleInit} from '@nestjs/common';
 import {errorMessage, NotificationService} from '@ex-operato/api-kit';
-import {Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown} from '@nestjs/common';
 
 const HOUR_MS = 60 * 60_000;
 const REMIND_EVERY_MS = 8 * HOUR_MS;
@@ -13,23 +14,21 @@ const SWEEP_MS = 5 * 60_000;
 type OpenAttempt = {id: string; snakeId: string; homeId: string; name: string};
 
 @Injectable()
-export class AttemptService implements OnApplicationBootstrap, OnApplicationShutdown {
-  private readonly log = new Logger('Attempts');
-  private timer?: Timer;
-  private running = false;
-
+export class AttemptService implements OnModuleInit {
   constructor(
     @Inject(DB) private db: Db,
     private notifications: NotificationService,
+    private jobs: JobService,
   ) {}
 
-  onApplicationBootstrap() {
-    this.timer = setInterval(() => void this.sweep(), SWEEP_MS);
-    void this.sweep();
-  }
-
-  onApplicationShutdown() {
-    clearInterval(this.timer);
+  onModuleInit() {
+    this.jobs.register({
+      key: 'feeding-reminders',
+      name: 'Feeding Reminders',
+      description: 'Asks whether a snake ate when an offered feeding has no result after 8 hours.',
+      everyMs: SWEEP_MS,
+      run: ctx => this.sweep(ctx),
+    });
   }
 
   async openFor(snakeId: string) {
@@ -41,41 +40,33 @@ export class AttemptService implements OnApplicationBootstrap, OnApplicationShut
     return row;
   }
 
-  async sweep(now = new Date()) {
-    if (this.running) return;
-    this.running = true;
-    try {
-      const open = await this.db
-        .select({
-          id: snakeLogs.id,
-          userId: homeMembers.userId,
-          snakeId: snakes.id,
-          homeId: snakes.homeId,
-          name: snakes.name,
-          at: snakeLogs.at,
-          remindedAt: snakeLogs.remindedAt,
-        })
-        .from(snakeLogs)
-        .innerJoin(snakes, eq(snakes.id, snakeLogs.snakeId))
-        .innerJoin(homeMembers, and(eq(homeMembers.homeId, snakes.homeId), eq(homeMembers.userId, snakeLogs.userId)))
-        .where(this.isOpen())
-        .orderBy(snakes.position, snakes.name);
-      for (const userId of new Set(open.map(a => a.userId))) {
-        const attempts = open.filter(a => a.userId === userId);
-        const dueWithin = (ms: number) => attempts.filter(a => (a.remindedAt ?? a.at).getTime() + REMIND_EVERY_MS <= now.getTime() + ms);
-        if (!dueWithin(0).length) continue;
-        await this.remind(userId, dueWithin(GROUP_WINDOW_MS), now).catch(e =>
-          this.log.warn(`feeding reminder for ${userId} failed: ${errorMessage(e)}`),
-        );
-      }
-    } catch (e) {
-      this.log.warn(`sweep: ${errorMessage(e)}`);
-    } finally {
-      this.running = false;
+  private async sweep(ctx: JobContext) {
+    const now = new Date();
+    const open = await this.db
+      .select({
+        id: snakeLogs.id,
+        userId: homeMembers.userId,
+        snakeId: snakes.id,
+        homeId: snakes.homeId,
+        name: snakes.name,
+        at: snakeLogs.at,
+        remindedAt: snakeLogs.remindedAt,
+      })
+      .from(snakeLogs)
+      .innerJoin(snakes, eq(snakes.id, snakeLogs.snakeId))
+      .innerJoin(homeMembers, and(eq(homeMembers.homeId, snakes.homeId), eq(homeMembers.userId, snakeLogs.userId)))
+      .where(this.isOpen())
+      .orderBy(snakes.position, snakes.name);
+    ctx.count('open feedings', open.length);
+    for (const userId of new Set(open.map(a => a.userId))) {
+      const attempts = open.filter(a => a.userId === userId);
+      const dueWithin = (ms: number) => attempts.filter(a => (a.remindedAt ?? a.at).getTime() + REMIND_EVERY_MS <= now.getTime() + ms);
+      if (!dueWithin(0).length) continue;
+      await this.remind(userId, dueWithin(GROUP_WINDOW_MS), now, ctx).catch(e => ctx.fail(`Reminder failed: ${errorMessage(e)}`, {userId}));
     }
   }
 
-  private async remind(userId: string, attempts: OpenAttempt[], now: Date) {
+  private async remind(userId: string, attempts: OpenAttempt[], now: Date, ctx: JobContext) {
     const ids = attempts.map(a => a.id);
     const claimed = await this.db
       .update(snakeLogs)
@@ -93,6 +84,8 @@ export class AttemptService implements OnApplicationBootstrap, OnApplicationShut
       body: `You offered food to ${whom}. Did they eat or refuse?`,
       url: activityUrl(pending),
     });
+    ctx.count('reminders sent');
+    ctx.info(`Reminded: Did ${who} eat?`, {userId});
   }
 
   private isOpen() {

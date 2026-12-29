@@ -2,8 +2,9 @@ import {DB, type Db} from '../db/db.module';
 import {StatusService} from './status.service';
 import {and, eq, inArray, isNull, lt} from 'drizzle-orm';
 import {homeMembers, homes, snakeAlerts} from '../db/schema';
+import {JobService, type JobContext} from '../job/job.service';
+import {Inject, Injectable, type OnModuleInit} from '@nestjs/common';
 import {errorMessage, NotificationService} from '@ex-operato/api-kit';
-import {Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown} from '@nestjs/common';
 
 const SWEEP_MS = 60_000;
 const CLEAR_MS = 30 * 60_000;
@@ -11,42 +12,34 @@ const CLEAR_MS = 30 * 60_000;
 type SnakeAlerts = Awaited<ReturnType<StatusService['withAlerts']>>[number];
 
 @Injectable()
-export class AlertService implements OnApplicationBootstrap, OnApplicationShutdown {
-  private readonly log = new Logger('Alerts');
-  private timer?: Timer;
-  private running = false;
-
+export class AlertService implements OnModuleInit {
   constructor(
     @Inject(DB) private db: Db,
     private status: StatusService,
     private notifications: NotificationService,
+    private jobs: JobService,
   ) {}
 
-  onApplicationBootstrap() {
-    this.timer = setInterval(() => void this.sweep(), SWEEP_MS);
-    void this.sweep();
+  onModuleInit() {
+    this.jobs.register({
+      key: 'snake-alerts',
+      name: 'Snake Alerts',
+      description: 'Checks every snake’s readings and notifies collection members when something needs attention.',
+      everyMs: SWEEP_MS,
+      run: ctx => this.sweep(ctx),
+    });
   }
 
-  onApplicationShutdown() {
-    clearInterval(this.timer);
-  }
-
-  async sweep(now = new Date()) {
-    if (this.running) return;
-    this.running = true;
-    try {
-      for (const {id} of await this.db.select({id: homes.id}).from(homes)) {
-        await this.checkHome(id, now).catch(e => this.log.warn(`alerts for home ${id} failed: ${errorMessage(e)}`));
-      }
-      await this.db.delete(snakeAlerts).where(lt(snakeAlerts.seenAt, new Date(now.getTime() - CLEAR_MS)));
-    } catch (e) {
-      this.log.warn(`sweep: ${errorMessage(e)}`);
-    } finally {
-      this.running = false;
+  private async sweep(ctx: JobContext) {
+    const now = new Date();
+    for (const {id} of await this.db.select({id: homes.id}).from(homes)) {
+      ctx.count('collections checked');
+      await this.checkHome(id, now, ctx).catch(e => ctx.fail(`Alert check failed: ${errorMessage(e)}`, {homeId: id}));
     }
+    await this.db.delete(snakeAlerts).where(lt(snakeAlerts.seenAt, new Date(now.getTime() - CLEAR_MS)));
   }
 
-  private async checkHome(homeId: string, now: Date) {
+  private async checkHome(homeId: string, now: Date, ctx: JobContext) {
     const due: {id: string; name: string; texts: string[]}[] = [];
     for (const s of await this.status.withAlerts(homeId)) {
       const texts = await this.claimDue(s, now);
@@ -55,14 +48,19 @@ export class AlertService implements OnApplicationBootstrap, OnApplicationShutdo
     if (!due.length) return;
     const one = due.length === 1;
     const members = await this.db.select({userId: homeMembers.userId}).from(homeMembers).where(eq(homeMembers.homeId, homeId));
+    const title = one ? `${due[0]!.name} needs attention` : `${due.length} snakes need attention`;
     for (const {userId} of members) {
       await this.notifications
         .notify(userId, {
-          title: one ? `${due[0]!.name} needs attention` : `${due.length} snakes need attention`,
+          title,
           body: due.map(d => (one ? d.texts.join('\n') : `${d.name}: ${d.texts.join('; ')}`)).join('\n'),
           url: `/activity?home=${homeId}&snakes=${due.map(d => d.id).join(',')}&view=full`,
         })
-        .catch(e => this.log.warn(`alert for ${userId} failed: ${errorMessage(e)}`));
+        .then(() => {
+          ctx.count('notifications sent');
+          ctx.info(`Notified: ${title}`, {userId, homeId});
+        })
+        .catch(e => ctx.fail(`Notification failed: ${errorMessage(e)}`, {userId, homeId}));
     }
   }
 

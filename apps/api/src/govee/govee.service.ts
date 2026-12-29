@@ -6,8 +6,9 @@ import {LiveService} from '../common/live.service';
 import {govee, type GoveeDevice} from './govee.client';
 import {ReadingService} from '../reading/reading.service';
 import {decryptSecret, encryptSecret} from '../common/crypto';
+import {JobService, type JobContext} from '../job/job.service';
+import {Inject, Injectable, Logger, type OnModuleInit} from '@nestjs/common';
 import {GOVEE_CHANNEL, type GoveeAccount, type ReadingInput} from '@snake/shared';
-import {Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown} from '@nestjs/common';
 
 const POLL_MS = 5 * 60_000;
 const REMOVED = 'Not in Govee account';
@@ -17,28 +18,30 @@ const UNREADABLE = 'Saved Govee API key can’t be read. Replace the API key.';
 const NO_DATA = 'No temperature/humidity in response';
 
 type GoveeRow = typeof devices.$inferSelect;
+type PollResult = {updated: number; error: string | null};
 type Secrets = Pick<typeof users.$inferSelect, 'passwordHash'> & {keyEnc: string | null};
 
 @Injectable()
-export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdown {
+export class GoveeService implements OnModuleInit {
   private log = new Logger('Govee');
-  private timer?: Timer;
-  private running = false;
-  private inFlight = new Map<string, Promise<void>>();
+  private inFlight = new Map<string, Promise<PollResult>>();
   private readonly rekeying = new Map<string, Promise<void>>();
 
   constructor(
     @Inject(DB) private db: Db,
     private reading: ReadingService,
     private live: LiveService,
+    private jobs: JobService,
   ) {}
 
-  onApplicationBootstrap() {
-    this.timer = setInterval(() => void this.pollAll(), POLL_MS);
-    void this.pollAll();
-  }
-  onApplicationShutdown() {
-    clearInterval(this.timer);
+  onModuleInit() {
+    this.jobs.register({
+      key: 'govee-sync',
+      name: 'Govee Sync',
+      description: 'Reads every connected Govee account and records its temperatures and humidity.',
+      everyMs: POLL_MS,
+      run: ctx => this.pollAll(ctx),
+    });
   }
 
   async account(userId: string): Promise<GoveeAccount> {
@@ -96,24 +99,25 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
     await this.updateUser(userId, {goveeApiKeyEnc: null, goveeAccountEmail: null, goveeLastError: null});
   }
 
-  async pollAll() {
-    if (this.running) return;
-    this.running = true;
-    try {
-      const rows = await this.db.select({id: users.id}).from(users).where(isNotNull(users.goveeApiKeyEnc));
-      for (const u of rows) await this.pollUser(u.id).catch(e => this.log.warn(`user ${u.id}: ${errorMessage(e)}`));
-    } catch (e) {
-      this.log.warn(`poll: ${errorMessage(e)}`);
-    } finally {
-      this.running = false;
+  private async pollAll(ctx: JobContext) {
+    const rows = await this.db.select({id: users.id}).from(users).where(isNotNull(users.goveeApiKeyEnc));
+    for (const {id: userId} of rows) {
+      ctx.count('accounts');
+      try {
+        const {updated, error} = await this.pollUser(userId);
+        ctx.count('sensors updated', updated);
+        if (error) ctx.fail(error, {userId});
+      } catch (e) {
+        ctx.fail(errorMessage(e), {userId});
+      }
     }
   }
 
-  async pollUser(userId: string, opts: {fresh?: boolean} = {}): Promise<void> {
+  async pollUser(userId: string, opts: {fresh?: boolean} = {}): Promise<PollResult> {
     const running = this.inFlight.get(userId);
     if (running) {
       if (!opts.fresh) return running;
-      await running.catch(() => {});
+      await running.catch(() => undefined);
       const next = this.inFlight.get(userId);
       if (next) return next;
     }
@@ -124,10 +128,10 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
     return p;
   }
 
-  private async doPoll(userId: string) {
+  private async doPoll(userId: string): Promise<PollResult> {
     await this.rekeying.get(userId);
     const owner = await this.secrets(userId);
-    if (!owner.keyEnc) return;
+    if (!owner.keyEnc) return {updated: 0, error: null};
 
     let apiKey: string | null;
     let inAccount: Set<string>;
@@ -145,6 +149,7 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
       .select()
       .from(devices)
       .where(and(eq(devices.ownerId, userId), eq(devices.kind, 'govee')));
+    let updated = 0;
     let failed = 0;
     for (const d of devs) {
       if (!d.externalId || !d.model) continue;
@@ -153,7 +158,7 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
         continue;
       }
       try {
-        await this.pollSensor(apiKey, d);
+        if (await this.pollSensor(apiKey, d)) updated++;
       } catch (e) {
         failed++;
         const msg = errorMessage(e);
@@ -162,23 +167,29 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
       }
     }
 
-    await this.updateUser(userId, {
-      goveeLastSyncAt: new Date(),
-      goveeLastError: failed ? `${failed} of ${inAccount.size} sensors failed to update` : null,
-    });
+    const error = failed ? `${failed} of ${inAccount.size} sensors failed to update` : null;
+    await this.updateUser(userId, {goveeLastSyncAt: new Date(), goveeLastError: error});
+    return {updated, error};
   }
 
-  private async pollSensor(apiKey: string, d: GoveeRow) {
+  private async pollSensor(apiKey: string, d: GoveeRow): Promise<boolean> {
     const s = await govee.sensorState(apiKey, {sku: d.model!, device: d.externalId!});
-    if (s.online === false) return this.setDevice(d.id, {lastError: OFFLINE});
+    if (s.online === false) {
+      await this.setDevice(d.id, {lastError: OFFLINE});
+      return false;
+    }
     const rows: ReadingInput[] = [];
     if (s.tempF !== undefined) rows.push({channel: GOVEE_CHANNEL, metric: 'temp_f', value: s.tempF});
     if (s.humidity !== undefined) rows.push({channel: GOVEE_CHANNEL, metric: 'humidity', value: s.humidity});
-    if (!rows.length) return this.setDevice(d.id, {lastError: NO_DATA});
+    if (!rows.length) {
+      await this.setDevice(d.id, {lastError: NO_DATA});
+      return false;
+    }
     const now = new Date();
     await this.reading.record(d.id, rows, now);
     await this.setDevice(d.id, {lastSeenAt: now, lastError: null});
     this.live.readingsArrived(d.id);
+    return true;
   }
 
   private async secrets(userId: string): Promise<Secrets> {
@@ -191,12 +202,13 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
     return decryptSecret(keyEnc, passwordHash).catch(() => null);
   }
 
-  private async setUserError(userId: string, msg: string) {
+  private async setUserError(userId: string, msg: string): Promise<PollResult> {
     this.log.warn(`user ${userId}: ${msg}`);
     await this.db
       .update(users)
       .set({goveeLastError: msg})
       .where(and(eq(users.id, userId), isNotNull(users.goveeApiKeyEnc)));
+    return {updated: 0, error: msg};
   }
 
   private async syncDevices(userId: string, list: GoveeDevice[]) {
