@@ -5,6 +5,7 @@ export * from './device';
 export * from './status';
 export * from './species';
 export * from './feeding';
+export * from './levels';
 export * from './bridge';
 export * from './herpstat';
 export * from './app';

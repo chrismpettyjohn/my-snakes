@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {LevelsInput, type LevelOverrides} from './levels';
 
 export const Sex = z.enum(['male', 'female', 'unknown']);
 export type Sex = z.infer<typeof Sex>;
@@ -11,10 +12,7 @@ export const UpsertSnakeInput = z.object({
   hatchDate: z.string().date().nullable().optional(),
   notes: z.string().max(2000).optional(),
   photo: z.string().startsWith('data:image/').max(400_000).nullable().optional(),
-  minTempF: z.number().nullable().optional(),
-  maxTempF: z.number().nullable().optional(),
-  minHumidity: z.number().nullable().optional(),
-  maxHumidity: z.number().nullable().optional(),
+  ...LevelsInput.shape,
 });
 export type UpsertSnakeInput = z.infer<typeof UpsertSnakeInput>;
 
@@ -24,14 +22,7 @@ export type ReorderSnakesInput = z.infer<typeof ReorderSnakesInput>;
 export const MoveSnakeInput = z.object({homeId: z.string().uuid()});
 export type MoveSnakeInput = z.infer<typeof MoveSnakeInput>;
 
-export interface AlertRanges {
-  minTempF: number | null;
-  maxTempF: number | null;
-  minHumidity: number | null;
-  maxHumidity: number | null;
-}
-
-export interface Snake extends AlertRanges {
+export interface Snake extends LevelOverrides {
   id: string;
   name: string;
   species: string | null;

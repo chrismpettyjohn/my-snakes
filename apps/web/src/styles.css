@@ -17,6 +17,9 @@
   border-left: 1.5px solid var(--dk-hairline);
   animation: dk-fade-in 0.12s ease-out;
 }
+.unit-field > span {
+  width: 20px;
+}
 .renamable {
   cursor: pointer;
 }

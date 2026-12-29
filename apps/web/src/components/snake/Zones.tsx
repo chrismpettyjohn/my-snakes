@@ -2,7 +2,7 @@ import type {ReactNode} from 'react';
 import {LOG_STYLE} from '../../lib/art';
 import {Icon, ZONE_GLYPH} from '../../lib/icons';
 import {ago, day, dueShort, planFor, since} from '../../lib/format';
-import {ambientHealth, rangesFor, rate, zoneHealth, type Health} from './health';
+import {ambientHealth, rate, zoneHealth, type Health} from './health';
 import {Accordion, Cell, Stat, StatGrid, type StatState} from '@ex-operato/design-kit';
 import {
   ROLE_LABEL,
@@ -15,6 +15,7 @@ import {
   type SnakeStatus,
   type SensorRole,
   type Zone,
+  levelsFor,
 } from '@snake/shared';
 
 const NBSP = ' ';
@@ -53,7 +54,7 @@ function ClimateCard(p: {s: SnakeStatus; snake?: Snake; onOpen: () => void}) {
   const amb = ambient(p.s.zones);
   const linked = amb.sides.length > 0;
   const stale = linked && amb.sides.every(z => z.stale);
-  const health = ambientHealth(amb.tempF, amb.humidity, rangesFor(p.snake, p.s.species));
+  const health = ambientHealth(amb.tempF, amb.humidity, levelsFor(p.snake, p.s.species));
   return (
     <Stat
       className="climate-stat"
@@ -170,7 +171,7 @@ function zoneDetail(role: SensorRole, z?: Zone) {
 }
 
 export function ZoneList(p: {s: SnakeStatus; snake?: Snake; onPick: (role: SensorRole) => void}) {
-  const ranges = rangesFor(p.snake, p.s.species);
+  const ranges = levelsFor(p.snake, p.s.species);
   const amb = ambient(p.s.zones);
   const ambTone = ambientHealth(amb.tempF, null, ranges);
   return (

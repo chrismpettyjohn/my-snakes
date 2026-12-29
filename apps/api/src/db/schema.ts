@@ -1,6 +1,16 @@
 import {bridges} from '@ex-operato/api-kit';
 import {userColumns} from '@ex-operato/api-kit';
-import {CollectionColor, CollectionIcon, DeviceKind, HomeRole, LogEventType, Sex, WebhookProviderName, type SensorRole} from '@snake/shared';
+import {
+  CollectionColor,
+  CollectionIcon,
+  DeviceKind,
+  HomeRole,
+  LogEventType,
+  Sex,
+  WebhookProviderName,
+  type Level,
+  type SensorRole,
+} from '@snake/shared';
 import {
   pgTable,
   pgMaterializedView,
@@ -76,6 +86,13 @@ export const snakes = pgTable(
     maxTempF: doublePrecision('max_temp_f'),
     minHumidity: doublePrecision('min_humidity'),
     maxHumidity: doublePrecision('max_humidity'),
+    baskDay: doublePrecision('bask_day_f'),
+    baskNight: doublePrecision('bask_night_f'),
+    rhpDay: doublePrecision('rhp_day_f'),
+    rhpNight: doublePrecision('rhp_night_f'),
+    lowAlarm: doublePrecision('low_alarm_f'),
+    highAlarm: doublePrecision('high_alarm_f'),
+    offLevels: text('off_levels').array().$type<Level[]>().notNull().default([]),
     position: integer('position').notNull().default(0),
     createdAt: createdAt(),
   },

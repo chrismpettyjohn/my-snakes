@@ -1,4 +1,4 @@
-import {findSpecies, type AlertRanges, type Zone} from '@snake/shared';
+import type {Levels, Zone} from '@snake/shared';
 
 export type Health = 'ok' | 'warn' | 'bad';
 const RANK: Record<Health, number> = {ok: 0, warn: 1, bad: 2};
@@ -13,21 +13,11 @@ export function rate(v: number | null, lo: number | null | undefined, hi: number
 
 const worst = (hs: (Health | null)[]): Health | null => hs.reduce<Health | null>((w, h) => (h && (!w || RANK[h] > RANK[w]) ? h : w), null);
 
-export function rangesFor(snake: Partial<AlertRanges> | undefined, species: string | null): Partial<AlertRanges> {
-  const sp = findSpecies(species);
-  return {
-    minTempF: snake?.minTempF ?? sp?.minTempF,
-    maxTempF: snake?.maxTempF ?? sp?.maxTempF,
-    minHumidity: snake?.minHumidity ?? sp?.minHumidity,
-    maxHumidity: snake?.maxHumidity ?? sp?.maxHumidity,
-  };
-}
-
-export function ambientHealth(tempF: number | null, humidity: number | null, r: Partial<AlertRanges>) {
+export function ambientHealth(tempF: number | null, humidity: number | null, r: Levels) {
   return worst([rate(tempF, r.minTempF, r.maxTempF, 2), rate(humidity, r.minHumidity, r.maxHumidity, 5)]);
 }
 
-export function zoneHealth(z: Zone | undefined, r: Partial<AlertRanges>): Health | null {
+export function zoneHealth(z: Zone | undefined, r: Levels): Health | null {
   if (!z || z.stale || z.tempF == null) return null;
   if (z.bad) return 'bad';
   if (z.role === 'hot' || z.role === 'cold') return rate(z.tempF, r.minTempF, r.maxTempF, 2);

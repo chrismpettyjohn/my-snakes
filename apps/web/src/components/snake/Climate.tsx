@@ -1,4 +1,3 @@
-import {rangesFor} from './health';
 import {api} from '../../lib/client';
 import {HOUR, LineChart, type Line} from './LineChart';
 import {useMemo, useState, type ReactNode} from 'react';
@@ -13,6 +12,7 @@ import {
   type SensorRole,
   type Snake,
   type SnakeClimate,
+  levelsFor,
 } from '@snake/shared';
 
 const AMBIENT: SensorRole[] = ['hot', 'cold'];
@@ -54,7 +54,7 @@ export function Climate(p: {snakeId: string; species: string | null; snake?: Sna
   }
   const rh = lines('humidity');
   const power = isolated ? lines('power_pct').map(l => ({...l, label: 'Heater power'})) : [];
-  const ranges = rangesFor(p.snake, p.species);
+  const ranges = levelsFor(p.snake, p.species);
   const heat = isolated && !AMBIENT.includes(roles[0]!);
   const onToggle = (key: string) => (isOpen: boolean) =>
     setOpen(prev => {

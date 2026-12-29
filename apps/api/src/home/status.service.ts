@@ -3,12 +3,22 @@ import {desc, eq, inArray} from 'drizzle-orm';
 import {Inject, Injectable} from '@nestjs/common';
 import {ReadingService} from '../reading/reading.service';
 import {snakeSensors, snakeLogs, snakes, devices} from '../db/schema';
-import {ROLE_LABEL, ambient, type LogEventType, type Metric, type SensorRole, type SnakeStatus, type Zone, type Zones} from '@snake/shared';
+import {
+  ROLE_LABEL,
+  ambient,
+  levelsFor,
+  type Levels,
+  type LogEventType,
+  type Metric,
+  type SensorRole,
+  type SnakeStatus,
+  type Zone,
+  type Zones,
+} from '@snake/shared';
 
 const STALE_MS = 15 * 60_000;
 const SETPOINT_DRIFT_F = 5;
 
-type SnakeRow = typeof snakes.$inferSelect;
 type StatusReading = SnakeStatus['readings'][number];
 
 export function guessRole(label: string | null, kind: string): SensorRole | null {
@@ -36,7 +46,7 @@ function toZones(rs: StatusReading[]): Zones {
   return zones;
 }
 
-function alertsFor(a: SnakeRow, zones: Zones, rs: StatusReading[], linked: boolean, now: number): string[] {
+function alertsFor(a: Levels, zones: Zones, rs: StatusReading[], linked: boolean, now: number): string[] {
   const alerts: string[] = [];
   for (const z of Object.values(zones)) {
     const label = ROLE_LABEL[z.role];
@@ -120,7 +130,7 @@ export class StatusService {
         ];
       });
       const zones = toZones(rs);
-      const alerts = alertsFor(a, zones, rs, mine.length > 0, now);
+      const alerts = alertsFor(levelsFor(a, a.species), zones, rs, mine.length > 0, now);
 
       const lastLog: SnakeStatus['lastLog'] = {};
       for (const l of lastLogs) if (l.snakeId === a.id) lastLog[l.type as LogEventType] = l.at.toISOString();

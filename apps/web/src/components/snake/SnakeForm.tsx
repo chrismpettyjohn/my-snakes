@@ -7,7 +7,18 @@ import {toLocalInput} from '../../lib/date';
 import {useState, type FormEvent} from 'react';
 import {toastError, useAction} from '../../lib/toast';
 import {Button, Cell, formValue, Icon, ListSection, Segmented} from '@ex-operato/design-kit';
-import {findSpecies, SPECIES, type AlertRanges, type Sex, type Snake, type SpeciesPreset, type UpsertSnakeInput} from '@snake/shared';
+import {
+  findSpecies,
+  levelOverrides,
+  levelsFor,
+  SPECIES,
+  speciesLevels,
+  type Sex,
+  type Level,
+  withLevel,
+  type Snake,
+  type UpsertSnakeInput,
+} from '@snake/shared';
 
 const OTHER = '__other';
 const SEXES = [
@@ -16,32 +27,66 @@ const SEXES = [
   {value: 'female', label: 'Female'},
 ] as const satisfies readonly {value: Sex; label: string}[];
 
-const presetRanges = (p: SpeciesPreset): AlertRanges => ({
-  minTempF: p.minTempF,
-  maxTempF: p.maxTempF,
-  minHumidity: p.minHumidity,
-  maxHumidity: p.maxHumidity,
-});
+interface LevelField {
+  key: Level;
+  label: string;
+  unit: '°F' | '%';
+}
 
-function RangeInput(p: {label: string; unit: '°F' | '%'; value: number | null; onInput: (v: number | null) => void}) {
+const LEVEL_GROUPS: {title: string; foot: string; fields: LevelField[]}[] = [
+  {
+    title: 'Alert ranges',
+    foot: "You'll get an alert when the ambient average goes outside these.",
+    fields: [
+      {key: 'minTempF', label: 'Min temperature', unit: '°F'},
+      {key: 'maxTempF', label: 'Max temperature', unit: '°F'},
+      {key: 'minHumidity', label: 'Min humidity', unit: '%'},
+      {key: 'maxHumidity', label: 'Max humidity', unit: '%'},
+    ],
+  },
+  {
+    title: 'Herpstat program',
+    foot: "For reference when you program the Herpstat. Changing these doesn't change the device.",
+    fields: [
+      {key: 'baskDay', label: 'Basking day', unit: '°F'},
+      {key: 'baskNight', label: 'Basking night', unit: '°F'},
+      {key: 'rhpDay', label: 'RHP day', unit: '°F'},
+      {key: 'rhpNight', label: 'RHP night', unit: '°F'},
+      {key: 'lowAlarm', label: 'Low alarm', unit: '°F'},
+      {key: 'highAlarm', label: 'High alarm', unit: '°F'},
+    ],
+  },
+];
+
+const LEVEL_PAIRS: {lo: Level; hi: Level; label: string}[] = [
+  {lo: 'minTempF', hi: 'maxTempF', label: 'Min temperature must be below max temperature'},
+  {lo: 'minHumidity', hi: 'maxHumidity', label: 'Min humidity must be below max humidity'},
+  {lo: 'lowAlarm', hi: 'highAlarm', label: 'Low alarm must be below high alarm'},
+];
+
+function LevelInput(p: {label: string; unit: '°F' | '%'; value: number | null; fallback: number | null; onInput: (v: number | null) => void}) {
   const temp = p.unit === '°F';
   return (
     <Cell
       title={p.label}
+      detail={p.fallback != null && p.value !== p.fallback ? `Default ${p.fallback}${p.unit}` : undefined}
       trailing={
-        <input
-          className="narrow"
-          aria-label={p.label}
-          type="number"
-          step={temp ? '0.1' : undefined}
-          inputMode={temp ? 'decimal' : 'numeric'}
-          placeholder={p.unit}
-          value={p.value ?? ''}
-          onChange={e => {
-            const v = e.currentTarget.value;
-            p.onInput(v === '' ? null : Number(v));
-          }}
-        />
+        <label className="unit-field">
+          <input
+            className="narrow"
+            aria-label={`${p.label} (${p.unit})`}
+            type="number"
+            step={temp ? '0.1' : '1'}
+            inputMode={temp ? 'decimal' : 'numeric'}
+            placeholder="Off"
+            value={p.value ?? ''}
+            onChange={e => {
+              const v = e.currentTarget.value;
+              p.onInput(v === '' ? null : Number(v));
+            }}
+          />
+          <span aria-hidden="true">{p.unit}</span>
+        </label>
       }
     />
   );
@@ -54,13 +99,11 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
   const [morph, setMorph] = useState(a?.morph ?? findSpecies(a?.species)?.morphs[0] ?? '');
   const morphs = findSpecies(species)?.morphs ?? [];
   const [sex, setSex] = useState<Sex>(a?.sex ?? 'unknown');
-  const [range, setRange] = useState<AlertRanges>({
-    minTempF: a?.minTempF ?? null,
-    maxTempF: a?.maxTempF ?? null,
-    minHumidity: a?.minHumidity ?? null,
-    maxHumidity: a?.maxHumidity ?? null,
-  });
-  const setBound = (k: keyof AlertRanges) => (v: number | null) => setRange(r => ({...r, [k]: v}));
+  const [overrides, setOverrides] = useState(() => levelOverrides(a));
+  const levels = levelsFor(overrides, species.trim());
+  const defaults = speciesLevels(species.trim());
+  const setLevel = (k: Level) => (v: number | null) => setOverrides(o => withLevel(o, k, v, species.trim()));
+  const resetLevels = (keys: Level[]) => setOverrides(o => keys.reduce((x, k) => withLevel(x, k, defaults[k], species.trim()), o));
   const [custom, setCustom] = useState(!!a?.species && !findSpecies(a.species));
   const [photo, setPhoto] = useState<string | null>(a?.photo ?? null);
   const {busy, run} = useAction();
@@ -74,13 +117,16 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
     }
     setCustom(false);
     setSpecies(v);
-    const preset = findSpecies(v);
-    setMorph(preset?.morphs[0] ?? '');
-    if (preset) setRange(presetRanges(preset));
+    setMorph(findSpecies(v)?.morphs[0] ?? '');
   };
 
   function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const crossed = LEVEL_PAIRS.find(({lo, hi}) => levels[lo] != null && levels[hi] != null && levels[lo] >= levels[hi]);
+    if (crossed) {
+      toastError(crossed.label);
+      return;
+    }
     const opt = (k: string) => formValue(e, k) || undefined;
     const body: UpsertSnakeInput = {
       name: formValue(e, 'name'),
@@ -90,7 +136,7 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
       hatchDate: opt('hatchDate') ?? null,
       notes: opt('notes'),
       photo,
-      ...range,
+      ...overrides,
     };
     void run(async () => {
       if (a) await api(`/snakes/${a.id}`, {method: 'PUT', body});
@@ -199,29 +245,30 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
         </div>
       </details>
 
-      <details className="dk-list-section">
-        <summary className="dk-list-title">
-          <span className="dk-list-title-text">Alert ranges</span>
-          {Icon.chevron()}
-        </summary>
-        <div className="dk-group">
-          <RangeInput label="Min temperature" unit="°F" value={range.minTempF} onInput={setBound('minTempF')} />
-          <RangeInput label="Max temperature" unit="°F" value={range.maxTempF} onInput={setBound('maxTempF')} />
-          <RangeInput label="Min humidity" unit="%" value={range.minHumidity} onInput={setBound('minHumidity')} />
-          <RangeInput label="Max humidity" unit="%" value={range.maxHumidity} onInput={setBound('maxHumidity')} />
-        </div>
-        <p className="dk-list-foot">
-          Picking a species fills these in. You'll get an alert when a linked sensor reads outside them.
-          {preset && (
-            <>
-              {' '}
-              <button type="button" className="link" onClick={() => setRange(presetRanges(preset))}>
-                Reset to {preset.name} defaults
-              </button>
-            </>
-          )}
-        </p>
-      </details>
+      {LEVEL_GROUPS.map(g => (
+        <details key={g.title} className="dk-list-section">
+          <summary className="dk-list-title">
+            <span className="dk-list-title-text">{g.title}</span>
+            {Icon.chevron()}
+          </summary>
+          <div className="dk-group">
+            {g.fields.map(f => (
+              <LevelInput key={f.key} label={f.label} unit={f.unit} value={levels[f.key]} fallback={defaults[f.key]} onInput={setLevel(f.key)} />
+            ))}
+          </div>
+          <p className="dk-list-foot">
+            {g.foot}
+            {preset && g.fields.some(f => levels[f.key] !== defaults[f.key]) && (
+              <>
+                {' '}
+                <button type="button" className="link" onClick={() => resetLevels(g.fields.map(f => f.key))}>
+                  Reset to {preset.name} defaults
+                </button>
+              </>
+            )}
+          </p>
+        </details>
+      ))}
 
       <Button type="submit" block disabled={busy}>
         {a ? 'Save' : 'Add Snake'}
