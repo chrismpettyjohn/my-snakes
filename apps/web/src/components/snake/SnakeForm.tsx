@@ -2,6 +2,7 @@ import {DateCell} from './DateCell';
 import {api} from '../../lib/client';
 import {homeId} from '../../lib/home';
 import {SnakePicPicker} from './SnakePicPicker';
+import {ConfirmAlert} from '../../lib/ConfirmAlert';
 import {useEffect, useState, type FormEvent} from 'react';
 import {toastDone, toastError, useAction} from '../../lib/toast';
 import {Button, Cell, Icon, ListSection, Segmented} from '@ex-operato/design-kit';
@@ -102,12 +103,13 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
   const resetLevels = (keys: Level[]) => setOverrides(o => keys.reduce((x, k) => withLevel(x, k, defaults[k], species.trim()), o));
   const [custom, setCustom] = useState(!!a?.species && !findSpecies(a.species));
   const [pic, setPic] = useState<Pick<Snake, 'photo' | 'avatar'>>({photo: a?.photo ?? null, avatar: a?.avatar ?? null});
+  const [deleting, setDeleting] = useState(false);
   const {busy, run} = useAction();
   const preset = findSpecies(species.trim());
 
   const {onDirty} = p;
   const current = JSON.stringify([name, species, gender, birthday, overrides, pic]);
-  const [initial] = useState(current);
+  const [initial, setInitial] = useState(current);
   const dirty = current !== initial;
   useEffect(() => onDirty?.(dirty), [onDirty, dirty]);
 
@@ -141,12 +143,13 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
       if (a) await api(`/snakes/${a.id}`, {method: 'PUT', body});
       else await api(`/homes/${homeId()}/snakes`, {body});
       toastDone(a ? `${body.name} saved` : `${body.name} added`);
+      setInitial(current);
       p.onDone();
     });
   }
 
   function remove() {
-    if (!a || !confirm(`Delete ${a.name} and its history?`)) return;
+    if (!a) return;
     void run(async () => {
       await api(`/snakes/${a.id}`, {method: 'DELETE'});
       toastDone(`${a.name} deleted`);
@@ -158,20 +161,30 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
     <form className="snake-form" onSubmit={save}>
       <SnakePicPicker s={{name, species, ...pic}} onChange={setPic} />
       <ListSection foot="Birthday sets how often to feed. An estimate is fine.">
-        <Cell>
-          <input
-            name="name"
-            required
-            placeholder="Name"
-            value={name}
-            data-autofocus={!a || undefined}
-            onChange={e => setName(e.currentTarget.value)}
-          />
-        </Cell>
+        <Cell
+          title="Name"
+          trailing={
+            <input
+              className="text-value"
+              name="name"
+              aria-label="Name"
+              required
+              placeholder="Required"
+              value={name}
+              data-autofocus={!a || undefined}
+              onChange={e => setName(e.currentTarget.value)}
+            />
+          }
+        />
         <Cell
           title="Species"
           trailing={
-            <select aria-label="Species" value={custom ? OTHER : species} onChange={e => pickSpecies(e.currentTarget.value)}>
+            <select
+              aria-label="Species"
+              className={custom || species ? 'chosen' : undefined}
+              value={custom ? OTHER : species}
+              onChange={e => pickSpecies(e.currentTarget.value)}
+            >
               <option value="">Not set</option>
               {SPECIES.map(sp => (
                 <option key={sp.name} value={sp.name}>
@@ -183,9 +196,18 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
           }
         />
         {custom && (
-          <Cell>
-            <input placeholder="Species name" aria-label="Species name" value={species} onChange={e => setSpecies(e.currentTarget.value)} />
-          </Cell>
+          <Cell
+            title="Species Name"
+            trailing={
+              <input
+                className="text-value"
+                aria-label="Species name"
+                placeholder="Not set"
+                value={species}
+                onChange={e => setSpecies(e.currentTarget.value)}
+              />
+            }
+          />
         )}
         <DateCell title="Birthday" clearable value={birthday} onChange={setBirthday} />
         <Cell
@@ -195,7 +217,7 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
       </ListSection>
 
       {LEVEL_GROUPS.map(g => (
-        <details key={g.title} className="dk-list-section">
+        <details key={g.title} name="snake-levels" className="dk-list-section">
           <summary className="dk-list-title">
             <span className="dk-list-title-text">{g.title}</span>
             {Icon.chevron()}
@@ -219,13 +241,24 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
         </details>
       ))}
 
-      <Button type="submit" block disabled={busy}>
-        {a ? 'Save' : 'Add Snake'}
-      </Button>
-      {a && (
-        <Button variant="gray" block className="destructive" style={{marginTop: '12px'}} disabled={busy} onClick={remove}>
-          Delete Snake
+      <div className="form-actions">
+        <Button type="submit" block disabled={busy || (!!a && !dirty)}>
+          {a ? 'Save' : 'Add Snake'}
         </Button>
+        {a && (
+          <Button variant="danger" block disabled={busy} onClick={() => setDeleting(true)}>
+            Delete Snake
+          </Button>
+        )}
+      </div>
+      {a && (
+        <ConfirmAlert
+          open={deleting}
+          message={`Delete ${a.name} and its history? This can't be undone.`}
+          action="Delete"
+          onConfirm={remove}
+          onClose={() => setDeleting(false)}
+        />
       )}
     </form>
   );

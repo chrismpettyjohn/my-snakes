@@ -3,7 +3,7 @@ import {useLocation} from 'wouter';
 import type {Snake} from '@snake/shared';
 import {LoadError} from '../lib/LoadError';
 import {SnakeForm} from '../components/snake/SnakeForm';
-import {PageHead, useResource} from '@ex-operato/design-kit';
+import {Icon, useResource} from '@ex-operato/design-kit';
 import {useEffect, useEffectEvent, useLayoutEffect, useRef, useState} from 'react';
 
 const DISCARD = 'Discard your changes?';
@@ -59,12 +59,13 @@ export default function EditSnake(p: {id: string}) {
   if (!data) return error ? <LoadError title="Couldn't load this snake" busy={loading} onRetry={refetch} back /> : null;
   return (
     <div className="edit-snake">
-      <PageHead small title={`Edit ${data.name}`}>
-        <a className="link-btn" href={back}>
-          Cancel
+      <header className="edit-head">
+        <a className="edit-back" href={back} aria-label={`Back to ${data.name}`}>
+          {Icon.chevron()}
         </a>
-      </PageHead>
-      <SnakeForm snake={data} onDirty={setDirty} onDone={deleted => leave(() => nav(deleted ? '/' : back, {replace: true}))} />
+        <h1>Editing {data.name}</h1>
+      </header>
+      <SnakeForm snake={data} onDirty={setDirty} onDone={deleted => (deleted ? leave(() => nav('/', {replace: true})) : void refetch())} />
     </div>
   );
 }

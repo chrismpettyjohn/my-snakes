@@ -236,13 +236,123 @@
 .photo-pick .avatar-tongue {
   animation: flick 1.6s ease-in-out infinite;
 }
-.edit-snake {
-  max-width: 640px;
-  margin: 0 auto;
+.edit-head {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  min-height: 44px;
+  margin: 12px 0 16px;
 }
-.edit-snake .link-btn {
-  font-size: 15px;
+.edit-head h1 {
+  overflow: hidden;
+  font-family: var(--dk-font);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.edit-back {
+  display: grid;
+  place-items: center start;
+  width: 44px;
+  height: 44px;
+  color: var(--dk-text);
+}
+.edit-back:hover {
+  opacity: 0.6;
+}
+.edit-back .dk-chev {
+  width: 28px;
+  height: 28px;
+  margin-left: -8px;
+  color: inherit;
+  transform: rotate(180deg);
+}
+.snake-form .dk-cell select.chosen {
   color: var(--dk-tint);
+}
+.snake-form .dk-cell:has(> input.text-value) .dk-cell-body {
+  flex: none;
+}
+.snake-form .dk-cell input.text-value {
+  flex: 1;
+  color: var(--dk-tint);
+  text-align: right;
+}
+.edit-snake {
+  --actions-height: calc(137px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: var(--actions-height);
+}
+.edit-snake .date-panel {
+  scroll-margin-bottom: calc(var(--actions-height) + 12px);
+}
+.confirm-alert .dk-sheet {
+  width: min(320px, calc(100% - 48px));
+  margin: auto;
+  border-radius: 34px;
+  background: color-mix(in srgb, var(--dk-surface) 78%, transparent);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.35),
+    0 12px 48px rgb(0 0 0 / 0.2);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+.confirm-alert .dk-sheet[open] {
+  animation-name: dk-sheet-in;
+}
+.confirm-alert .dk-sheet-bar {
+  display: block;
+  min-height: 0;
+  padding: 24px 30px 18px;
+}
+.confirm-alert .dk-sheet-bar h2 {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.confirm-alert .dk-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+.confirm-alert .dk-sheet-body button {
+  flex: none;
+  height: 48px;
+  border: 0;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--dk-text) 10%, transparent);
+  color: var(--dk-text);
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.confirm-alert .dk-sheet-body button:active {
+  background: color-mix(in srgb, var(--dk-text) 18%, transparent);
+}
+.confirm-alert .dk-sheet-body button.danger {
+  color: var(--dk-red);
+}
+.edit-snake .form-actions {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: var(--actions-height);
+  padding: 12px max(var(--dk-gutter), calc((100% - var(--dk-page-max)) / 2 + var(--dk-gutter))) 0;
+  border-top: 0.5px solid var(--dk-hairline);
+  background: var(--dk-bg);
 }
 .form-avatar {
   flex-direction: column;
@@ -745,9 +855,6 @@
   white-space: pre-line;
 }
 
-.dk-btn.gray.destructive {
-  color: var(--dk-red);
-}
 .link {
   font: inherit;
   color: var(--dk-tint);
@@ -1355,6 +1462,18 @@ button.renamable {
 .dk-menu-pop.up {
   top: auto;
   bottom: calc(100% + 6px);
+}
+
+@media (max-height: 480px) {
+  .edit-snake {
+    padding-bottom: 0;
+  }
+  .edit-snake .form-actions {
+    position: static;
+    height: auto;
+    padding: 12px 0 24px;
+    border-top: 0;
+  }
 }
 
 .visually-hidden {
