@@ -52,7 +52,15 @@ export function UserMenu() {
         {!!unread && <CountBadge count={unread} />}
       </MenuItem>
       <MenuItem href="/settings">Settings</MenuItem>
-      {isAdmin && <MenuItem href="/admin/users">Admin</MenuItem>}
+      {isAdmin && (
+        <>
+          <MenuSeparator />
+          <MenuItem danger href="/admin/users">
+            Admin Panel
+          </MenuItem>
+          <MenuSeparator />
+        </>
+      )}
       <MenuItem danger onSelect={logout}>
         {acting ? 'Return to Admin' : 'Log Out'}
       </MenuItem>
