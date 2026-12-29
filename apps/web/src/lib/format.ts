@@ -4,7 +4,8 @@ import {feedingPlan, type SnakeStatus} from '@snake/shared';
 export const {ago, plural, longDay} = date;
 
 export function since(iso: string) {
-  return `${Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 86_400_000))}d`;
+  const hours = Math.floor((Date.now() - Date.parse(iso)) / 3_600_000);
+  return hours < 1 ? 'now' : hours < 24 ? `${hours}h` : `${Math.round(hours / 24)}d`;
 }
 
 export const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
@@ -12,6 +13,7 @@ export const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, 
 export const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'});
 
 export function monthSpan(a: Date, b: Date) {
+  if (a.getFullYear() !== b.getFullYear()) return [a, b].map(d => d.toLocaleDateString(undefined, {month: 'short'})).join(' – ');
   const thisYear = a.getFullYear() === b.getFullYear() && b.getFullYear() === new Date().getFullYear();
   return new Intl.DateTimeFormat(undefined, {
     month: a.getMonth() === b.getMonth() ? 'long' : 'short',
