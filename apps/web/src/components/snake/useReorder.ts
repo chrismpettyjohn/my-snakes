@@ -47,15 +47,19 @@ export function useReorder<T extends {id: string}>(opts: Opts<T>) {
     let before = '';
     let pending: {id: string; x: number; y: number; touch: boolean; timer?: number} | null = null;
     let dragged = false;
+    let saving: Promise<unknown> = Promise.resolve();
 
     async function commit(ids: string[]) {
       if (ids.join() === before) return setOrder(null);
+      const isLatest = () => s.order?.join() === ids.join();
       try {
-        await s.opts.save(ids);
+        const turn = saving.then(() => (isLatest() ? s.opts.save(ids) : undefined));
+        saving = turn.catch(() => {});
+        await turn;
       } catch (e) {
         toastError(e);
       } finally {
-        if (!s.dragId && s.order?.join() === ids.join()) setOrder(null);
+        if (!s.dragId && isLatest()) setOrder(null);
       }
     }
 
