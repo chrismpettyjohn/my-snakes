@@ -53,8 +53,10 @@ function ZoneCard(p: {role: SensorRole; z?: Zone; onOpen: () => void}) {
 function ClimateCard(p: {s: SnakeStatus; snake?: Snake; onOpen: () => void}) {
   const amb = ambient(p.s.zones);
   const linked = amb.sides.length > 0;
-  const stale = linked && amb.sides.every(z => z.stale);
-  const health = ambientHealth(amb.tempF, amb.humidity, levelsFor(p.snake, p.s.species));
+  const stale = amb.stale;
+  const alert = p.s.alerts[0];
+  const more = p.s.alerts.length - 1;
+  const health = alert ? 'bad' : stale ? null : ambientHealth(amb.tempF, amb.humidity, levelsFor(p.snake, p.s.species));
   return (
     <Stat
       className="climate-stat"
@@ -64,8 +66,16 @@ function ClimateCard(p: {s: SnakeStatus; snake?: Snake; onOpen: () => void}) {
       value={amb.tempF != null ? amb.tempF.toFixed(1) : '—'}
       unit={amb.tempF != null ? '°' : undefined}
       label="Ambient"
-      sub={!linked ? 'Not linked' : amb.humidity != null ? `${Math.round(amb.humidity)}% humidity` : NBSP}
-      state={!linked ? 'empty' : stale ? 'stale' : undefined}
+      sub={
+        alert
+          ? `${alert}${more ? ` (+${more} more)` : ''}`
+          : !linked
+            ? 'Not linked'
+            : amb.humidity != null
+              ? `${Math.round(amb.humidity)}% humidity`
+              : NBSP
+      }
+      state={alert ? undefined : !linked ? 'empty' : stale ? 'stale' : undefined}
       onClick={p.onOpen}
     />
   );
@@ -173,7 +183,7 @@ function zoneDetail(role: SensorRole, z?: Zone) {
 export function ZoneList(p: {s: SnakeStatus; snake?: Snake; onPick: (role: SensorRole) => void}) {
   const ranges = levelsFor(p.snake, p.s.species);
   const amb = ambient(p.s.zones);
-  const ambTone = ambientHealth(amb.tempF, null, ranges);
+  const ambTone = amb.stale ? null : ambientHealth(amb.tempF, null, ranges);
   return (
     <Accordion
       open

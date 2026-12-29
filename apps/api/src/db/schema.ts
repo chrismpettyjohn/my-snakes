@@ -118,6 +118,20 @@ export const snakeLogs = pgTable(
   t => [index('snake_logs_snake_at_idx').on(t.snakeId, t.at)],
 );
 
+export const snakeAlerts = pgTable(
+  'snake_alerts',
+  {
+    snakeId: uuid('snake_id')
+      .notNull()
+      .references(() => snakes.id, {onDelete: 'cascade'}),
+    key: text('key').notNull(),
+    since: timestamp('since', {withTimezone: true}).notNull(),
+    seenAt: timestamp('seen_at', {withTimezone: true}).notNull(),
+    notifiedAt: timestamp('notified_at', {withTimezone: true}),
+  },
+  t => [primaryKey({columns: [t.snakeId, t.key]})],
+);
+
 export const devices = pgTable(
   'devices',
   {

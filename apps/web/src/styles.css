@@ -23,6 +23,9 @@
 .channel-cell select {
   text-overflow: ellipsis;
 }
+.climate-stat .dk-stat-sub {
+  white-space: normal;
+}
 .unit-field > span {
   width: 20px;
 }
@@ -732,7 +735,7 @@
   cursor: pointer;
 }
 .notification-body .dk-cell-detail {
-  white-space: normal;
+  white-space: pre-line;
 }
 
 .dk-btn.gray.destructive {

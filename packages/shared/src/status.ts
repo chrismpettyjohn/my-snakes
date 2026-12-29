@@ -64,7 +64,9 @@ export function average(xs: (number | null | undefined)[]): number | null {
 
 export function ambient(zones: Zones) {
   const sides = [zones.hot, zones.cold].filter((z): z is Zone => !!z);
-  return {sides, tempF: average(sides.map(z => z.tempF)), humidity: average(sides.map(z => z.humidity))};
+  const fresh = sides.filter(z => !z.stale);
+  const from = fresh.length ? fresh : sides;
+  return {sides, stale: sides.length > 0 && !fresh.length, tempF: average(from.map(z => z.tempF)), humidity: average(from.map(z => z.humidity))};
 }
 
 export const CLIMATE_RANGES = ['24H', '7D', '30D', '90D'] as const;

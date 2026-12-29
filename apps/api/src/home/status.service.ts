@@ -46,34 +46,52 @@ function toZones(rs: StatusReading[]): Zones {
   return zones;
 }
 
-function alertsFor(a: Levels, zones: Zones, rs: StatusReading[], linked: boolean, now: number): string[] {
-  const alerts: string[] = [];
+type SnakeAlert = {key: string; text: string; holdMs: number | null};
+
+const HOLD_AMBIENT_MS = 10 * 60_000;
+const HOLD_SENSOR_MS = 30 * 60_000;
+
+function alertsFor(a: Levels, zones: Zones, rs: StatusReading[], linked: boolean, paused: Set<string>, now: number): SnakeAlert[] {
+  const alerts: SnakeAlert[] = [];
+  const add = (key: string, text: string, holdMs: number | null) => alerts.push({key, text, holdMs});
   for (const z of Object.values(zones)) {
     const label = ROLE_LABEL[z.role];
-    if (z.stale && z.at) alerts.push(`${label}: no data for ${Math.round((now - Date.parse(z.at)) / 60000)} min`);
-    if (z.tempF == null || z.role === 'hot' || z.role === 'cold') continue;
+    const side = z.role === 'hot' || z.role === 'cold';
+    if (z.stale && z.at)
+      add(
+        `stale:${z.role}`,
+        `${label}: no data for ${Math.round((now - Date.parse(z.at)) / 60000)} min`,
+        rs.some(r => r.role === z.role && r.stale && !paused.has(r.deviceId)) ? HOLD_SENSOR_MS : null,
+      );
+    if (z.tempF == null || side) continue;
     if (z.setpointF != null && Math.abs(z.tempF - z.setpointF) > SETPOINT_DRIFT_F) {
       z.bad = true;
-      alerts.push(`${label}: ${z.tempF.toFixed(1)}°F, set to ${z.setpointF}°F`);
+      add(`drift:${z.role}`, `${label}: ${z.tempF.toFixed(1)}°F, set to ${z.setpointF}°F`, z.stale ? null : HOLD_SENSOR_MS);
     }
   }
 
-  const {sides, tempF: temp, humidity: rh} = ambient(zones);
-  if (temp != null) {
+  const {sides, stale, tempF: temp, humidity: rh} = ambient(zones);
+  if (temp != null && !stale) {
     const t = temp.toFixed(1);
     const low = a.minTempF != null && temp < a.minTempF,
       high = a.maxTempF != null && temp > a.maxTempF;
-    if (low) alerts.push(`Ambient: ${t}°F avg below ${a.minTempF}°F`);
-    if (high) alerts.push(`Ambient: ${t}°F avg above ${a.maxTempF}°F`);
-    if (low || high) for (const z of sides) z.bad = true;
+    if (low) add('temp:low', `Ambient: ${t}°F avg below ${a.minTempF}°F`, HOLD_AMBIENT_MS);
+    if (high) add('temp:high', `Ambient: ${t}°F avg above ${a.maxTempF}°F`, HOLD_AMBIENT_MS);
+    if (low || high) for (const z of sides) if (!z.stale) z.bad = true;
   }
-  if (rh != null) {
-    if (a.minHumidity != null && rh < a.minHumidity) alerts.push(`Ambient: ${Math.round(rh)}% RH avg below ${a.minHumidity}%`);
-    if (a.maxHumidity != null && rh > a.maxHumidity) alerts.push(`Ambient: ${Math.round(rh)}% RH avg above ${a.maxHumidity}%`);
+  if (rh != null && !stale) {
+    if (a.minHumidity != null && rh < a.minHumidity)
+      add('humidity:low', `Ambient: ${Math.round(rh)}% RH avg below ${a.minHumidity}%`, HOLD_AMBIENT_MS);
+    if (a.maxHumidity != null && rh > a.maxHumidity)
+      add('humidity:high', `Ambient: ${Math.round(rh)}% RH avg above ${a.maxHumidity}%`, HOLD_AMBIENT_MS);
   }
-  for (const r of rs) if (!r.role && r.stale) alerts.push(`${r.channelLabel ?? `${r.deviceName} ${r.channel}`}: no recent data`);
-  if (linked && !rs.length) alerts.push('No sensor data in the last 24h');
-  return [...new Set(alerts)];
+  for (const r of rs)
+    if (!r.role && r.stale) {
+      const name = r.channelLabel ?? `${r.deviceName} ${r.channel}`;
+      add(`stale:${r.deviceId}:${r.channel}`, `${name}: no recent data`, null);
+    }
+  if (linked && !rs.length) add('silent', 'No sensor data in the last 24h', null);
+  return [...new Map(alerts.map(x => [x.text, x])).values()];
 }
 
 @Injectable()
@@ -84,12 +102,22 @@ export class StatusService {
   ) {}
 
   async forHome(homeId: string): Promise<SnakeStatus[]> {
+    return (await this.withAlerts(homeId)).map(({status}) => status);
+  }
+
+  async withAlerts(homeId: string): Promise<{status: SnakeStatus; alerts: SnakeAlert[]}[]> {
     const anims = await this.db.select().from(snakes).where(eq(snakes.homeId, homeId)).orderBy(snakes.position, snakes.name);
     if (!anims.length) return [];
     const snakeIds = anims.map(a => a.id);
 
     const links = await this.db
-      .select({l: snakeSensors, deviceName: devices.name, kind: devices.kind, labels: devices.channelLabels})
+      .select({
+        l: snakeSensors,
+        deviceName: devices.name,
+        kind: devices.kind,
+        labels: devices.channelLabels,
+        pausedAt: devices.syncPausedAt,
+      })
       .from(snakeSensors)
       .innerJoin(devices, eq(devices.id, snakeSensors.deviceId))
       .where(inArray(snakeSensors.snakeId, snakeIds));
@@ -109,9 +137,12 @@ export class StatusService {
     ]);
 
     const now = Date.now();
+    const fresh = (at: Date) => now - at.getTime() <= STALE_MS;
     return anims.map(a => {
       const mine = links.filter(x => x.l.snakeId === a.id);
+      const live = new Set(latest.filter(r => fresh(r.at)).map(r => `${r.deviceId}:${r.channel}`));
       const rs = latest.flatMap((r): StatusReading[] => {
+        if (!fresh(r.at) && live.has(`${r.deviceId}:${r.channel}`)) return [];
         const link = mine.find(m => m.l.deviceId === r.deviceId && m.l.channel === r.channel);
         if (!link) return [];
         const channelLabel = link.labels?.[r.channel] ?? null;
@@ -125,12 +156,13 @@ export class StatusService {
             deviceName: link.deviceName,
             channelLabel,
             role: link.l.role ?? guessRole(channelLabel, link.kind),
-            stale: now - r.at.getTime() > STALE_MS,
+            stale: !fresh(r.at),
           },
         ];
       });
       const zones = toZones(rs);
-      const alerts = alertsFor(levelsFor(a, a.species), zones, rs, mine.length > 0, now);
+      const paused = new Set(mine.filter(m => m.pausedAt).map(m => m.l.deviceId));
+      const alerts = alertsFor(levelsFor(a, a.species), zones, rs, mine.length > 0, paused, now);
 
       const lastLog: SnakeStatus['lastLog'] = {};
       for (const l of lastLogs) if (l.snakeId === a.id) lastLog[l.type as LogEventType] = l.at.toISOString();
@@ -138,7 +170,7 @@ export class StatusService {
       const weighIn = lastLogs.find(l => l.snakeId === a.id && l.type === 'weight');
       const weight = weighIn?.value != null ? {grams: weighIn.value, at: weighIn.at.toISOString()} : null;
 
-      return {
+      const status: SnakeStatus = {
         id: a.id,
         name: a.name,
         species: a.species,
@@ -148,9 +180,10 @@ export class StatusService {
         weight,
         zones,
         readings: rs,
-        alerts,
+        alerts: alerts.map(x => x.text),
         lastLog,
       };
+      return {status, alerts};
     });
   }
 }
