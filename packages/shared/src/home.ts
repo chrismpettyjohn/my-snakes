@@ -4,7 +4,7 @@ import type {User} from '@ex-operato/api-kit/contracts';
 export const HomeRole = z.enum(['owner', 'member']);
 export type HomeRole = z.infer<typeof HomeRole>;
 
-export const CreateHomeInput = z.object({name: z.string().min(1).max(80)});
+export const CreateHomeInput = z.object({name: z.string().trim().min(1, 'Enter a name').max(80)});
 export type CreateHomeInput = z.infer<typeof CreateHomeInput>;
 
 export const CollectionIcon = z.enum([
