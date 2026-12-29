@@ -4,7 +4,6 @@ import {Climate} from './Climate';
 import {Feeding} from './Feeding';
 import {SnakeForm} from './SnakeForm';
 import {SnakePic} from '../../lib/art';
-import {subtitle} from '../../lib/format';
 import {ActivityLog, AddActivityForm, ADD_ACTIVITY_FORM} from './ActivityLog';
 import {Accordion, AccordionGroup, Alert, Cell, ListSection, Sheet, SheetHero} from '@ex-operato/design-kit';
 import {levelsFor, speciesLevels, type Level, type LogEventType, type SensorRole, type Snake, type SnakeStatus} from '@snake/shared';
@@ -76,7 +75,7 @@ export function SnakeSheet(p: {
           />
         ) : (
           <>
-            <SheetHero art={<SnakePic s={s} size={88} sad={s.alerts.length > 0} className="hero-avatar" />} title={s.name} sub={subtitle(s)}>
+            <SheetHero art={<SnakePic s={s} size={88} sad={s.alerts.length > 0} className="hero-avatar" />} title={s.name} sub={s.species}>
               {s.alerts.length > 0 && (
                 <div className="dk-alerts hero-alerts" role="alert">
                   {s.alerts.map(a => (

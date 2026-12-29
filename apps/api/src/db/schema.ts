@@ -6,10 +6,11 @@ import {
   DeviceKind,
   HomeRole,
   LogEventType,
-  Sex,
+  Gender,
   WebhookProviderName,
   type Level,
   type SensorRole,
+  type SnakeAvatar,
 } from '@snake/shared';
 import {
   pgTable,
@@ -32,7 +33,7 @@ const id = () => uuid('id').primaryKey().defaultRandom();
 const createdAt = () => timestamp('created_at', {withTimezone: true}).notNull().defaultNow();
 
 export const homeRole = pgEnum('home_role', HomeRole.options);
-export const sex = pgEnum('sex', Sex.options);
+export const gender = pgEnum('gender', Gender.options);
 export const deviceKind = pgEnum('device_kind', DeviceKind.options);
 export const logType = pgEnum('log_type', LogEventType.options);
 export const webhookProvider = pgEnum('webhook_provider', WebhookProviderName.options);
@@ -78,10 +79,11 @@ export const snakes = pgTable(
     name: text('name').notNull(),
     species: text('species'),
     morph: text('morph'),
-    sex: sex('sex').notNull().default('unknown'),
+    gender: gender('gender'),
     hatchDate: date('hatch_date'),
     notes: text('notes'),
     photo: text('photo'),
+    avatar: text('avatar').$type<SnakeAvatar>(),
     minTempF: doublePrecision('min_temp_f'),
     maxTempF: doublePrecision('max_temp_f'),
     minHumidity: doublePrecision('min_humidity'),

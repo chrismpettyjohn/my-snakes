@@ -1,19 +1,18 @@
 import {api} from '../../lib/client';
 import {homeId} from '../../lib/home';
 import {DateInput} from './DateInput';
-import {SnakePic} from '../../lib/art';
-import {toThumb} from '../../lib/image';
 import {toLocalInput} from '../../lib/date';
 import {useState, type FormEvent} from 'react';
+import {SnakePicPicker} from './SnakePicPicker';
 import {toastError, useAction} from '../../lib/toast';
-import {Button, Cell, formValue, Icon, ListSection, Segmented} from '@ex-operato/design-kit';
+import {Button, Cell, Icon, ListSection, Segmented} from '@ex-operato/design-kit';
 import {
   findSpecies,
   levelOverrides,
   levelsFor,
   SPECIES,
   speciesLevels,
-  type Sex,
+  type Gender,
   type Level,
   withLevel,
   type Snake,
@@ -21,11 +20,10 @@ import {
 } from '@snake/shared';
 
 const OTHER = '__other';
-const SEXES = [
-  {value: 'unknown', label: 'Unknown'},
+const GENDERS = [
   {value: 'male', label: 'Male'},
   {value: 'female', label: 'Female'},
-] as const satisfies readonly {value: Sex; label: string}[];
+] as const satisfies readonly {value: Gender; label: string}[];
 
 interface LevelField {
   key: Level;
@@ -96,18 +94,17 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
   const a = p.snake;
   const [species, setSpecies] = useState(a?.species ?? '');
   const [name, setName] = useState(a?.name ?? '');
-  const [morph, setMorph] = useState(a?.morph ?? findSpecies(a?.species)?.morphs[0] ?? '');
-  const morphs = findSpecies(species)?.morphs ?? [];
-  const [sex, setSex] = useState<Sex>(a?.sex ?? 'unknown');
+  const [gender, setGender] = useState<Gender | null>(a?.gender ?? null);
+  const [birthday, setBirthday] = useState(a?.hatchDate ?? '');
   const [overrides, setOverrides] = useState(() => levelOverrides(a));
   const levels = levelsFor(overrides, species.trim());
   const defaults = speciesLevels(species.trim());
   const setLevel = (k: Level) => (v: number | null) => setOverrides(o => withLevel(o, k, v, species.trim()));
   const resetLevels = (keys: Level[]) => setOverrides(o => keys.reduce((x, k) => withLevel(x, k, defaults[k], species.trim()), o));
   const [custom, setCustom] = useState(!!a?.species && !findSpecies(a.species));
-  const [photo, setPhoto] = useState<string | null>(a?.photo ?? null);
+  const [pic, setPic] = useState<Pick<Snake, 'photo' | 'avatar'>>({photo: a?.photo ?? null, avatar: a?.avatar ?? null});
   const {busy, run} = useAction();
-  const preset = findSpecies(species);
+  const preset = findSpecies(species.trim());
 
   const pickSpecies = (v: string) => {
     if (v === OTHER) {
@@ -117,25 +114,22 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
     }
     setCustom(false);
     setSpecies(v);
-    setMorph(findSpecies(v)?.morphs[0] ?? '');
   };
 
   function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!name.trim()) return toastError('Enter a name');
     const crossed = LEVEL_PAIRS.find(({lo, hi}) => levels[lo] != null && levels[hi] != null && levels[lo] >= levels[hi]);
     if (crossed) {
       toastError(crossed.label);
       return;
     }
-    const opt = (k: string) => formValue(e, k) || undefined;
     const body: UpsertSnakeInput = {
-      name: formValue(e, 'name'),
-      species: species.trim() || undefined,
-      morph: morph.trim() || undefined,
-      sex,
-      hatchDate: opt('hatchDate') ?? null,
-      notes: opt('notes'),
-      photo,
+      name: name.trim(),
+      species: species.trim() || null,
+      gender,
+      hatchDate: birthday || null,
+      ...pic,
       ...overrides,
     };
     void run(async () => {
@@ -155,32 +149,7 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
 
   return (
     <form onSubmit={save}>
-      <div className="form-avatar">
-        <label className="photo-pick">
-          <SnakePic s={{name, species, morph, photo}} size={96} />
-          <input
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={async e => {
-              const f = e.currentTarget.files?.[0];
-              if (f) {
-                try {
-                  setPhoto(await toThumb(f));
-                } catch {
-                  toastError("Couldn't read that image");
-                }
-              }
-            }}
-          />
-          <span className="photo-btn">{photo ? 'Change Photo' : 'Add Photo'}</span>
-        </label>
-        {photo && (
-          <button type="button" className="link-btn" onClick={() => setPhoto(null)}>
-            Remove photo
-          </button>
-        )}
-      </div>
+      <SnakePicPicker s={{name, species, ...pic}} onChange={setPic} />
       <ListSection foot="Birthday sets how often to feed. An estimate is fine.">
         <Cell>
           <input
@@ -206,12 +175,6 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
             </select>
           }
         />
-        {morphs.length > 1 && (
-          <Cell label="Morph">
-            <Segmented label="Morph" value={morph} options={morphs} onChange={setMorph} />
-          </Cell>
-        )}
-        {morphs.length === 1 && <Cell title="Morph" value={morphs[0]} />}
         {custom && (
           <Cell>
             <input placeholder="Species name" aria-label="Species name" value={species} onChange={e => setSpecies(e.currentTarget.value)} />
@@ -220,30 +183,21 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
         <Cell
           title="Birthday"
           trailing={
-            <DateInput label="Birthday" name="hatchDate" type="date" max={toLocalInput(new Date()).slice(0, 10)} defaultValue={a?.hatchDate ?? ''} />
+            <DateInput
+              label="Birthday"
+              name="hatchDate"
+              type="date"
+              max={toLocalInput(new Date()).slice(0, 10)}
+              value={birthday}
+              onChange={setBirthday}
+            />
           }
         />
+        <Cell
+          title="Gender"
+          trailing={<Segmented<Gender | ''> label="Gender" value={gender ?? ''} options={GENDERS} onChange={v => setGender(v || null)} />}
+        />
       </ListSection>
-
-      <details className="dk-list-section" open={!!a}>
-        <summary className="dk-list-title">
-          <span className="dk-list-title-text">Details</span>
-          {Icon.chevron()}
-        </summary>
-        <div className="dk-group">
-          {!morphs.length && (
-            <Cell label="Morph">
-              <input placeholder="Optional" aria-label="Morph" value={morph} onChange={e => setMorph(e.currentTarget.value)} />
-            </Cell>
-          )}
-          <Cell label="Sex">
-            <Segmented label="Sex" value={sex} options={SEXES} onChange={setSex} />
-          </Cell>
-          <Cell>
-            <textarea name="notes" rows={2} placeholder="Notes" aria-label="Notes" defaultValue={a?.notes ?? ''} />
-          </Cell>
-        </div>
-      </details>
 
       {LEVEL_GROUPS.map(g => (
         <details key={g.title} className="dk-list-section">

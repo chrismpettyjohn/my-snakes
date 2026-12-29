@@ -1,4 +1,4 @@
-import {findSpecies, type LogEventType, type Snake} from '@snake/shared';
+import {findSpecies, type LogEventType, type Snake, type SnakeAvatar} from '@snake/shared';
 
 interface Palette {
   body: string;
@@ -8,35 +8,39 @@ interface Palette {
   bands?: boolean;
   dark?: boolean;
 }
-type AvatarProps = {name: string; species?: string | null; morph?: string | null; size?: number; sad?: boolean; className?: string};
 
-const BY_SPECIES: Record<string, Palette> = {
-  'Ball Python/Normal': {body: '#6b4423', spot: '#d0a35a', bg: '#f6e9d6', belly: '#eedcb4'},
-  'Ball Python/Mojave': {body: '#4f3f35', spot: '#dcc79c', bg: '#efe8df', belly: '#efe4cf'},
-  'California King': {body: '#1f1f22', spot: '#f6f4ea', bg: '#e9e9ec', belly: '#f6f4ea', bands: true, dark: true},
-  'Mexican Black King': {body: '#202024', spot: '#34343a', bg: '#e4e4ea', belly: '#2c2c31', dark: true},
-  'Pueblan Milk': {body: '#e2432f', spot: '#1d1d1f', bg: '#fde0dc', belly: '#f4d35e', bands: true},
-  'Hognose/Brown': {body: '#a7804f', spot: '#5e4126', bg: '#f4eadb', belly: '#3a3532'},
+const PALETTES: Record<SnakeAvatar, Palette> = {
+  'ball-python': {body: '#6b4423', spot: '#d0a35a', bg: '#f6e9d6', belly: '#eedcb4'},
+  mojave: {body: '#4f3f35', spot: '#dcc79c', bg: '#efe8df', belly: '#efe4cf'},
+  'california-king': {body: '#1f1f22', spot: '#f6f4ea', bg: '#e9e9ec', belly: '#f6f4ea', bands: true, dark: true},
+  'mexican-black-king': {body: '#202024', spot: '#34343a', bg: '#e4e4ea', belly: '#2c2c31', dark: true},
+  'pueblan-milk': {body: '#e2432f', spot: '#1d1d1f', bg: '#fde0dc', belly: '#f4d35e', bands: true},
+  hognose: {body: '#a7804f', spot: '#5e4126', bg: '#f4eadb', belly: '#3a3532'},
+  blue: {body: '#7aa7e0', spot: '#3b5c99', bg: '#e2ecfa', belly: '#cfe0f6'},
+  purple: {body: '#b28ad8', spot: '#6a4596', bg: '#efe4f8', belly: '#e0cff2'},
+  teal: {body: '#5cc6b4', spot: '#227a6c', bg: '#dcf4ef', belly: '#c2ece3'},
+  gold: {body: '#f0b93a', spot: '#a0661a', bg: '#fdf1d4', belly: '#f8e2a8'},
+  pink: {body: '#ef8aa8', spot: '#a83e5f', bg: '#fde3eb', belly: '#f8ccd9'},
 };
-const FALLBACK: Palette[] = [
-  {body: '#7aa7e0', spot: '#3b5c99', bg: '#e2ecfa', belly: '#cfe0f6'},
-  {body: '#b28ad8', spot: '#6a4596', bg: '#efe4f8', belly: '#e0cff2'},
-  {body: '#5cc6b4', spot: '#227a6c', bg: '#dcf4ef', belly: '#c2ece3'},
-  {body: '#f0b93a', spot: '#a0661a', bg: '#fdf1d4', belly: '#f8e2a8'},
-  {body: '#ef8aa8', spot: '#a83e5f', bg: '#fde3eb', belly: '#f8ccd9'},
-];
+const BY_SPECIES: Record<string, SnakeAvatar> = {
+  'Ball Python': 'ball-python',
+  'California King': 'california-king',
+  'Mexican Black King': 'mexican-black-king',
+  'Pueblan Milk': 'pueblan-milk',
+  Hognose: 'hognose',
+};
+const FALLBACK: SnakeAvatar[] = ['blue', 'purple', 'teal', 'gold', 'pink'];
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-function paletteFor(name: string, species?: string | null, morph?: string | null): Palette {
-  const preset = findSpecies(species);
-  const fallback = FALLBACK[hash(name) % FALLBACK.length]!;
-  if (!preset) return fallback;
-  const m = preset.morphs.find(x => x.toLowerCase() === morph?.toLowerCase()) ?? preset.morphs[0];
-  return BY_SPECIES[m ? `${preset.name}/${m}` : preset.name] ?? fallback;
+type Pic = Pick<Snake, 'name' | 'species'> & Partial<Pick<Snake, 'photo' | 'avatar'>>;
+
+export function avatarFor(s: Pic): SnakeAvatar {
+  const preset = findSpecies(s.species);
+  return s.avatar ?? (preset && BY_SPECIES[preset.name]) ?? FALLBACK[hash(s.name) % FALLBACK.length]!;
 }
 
-function SnakeAvatar(p: AvatarProps) {
-  const c = paletteFor(p.name, p.species, p.morph);
+export function AnimatedSnake(p: {avatar: SnakeAvatar; size?: number; sad?: boolean; className?: string}) {
+  const c = PALETTES[p.avatar];
   const coil = 'M14 47 C14 37 50 37 50 47 C50 56 20 56 20 47 C20 41 43 41 43 46';
   return (
     <svg className={`avatar ${p.className ?? ''}`} width={p.size ?? 56} height={p.size ?? 56} viewBox="0 0 64 64" aria-hidden="true">
@@ -127,12 +131,7 @@ export function EmptyScene() {
   );
 }
 
-export function SnakePic(p: {
-  s: Pick<Snake, 'name' | 'species' | 'morph'> & {photo?: string | null};
-  size?: number;
-  sad?: boolean;
-  className?: string;
-}) {
-  if (!p.s.photo) return <SnakeAvatar name={p.s.name} species={p.s.species} morph={p.s.morph} size={p.size} sad={p.sad} className={p.className} />;
+export function SnakePic(p: {s: Pic; size?: number; sad?: boolean; className?: string}) {
+  if (!p.s.photo) return <AnimatedSnake avatar={avatarFor(p.s)} size={p.size} sad={p.sad} className={p.className} />;
   return <img className={`avatar photo ${p.className ?? ''}`} src={p.s.photo} alt="" width={p.size ?? 56} height={p.size ?? 56} />;
 }

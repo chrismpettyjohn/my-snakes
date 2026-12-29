@@ -177,7 +177,52 @@
   gap: 8px;
   cursor: pointer;
 }
-.photo-btn,
+.pic-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 480px;
+  margin-top: 12px;
+}
+.pic-option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  cursor: pointer;
+}
+.pic-option.selected {
+  box-shadow: 0 0 0 2px var(--dk-tint);
+}
+.pic-upload {
+  background: var(--dk-fill);
+  color: var(--dk-tint);
+  font-size: 12px;
+}
+.pic-upload svg {
+  width: 22px;
+  height: 22px;
+}
+.form-avatar .pic-option .avatar {
+  filter: none;
+}
+.pic-upload:focus-within {
+  outline: 2px solid var(--dk-tint);
+}
+.pic-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pic-option:hover .avatar-tongue,
+.pic-option.selected .avatar-tongue,
+.photo-pick .avatar-tongue {
+  animation: flick 1.6s ease-in-out infinite;
+}
 .link-btn {
   font-size: 15px;
   color: var(--dk-tint);

@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import type {SensorRole} from './device';
-import type {LogEventType} from './husbandry';
+import type {LogEventType, SnakeAvatar} from './husbandry';
 
 export type Metric = 'temp_f' | 'humidity' | 'power_pct' | 'setpoint_f';
 
@@ -37,8 +37,8 @@ export interface SnakeStatus {
   id: string;
   name: string;
   species: string | null;
-  morph: string | null;
   photo: string | null;
+  avatar: SnakeAvatar | null;
   hatchDate: string | null;
   weight: SnakeWeight | null;
   zones: Zones;

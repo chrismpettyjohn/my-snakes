@@ -18,7 +18,7 @@ export function RawStatusSheet(p: {device: Device; onClose: () => void}) {
         ) : (
           loading && (
             <div className="raw-loading" role="status">
-              <SnakePic s={{name: p.device.name, species: null, morph: null}} size={72} className="raw-loading-snake" />
+              <SnakePic s={{name: p.device.name, species: null}} size={72} className="raw-loading-snake" />
               <div className="muted">
                 Peeking at {p.device.name}
                 <span className="raw-loading-dots">

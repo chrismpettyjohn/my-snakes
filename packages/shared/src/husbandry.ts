@@ -1,17 +1,31 @@
 import {z} from 'zod';
 import {LevelsInput, type LevelOverrides} from './levels';
 
-export const Sex = z.enum(['male', 'female', 'unknown']);
-export type Sex = z.infer<typeof Sex>;
+export const Gender = z.enum(['male', 'female']);
+export type Gender = z.infer<typeof Gender>;
+
+export const SnakeAvatar = z.enum([
+  'ball-python',
+  'mojave',
+  'california-king',
+  'mexican-black-king',
+  'pueblan-milk',
+  'hognose',
+  'blue',
+  'purple',
+  'teal',
+  'gold',
+  'pink',
+]);
+export type SnakeAvatar = z.infer<typeof SnakeAvatar>;
 
 export const UpsertSnakeInput = z.object({
-  name: z.string().min(1).max(80),
-  species: z.string().max(120).optional(),
-  morph: z.string().max(200).optional(),
-  sex: Sex.default('unknown'),
+  name: z.string().trim().min(1, 'Enter a name').max(80),
+  species: z.string().trim().max(120).nullable().optional(),
+  gender: Gender.nullable().optional(),
   hatchDate: z.string().date().nullable().optional(),
-  notes: z.string().max(2000).optional(),
   photo: z.string().startsWith('data:image/').max(400_000).nullable().optional(),
+  avatar: SnakeAvatar.nullable().optional(),
   ...LevelsInput.shape,
 });
 export type UpsertSnakeInput = z.infer<typeof UpsertSnakeInput>;
@@ -26,11 +40,10 @@ export interface Snake extends LevelOverrides {
   id: string;
   name: string;
   species: string | null;
-  morph: string | null;
-  sex: Sex;
+  gender: Gender | null;
   hatchDate: string | null;
-  notes: string | null;
   photo: string | null;
+  avatar: SnakeAvatar | null;
 }
 
 export const LogEventType = z.enum(['offered', 'ate', 'refused', 'shed', 'poop', 'urates', 'water', 'weight', 'cleaning', 'note']);

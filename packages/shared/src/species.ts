@@ -39,7 +39,6 @@ interface HerpstatPreset {
 export interface SpeciesPreset {
   name: string;
   latin: string;
-  morphs: string[];
   minTempF: number;
   maxTempF: number;
   minHumidity: number;
@@ -52,7 +51,6 @@ export const SPECIES: SpeciesPreset[] = [
   {
     name: 'Ball Python',
     latin: 'Python regius',
-    morphs: ['Normal', 'Mojave'],
     minTempF: 75,
     maxTempF: 90,
     minHumidity: 50,
@@ -79,7 +77,6 @@ export const SPECIES: SpeciesPreset[] = [
   {
     name: 'California King',
     latin: 'Lampropeltis californiae',
-    morphs: [],
     minTempF: 70,
     maxTempF: 86,
     minHumidity: 30,
@@ -105,7 +102,6 @@ export const SPECIES: SpeciesPreset[] = [
   {
     name: 'Mexican Black King',
     latin: 'Lampropeltis getula nigrita',
-    morphs: [],
     minTempF: 70,
     maxTempF: 86,
     minHumidity: 40,
@@ -131,7 +127,6 @@ export const SPECIES: SpeciesPreset[] = [
   {
     name: 'Pueblan Milk',
     latin: 'Lampropeltis triangulum campbelli',
-    morphs: [],
     minTempF: 68,
     maxTempF: 85,
     minHumidity: 40,
@@ -157,7 +152,6 @@ export const SPECIES: SpeciesPreset[] = [
   {
     name: 'Hognose',
     latin: 'Heterodon nasicus',
-    morphs: ['Brown'],
     minTempF: 70,
     maxTempF: 88,
     minHumidity: 30,
