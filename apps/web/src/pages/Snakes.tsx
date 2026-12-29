@@ -1,21 +1,21 @@
 import {plural} from '../lib/format';
 import {api, useRealtime} from '../lib/client';
-import {useMemo, useRef, useState} from 'react';
 import {EmptyScene, SnakePic} from '../lib/art';
 import {CollectionTile, Icon} from '../lib/icons';
+import {useLocation, useSearchParams} from 'wouter';
 import type {Snake, SnakeStatus} from '@snake/shared';
-import {cycleHome, homeId, useHome} from '../lib/home';
 import {SnakeForm} from '../components/snake/SnakeForm';
 import {SnakeSheet} from '../components/snake/SnakeSheet';
 import {useReorder} from '../components/snake/useReorder';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {VIEWS, Zones, isView} from '../components/snake/Zones';
 import {ActivitySheet} from '../components/snake/ActivitySheet';
 import {QuickLog, WEIGHT_GROUP} from '../components/snake/QuickLog';
 import {CollectionSheet} from '../components/snake/CollectionSheet';
+import {COLLAPSED_KEY, cycleHome, homeId, useHome} from '../lib/home';
 import {ZonePicker, type ZonePick} from '../components/snake/ZonePicker';
 import {Button, EmptyState, IconTile, PageHead, Sheet, StatusDot, storage, useResource, useStoredState} from '@ex-operato/design-kit';
 
-const COLLAPSED_KEY = 'collapsed';
 const NONE: (SnakeStatus & {homeId: string})[] = [];
 
 const fromEach = async <T,>(ids: string, path: string) =>
@@ -57,11 +57,25 @@ export default function Snakes() {
     setCollapsed(next);
     storage.setJson(COLLAPSED_KEY, [...next]);
   };
-  const [view, setView] = useStoredState('view', 'full', isView);
+  const [params] = useSearchParams();
+  const [, nav] = useLocation();
+  const linkedView = params.get('view') ?? '';
+  const linkedSnake = params.get('snake');
+  const [storedView, setStoredView] = useStoredState('view', 'full', isView);
+  const view = isView(linkedView) ? linkedView : storedView;
+  const setView = (v: typeof view) => {
+    setStoredView(v);
+    if (linkedView) nav('/', {replace: true});
+  };
   const viewIdx = VIEWS.findIndex(v => v.id === view);
   const nextView = VIEWS[(viewIdx + 1) % VIEWS.length]!;
 
   const rowsEl = useRef<HTMLDivElement>(null);
+  const loaded = !!status;
+  useEffect(() => {
+    if (!loaded || !linkedSnake) return;
+    rowsEl.current?.querySelector(`.snake-row[data-id="${CSS.escape(linkedSnake)}"]`)?.scrollIntoView({block: 'center'});
+  }, [loaded, linkedSnake]);
   const reorder = useReorder({
     items: status ?? NONE,
     container: rowsEl,

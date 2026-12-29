@@ -5,6 +5,7 @@ import {createResourceStore, storage} from '@ex-operato/design-kit';
 
 const SELECTED_KEY = 'snake.home';
 const ALL_KEY = 'snake.home.all';
+export const COLLAPSED_KEY = 'collapsed';
 
 const homes = createResourceStore(() => api<Home[]>('/homes'), {key: token, watch: [useAuth]});
 export const refetchHomes = homes.load;
@@ -57,6 +58,14 @@ export function selectHome(id: string) {
 export function selectAll() {
   storage.set(ALL_KEY, '1');
   useSelection.setState({all: true});
+}
+
+export function expandSnakes(ids: string[]) {
+  const collapsed = storage.getJson<string[]>(COLLAPSED_KEY, []);
+  storage.setJson(
+    COLLAPSED_KEY,
+    collapsed.filter(id => !ids.includes(id)),
+  );
 }
 
 export function cycleHome() {

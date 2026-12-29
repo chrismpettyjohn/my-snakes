@@ -3,6 +3,7 @@ import '@ex-operato/design-kit/styles.css';
 import './styles.css';
 import {useHome} from './lib/home';
 import Snakes from './pages/Snakes';
+import Activity from './pages/Activity';
 import Settings from './pages/Settings';
 import {UserMenu} from './lib/UserMenu';
 import Register from './pages/Register';
@@ -21,6 +22,14 @@ import {Brand, Container, interceptLinks, Navbar} from '@ex-operato/design-kit';
 function Links() {
   const [, navigate] = useLocation();
   useEffect(() => interceptLinks(navigate), [navigate]);
+  useEffect(() => {
+    const sw = navigator.serviceWorker as ServiceWorkerContainer | undefined;
+    const onMessage = (e: MessageEvent<{type?: string; url?: string} | null>) => {
+      if (e.data?.type === 'navigate' && e.data.url) navigate(e.data.url);
+    };
+    sw?.addEventListener('message', onMessage);
+    return () => sw?.removeEventListener('message', onMessage);
+  }, [navigate]);
   return null;
 }
 
@@ -60,6 +69,7 @@ createRoot(document.getElementById('root')!).render(
               <Layout>
                 <Switch>
                   <Route path="/" component={Snakes} />
+                  <Route path="/activity" component={Activity} />
                   <Route path="/setup">
                     <Redirect to="/settings" />
                   </Route>
