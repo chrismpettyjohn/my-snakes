@@ -105,9 +105,16 @@ export default function Settings() {
       </OptionsMenu>
     );
   };
+  const syncGovee = async () => {
+    await api('/govee/refresh', {method: 'POST'});
+    const fresh = homeId ? await fetchDevices(homeId) : null;
+    if (!fresh?.govee?.lastError) return;
+    void refetch();
+    throw new Error(fresh.govee.lastError);
+  };
   const goveeMenu = (
     <OptionsMenu label="Govee options">
-      <MenuItem onSelect={() => run(() => api('/govee/refresh', {method: 'POST'}))}>Sync Now</MenuItem>
+      <MenuItem onSelect={() => run(syncGovee)}>Sync Now</MenuItem>
       <MenuItem onSelect={() => setSheet('govee')}>Replace API Key</MenuItem>
       <MenuSeparator />
       <MenuItem danger onSelect={() => confirm('Disconnect Govee?') && run(() => api('/govee', {method: 'DELETE'}))}>

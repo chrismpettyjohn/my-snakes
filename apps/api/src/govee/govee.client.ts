@@ -13,15 +13,31 @@ export interface GoveeSensorState {
   online?: boolean;
 }
 
+const UNREACHABLE = 'Couldn’t reach Govee.';
+const REJECTED = 'Govee rejected the API key. Check it, or apply for a new one in the Govee Home app.';
+const REASONS: Record<number, string> = {
+  401: REJECTED,
+  403: REJECTED,
+  429: 'Govee’s request limit was reached.',
+};
+
+const detailOf = (json: {message?: string; msg?: string}) => {
+  const text = json.message ?? json.msg;
+  return text ? `: ${text.slice(0, 120)}` : '';
+};
+
 async function call<T>(apiKey: string, path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     ...init,
     headers: {'Govee-API-Key': apiKey, 'Content-Type': 'application/json', ...init?.headers},
     signal: AbortSignal.timeout(15_000),
+  }).catch(() => {
+    throw new Error(UNREACHABLE);
   });
   const json = ((await res.json().catch(() => null)) ?? {}) as {code?: number; message?: string; msg?: string} & T;
   if (!res.ok || (json.code !== undefined && json.code !== 200)) {
-    throw new Error(`Govee ${path}: ${res.status} ${json.message ?? json.msg ?? ''}`.trim());
+    const status = res.ok ? json.code! : res.status;
+    throw new Error(REASONS[status] ?? `Govee returned an error (${status}${detailOf(json)}).`);
   }
   return json;
 }
