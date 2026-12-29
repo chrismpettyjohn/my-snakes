@@ -21,7 +21,7 @@ export function monthSpan(a: Date, b: Date) {
 
 export const subtitle = (a: {species: string | null; morph: string | null}) => [a.species, a.morph].filter(Boolean).join(' · ');
 
-export const planFor = (s: SnakeStatus) => feedingPlan({species: s.species, hatchDate: s.hatchDate, weight: s.weight, lastFedAt: s.lastLog.feeding});
+export const planFor = (s: SnakeStatus) => feedingPlan({species: s.species, hatchDate: s.hatchDate, weight: s.weight, lastFedAt: s.lastLog.ate});
 
 export const dueText = (days: number) => (days === 0 ? 'Due today' : days > 0 ? `Due in ${plural(days, 'day')}` : `${plural(-days, 'day')} overdue`);
 

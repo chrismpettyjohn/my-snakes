@@ -53,7 +53,7 @@ export class LogService {
   }
 
   private async resolveAttempt(snakeId: string, input: CreateLogInput) {
-    if (input.type !== 'feeding' && input.type !== 'refused') return;
+    if (input.type !== 'ate' && input.type !== 'refused') return;
     const open = await this.attempt.openFor(snakeId);
     if (!open) return;
     const at = input.at ? new Date(input.at) : open.at;
@@ -61,7 +61,7 @@ export class LogService {
     const [row] = await this.db
       .update(snakeLogs)
       .set({type: input.type, at, value: input.value, notes: input.notes ?? open.notes})
-      .where(and(eq(snakeLogs.id, open.id), eq(snakeLogs.type, 'attempted')))
+      .where(and(eq(snakeLogs.id, open.id), eq(snakeLogs.type, 'offered')))
       .returning();
     return row;
   }

@@ -13,9 +13,9 @@ export const QUICK_LOG: {group: string; emoji: string; items: LogItem[]}[] = [
     group: 'Food',
     emoji: '🍽️',
     items: [
-      {label: 'Ate', type: 'feeding'},
-      {label: 'Rejected', type: 'refused'},
-      {label: 'Attempted', type: 'attempted'},
+      {label: 'Ate', type: 'ate'},
+      {label: 'Refused', type: 'refused'},
+      {label: 'Offered', type: 'offered'},
     ],
   },
   {

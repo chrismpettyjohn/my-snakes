@@ -80,18 +80,17 @@ export class AttemptService implements OnApplicationBootstrap, OnApplicationShut
     const claimed = await this.db
       .update(snakeLogs)
       .set({remindedAt: now})
-      .where(and(inArray(snakeLogs.id, ids), eq(snakeLogs.type, 'attempted')))
+      .where(and(inArray(snakeLogs.id, ids), eq(snakeLogs.type, 'offered')))
       .returning({id: snakeLogs.id});
     const pending = attempts.filter(a => claimed.some(c => c.id === a.id));
     if (!pending.length) return;
     const names = pending.map(a => a.name);
     const one = names.length === 1;
     const who = one ? names[0]! : `${names.length} snakes`;
+    const whom = one ? who : `${who}: ${names.join(', ')}`;
     await this.notifications.notify(userId, {
       title: `Did ${who} eat?`,
-      body: one
-        ? `You attempted to feed ${who}. Mark it as Ate or Rejected.`
-        : `You attempted to feed ${who}: ${names.join(', ')}. Mark each one as Ate or Rejected.`,
+      body: `You offered food to ${whom}. Did they eat or refuse?`,
       url: activityUrl(pending),
     });
   }
@@ -99,7 +98,7 @@ export class AttemptService implements OnApplicationBootstrap, OnApplicationShut
   private isOpen() {
     const later = alias(snakeLogs, 'later');
     return and(
-      eq(snakeLogs.type, 'attempted'),
+      eq(snakeLogs.type, 'offered'),
       notExists(
         this.db
           .select({id: later.id})
@@ -108,8 +107,8 @@ export class AttemptService implements OnApplicationBootstrap, OnApplicationShut
             and(
               eq(later.snakeId, snakeLogs.snakeId),
               or(
-                and(inArray(later.type, ['feeding', 'refused']), gte(later.at, snakeLogs.at)),
-                and(eq(later.type, 'attempted'), or(gt(later.at, snakeLogs.at), and(eq(later.at, snakeLogs.at), gt(later.id, snakeLogs.id)))),
+                and(inArray(later.type, ['ate', 'refused']), gte(later.at, snakeLogs.at)),
+                and(eq(later.type, 'offered'), or(gt(later.at, snakeLogs.at), and(eq(later.at, snakeLogs.at), gt(later.id, snakeLogs.id)))),
               ),
             ),
           ),

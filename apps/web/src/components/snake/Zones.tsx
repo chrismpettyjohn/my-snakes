@@ -8,8 +8,8 @@ import {
   ROLE_LABEL,
   SENSOR_ROLES,
   ambient,
-  failedAttempt,
-  openAttempt,
+  uneatenOffer,
+  openOffer,
   type LogEventType,
   type Snake,
   type SnakeStatus,
@@ -80,8 +80,8 @@ const latest = (...xs: (string | undefined)[]) =>
 const ACTIVITY: {label: string; style: LogEventType; at: (l: LastLog) => string | undefined; sub: (l: LastLog, at: string) => string}[] = [
   {
     label: 'Food',
-    style: 'feeding',
-    at: l => l.feeding,
+    style: 'ate',
+    at: l => l.ate,
     sub: (_, at) => day(at),
   },
   {
@@ -96,10 +96,19 @@ const ACTIVITY: {label: string; style: LogEventType; at: (l: LastLog) => string 
 function ActivityCard(p: {a: (typeof ACTIVITY)[number]; s: SnakeStatus; onOpen: () => void}) {
   const at = p.a.at(p.s.lastLog);
   const st = LOG_STYLE[p.a.style];
-  const food = p.a.style === 'feeding';
-  const attempted = food ? failedAttempt(p.s.lastLog) : null;
+  const food = p.a.style === 'ate';
+  const offered = food ? uneatenOffer(p.s.lastLog) : null;
   const due = food ? planFor(p.s)?.schedule?.dueInDays : null;
-  const late = !(food && openAttempt(p.s.lastLog)) && due != null && due < 0;
+  const late = !(food && openOffer(p.s.lastLog)) && due != null && due < 0;
+  const tried = offered && `Last tried ${ago(offered)}`;
+  const sub = late ? (
+    <>
+      <span className="overdue">{dueShort(due)}</span>
+      {tried && <span className="tried">{tried}</span>}
+    </>
+  ) : (
+    tried || (due != null ? dueShort(due) : at ? p.a.sub(p.s.lastLog, at) : 'Not logged')
+  );
   return (
     <Stat
       className="activity-stat"
@@ -109,8 +118,8 @@ function ActivityCard(p: {a: (typeof ACTIVITY)[number]; s: SnakeStatus; onOpen: 
       tone={late ? 'warn' : undefined}
       value={at ? since(at) : undefined}
       label={p.a.label}
-      sub={attempted ? `${since(attempted)} since last attempt` : due != null ? dueShort(due) : at ? p.a.sub(p.s.lastLog, at) : 'Not logged'}
-      state={at || attempted ? undefined : 'empty'}
+      sub={sub}
+      state={at || offered ? undefined : 'empty'}
       onClick={p.onOpen}
     />
   );
