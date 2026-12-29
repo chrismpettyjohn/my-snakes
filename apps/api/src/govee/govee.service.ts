@@ -25,6 +25,7 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
   private timer?: Timer;
   private running = false;
   private inFlight = new Map<string, Promise<void>>();
+  private readonly rekeying = new Map<string, Promise<void>>();
 
   constructor(
     @Inject(DB) private db: Db,
@@ -60,6 +61,20 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
   }
 
   async rekey<T>(userId: string, changePassword: () => Promise<T>): Promise<T> {
+    const change = this.changeAndRekey(userId, changePassword);
+    const settled = change.then(
+      () => {},
+      () => {},
+    );
+    this.rekeying.set(userId, settled);
+    try {
+      return await change;
+    } finally {
+      if (this.rekeying.get(userId) === settled) this.rekeying.delete(userId);
+    }
+  }
+
+  private async changeAndRekey<T>(userId: string, changePassword: () => Promise<T>): Promise<T> {
     const before = await this.secrets(userId);
     const apiKey = await this.readKey(before);
     const result = await changePassword();
@@ -110,6 +125,7 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
   }
 
   private async doPoll(userId: string) {
+    await this.rekeying.get(userId);
     const owner = await this.secrets(userId);
     if (!owner.keyEnc) return;
 
