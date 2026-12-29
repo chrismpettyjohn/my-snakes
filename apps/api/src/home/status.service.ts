@@ -34,17 +34,34 @@ const ZONE_FIELD: Record<Metric, keyof Pick<Zone, 'tempF' | 'humidity' | 'powerP
   setpoint_f: 'setpointF',
 };
 
-function toZones(rs: StatusReading[]): Zones {
+const emptyZone = (role: SensorRole): Zone => ({
+  role,
+  tempF: null,
+  humidity: null,
+  powerPct: null,
+  setpointF: null,
+  at: null,
+  stale: false,
+  bad: false,
+});
+
+function toZones(rs: StatusReading[], linkedRoles: SensorRole[]): Zones {
   const zones: Zones = {};
   for (const r of rs) {
     if (!r.role) continue;
-    const z = (zones[r.role] ??= {role: r.role, tempF: null, humidity: null, powerPct: null, setpointF: null, at: null, stale: false, bad: false});
+    const z = (zones[r.role] ??= emptyZone(r.role));
     z[ZONE_FIELD[r.metric]] = r.value;
     if (!z.at || r.at > z.at) z.at = r.at;
     z.stale ||= r.stale;
   }
+  for (const role of linkedRoles) zones[role] ??= {...emptyZone(role), stale: true};
   return zones;
 }
+
+const gapText = (ms: number) => {
+  const min = Math.round(ms / 60_000);
+  return min < 120 ? `${min} min` : `${Math.round(min / 60)} hours`;
+};
 
 type SnakeAlert = {key: string; text: string; holdMs: number | null};
 
@@ -61,10 +78,17 @@ function alertsFor(a: Levels, zones: Zones, rs: StatusReading[], linked: boolean
     if (z.stale && z.at)
       add(
         `stale:${z.role}`,
-        `${label}: no data for ${Math.round((now - Date.parse(z.at)) / 60000)} min`,
+        `${label}: no data for ${gapText(now - Date.parse(z.at))}`,
         rs.some(r => r.role === z.role && r.stale && !paused.has(r.deviceId)) ? HOLD_SENSOR_MS : null,
       );
-    if (z.tempF == null || side) continue;
+    if (z.stale && !z.at && rs.length) add(`stale:${z.role}`, `${label}: no data in the last 24h`, null);
+    if (side) continue;
+    if (z.tempF == null) {
+      if (z.setpointF == null || z.stale) continue;
+      z.bad = true;
+      add(`probe:${z.role}`, `${label}: no temperature reading, check the probe`, HOLD_FAULT_MS);
+      continue;
+    }
     if (z.setpointF != null && Math.abs(z.tempF - z.setpointF) > SETPOINT_DRIFT_F) {
       z.bad = true;
       add(`drift:${z.role}`, `${label}: ${z.tempF.toFixed(1)}°F, set to ${z.setpointF}°F`, z.stale ? null : HOLD_SENSOR_MS);
@@ -162,7 +186,8 @@ export class StatusService {
           },
         ];
       });
-      const zones = toZones(rs);
+      const roles = mine.map(m => m.l.role ?? guessRole(m.labels?.[m.l.channel] ?? null, m.kind)).filter(r => r !== null);
+      const zones = toZones(rs, roles);
       const paused = new Set(mine.filter(m => m.pausedAt).map(m => m.l.deviceId));
       const faults = mine.flatMap(({l, labels, errors}): SnakeAlert[] => {
         const fault = live.has(`${l.deviceId}:${l.channel}`) && errors?.[l.channel];

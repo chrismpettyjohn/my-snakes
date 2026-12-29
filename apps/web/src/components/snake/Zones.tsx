@@ -28,7 +28,7 @@ function ZoneCard(p: {role: SensorRole; z?: Zone; onOpen: () => void}) {
   const detail = (() => {
     const z = p.z;
     if (!z) return 'Not linked';
-    if (z.stale && z.at) return `Updated ${ago(z.at)}`;
+    if (z.stale) return z.at ? `Updated ${ago(z.at)}` : 'No data in 24h';
     if (heat)
       return (
         [z.powerPct != null && `${Math.round(z.powerPct)}% power`, z.setpointF != null && `Set ${z.setpointF}°`].filter(Boolean).join(' · ') || NBSP
@@ -174,7 +174,7 @@ const toneClass = (h: Health | null) => (h ? `dk-tone-${h}` : undefined);
 
 function zoneDetail(role: SensorRole, z?: Zone) {
   if (!z) return 'Not linked';
-  if (z.stale && z.at) return `Updated ${ago(z.at)}`;
+  if (z.stale) return z.at ? `Updated ${ago(z.at)}` : 'No data in 24h';
   if (role === 'bask' || role === 'rhp')
     return [z.setpointF != null && `Set ${z.setpointF}°`, z.powerPct != null && `${Math.round(z.powerPct)}% power`].filter(Boolean).join(' · ');
   return z.humidity != null ? `${Math.round(z.humidity)}% humidity` : '';
