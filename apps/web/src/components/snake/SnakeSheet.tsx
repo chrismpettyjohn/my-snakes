@@ -37,8 +37,9 @@ export function SnakeSheet(p: {
     <Sheet
       open={!!s}
       onClose={close}
+      cancelLabel={mode === 'add' ? 'Cancel' : 'Close'}
       onCancel={mode === 'add' ? () => setMode('view') : undefined}
-      title={TITLES[mode]}
+      title={mode === 'add' && addType === 'weight' ? 'Weigh-in' : TITLES[mode]}
       done={
         mode === 'view' ? (
           <button type="button" onClick={() => setMode('edit')}>

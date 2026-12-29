@@ -706,6 +706,51 @@
 .activity-stat .dk-stat-sub {
   white-space: normal;
 }
+.weight-field,
+.unit-field {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--dk-text-2);
+  cursor: text;
+}
+.weight-field::after,
+.date-field.unset input {
+  position: absolute;
+  inset: 0;
+}
+.weight-field::after {
+  content: '';
+}
+.weight-field input {
+  width: 72px;
+}
+.weight-field input,
+.unit-field input {
+  appearance: textfield;
+}
+.weight-field input::-webkit-inner-spin-button,
+.unit-field input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.date-field {
+  display: flex;
+  justify-content: flex-end;
+}
+.date-field.unset input {
+  padding: 0 16px;
+}
+.date-field.unset input:not(:focus) {
+  opacity: 0;
+}
+.date-field.unset input:focus + .date-unset {
+  visibility: hidden;
+}
+.date-unset {
+  color: var(--dk-text-2);
+}
 .activity-stat.empty .dk-stat-icon {
   background: var(--dk-fill);
   filter: grayscale(1);

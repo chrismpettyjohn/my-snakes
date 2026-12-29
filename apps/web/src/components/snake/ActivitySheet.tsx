@@ -35,11 +35,11 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
   };
 
   const [weight, setWeight] = useState('');
-  const {busy, error, setError, run} = useAction();
+  const grams = parseGrams(weight);
+  const weighs = items.some(it => it.type === 'weight');
+  const {busy, error, run} = useAction();
   const log = (type: LogEventType) => {
-    if (busy) return;
-    const grams = parseGrams(weight);
-    if (type === 'weight' && grams == null) return setError('Enter a weight in grams');
+    if (busy || (type === 'weight' && grams == null)) return;
     const body: CreateLogInput = {type, at: onDay(selected).toISOString(), value: type === 'weight' ? grams : undefined};
     void run(async () => {
       await api(`/snakes/${p.snakeId}/logs`, {body});
@@ -61,23 +61,30 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
           <Cell title={<span className="muted">{logs.loading ? ' ' : 'Nothing logged'}</span>} />
         )}
       </ListSection>
-      <ListSection foot={error ? <span className="dk-error">{error}</span> : undefined}>
-        {items.some(it => it.type === 'weight') && <WeightCell value={weight} onInput={setWeight} />}
-        {p.group.items.map(it => (
-          <Cell
-            key={it.type}
-            action
-            disabled={busy}
-            onClick={() => log(it.type)}
-            lead={
-              <span className="log-ic" style={vars({'--c': LOG_STYLE[it.type].color})}>
-                {LOG_STYLE[it.type].emoji}
-              </span>
-            }
-            title={it.label}
-          />
-        ))}
-      </ListSection>
+      <form
+        onSubmit={e => {
+          e.preventDefault();
+          if (weighs) log('weight');
+        }}
+      >
+        <ListSection foot={error ? <span className="dk-error">{error}</span> : undefined}>
+          {weighs && <WeightCell value={weight} onInput={setWeight} />}
+          {items.map(it => (
+            <Cell
+              key={it.type}
+              action
+              disabled={busy || (it.type === 'weight' && grams == null)}
+              onClick={() => log(it.type)}
+              lead={
+                <span className="log-ic" style={vars({'--c': LOG_STYLE[it.type].color})}>
+                  {LOG_STYLE[it.type].emoji}
+                </span>
+              }
+              title={it.type === 'weight' ? 'Log Weigh-in' : it.label}
+            />
+          ))}
+        </ListSection>
+      </form>
     </div>
   );
 }

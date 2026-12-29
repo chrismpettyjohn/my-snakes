@@ -1,5 +1,6 @@
 import {api} from '../../lib/client';
 import {homeId} from '../../lib/home';
+import {DateInput} from './DateInput';
 import {SnakePic} from '../../lib/art';
 import {toThumb} from '../../lib/image';
 import {toLocalInput} from '../../lib/date';
@@ -172,14 +173,7 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
         <Cell
           title="Birthday"
           trailing={
-            <input
-              className="end tint date-input"
-              name="hatchDate"
-              type="date"
-              aria-label="Birthday"
-              max={toLocalInput(new Date()).slice(0, 10)}
-              defaultValue={a?.hatchDate ?? ''}
-            />
+            <DateInput label="Birthday" name="hatchDate" type="date" max={toLocalInput(new Date()).slice(0, 10)} defaultValue={a?.hatchDate ?? ''} />
           }
         />
       </ListSection>

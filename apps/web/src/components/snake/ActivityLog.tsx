@@ -1,5 +1,6 @@
 import {api} from '../../lib/client';
 import {QUICK_LOG} from './QuickLog';
+import {DateInput} from './DateInput';
 import {LOG_STYLE} from '../../lib/art';
 import {LogRows, useLogs} from './logs';
 import {monthSpan} from '../../lib/format';
@@ -89,42 +90,29 @@ export function AddActivityForm(p: {day: Date; type?: LogEventType; snakeId: str
 
   return (
     <form id={ADD_ACTIVITY_FORM} onSubmit={save}>
-      <ListSection title={p.snakeName}>
-        {ADDABLE.map(it => (
-          <Cell
-            key={it.type}
-            aria-pressed={type === it.type}
-            onClick={() => setType(it.type)}
-            lead={
-              <span className="log-ic" style={vars({'--c': LOG_STYLE[it.type].color})}>
-                {LOG_STYLE[it.type].emoji}
-              </span>
-            }
-            title={it.label}
-            checked={type === it.type}
-          />
-        ))}
-      </ListSection>
-      <ListSection foot={error ? <span className="dk-error">{error}</span> : undefined}>
+      {!p.type && (
+        <ListSection title={p.snakeName}>
+          {ADDABLE.map(it => (
+            <Cell
+              key={it.type}
+              aria-pressed={type === it.type}
+              onClick={() => setType(it.type)}
+              lead={
+                <span className="log-ic" style={vars({'--c': LOG_STYLE[it.type].color})}>
+                  {LOG_STYLE[it.type].emoji}
+                </span>
+              }
+              title={it.label}
+              checked={type === it.type}
+            />
+          ))}
+        </ListSection>
+      )}
+      <ListSection title={p.type && p.snakeName} foot={error ? <span className="dk-error">{error}</span> : undefined}>
         {type === 'weight' && <WeightCell value={weight} onInput={setWeight} />}
         <Cell
           title="Date"
-          trailing={
-            <input
-              className="end tint date-input"
-              aria-label="Date"
-              type="datetime-local"
-              required
-              max={toLocalInput(new Date())}
-              value={when}
-              onChange={e => setWhen(e.currentTarget.value)}
-              onClick={e => {
-                try {
-                  e.currentTarget.showPicker();
-                } catch {}
-              }}
-            />
-          }
+          trailing={<DateInput label="Date" type="datetime-local" required max={toLocalInput(new Date())} value={when} onChange={setWhen} />}
         />
       </ListSection>
     </form>

@@ -10,18 +10,27 @@ export function WeightCell(p: {value: string; onInput: (v: string) => void}) {
     <Cell
       title="Weight"
       trailing={
-        <input
-          className="narrow"
-          aria-label="Weight in grams"
-          type="number"
-          inputMode="decimal"
-          step="any"
-          min="0"
-          placeholder="grams"
-          value={p.value}
-          onChange={e => p.onInput(e.currentTarget.value)}
-        />
+        <label className="weight-field">
+          <input
+            className="narrow"
+            aria-label="Weight in grams"
+            type="number"
+            inputMode="decimal"
+            step="any"
+            min="0"
+            placeholder="0"
+            data-autofocus
+            ref={focusOnMount}
+            value={p.value}
+            onChange={e => p.onInput(e.currentTarget.value)}
+          />
+          <span aria-hidden="true">g</span>
+        </label>
       }
     />
   );
 }
+
+const focusOnMount = (el: HTMLInputElement | null) => {
+  if (el?.closest('dialog')?.open) el.focus();
+};
