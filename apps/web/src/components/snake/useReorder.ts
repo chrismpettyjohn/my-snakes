@@ -1,3 +1,4 @@
+import {toastError} from '../../lib/toast';
 import {
   useEffect,
   useLayoutEffect,
@@ -51,8 +52,10 @@ export function useReorder<T extends {id: string}>(opts: Opts<T>) {
       if (ids.join() === before) return setOrder(null);
       try {
         await s.opts.save(ids);
+      } catch (e) {
+        toastError(e);
       } finally {
-        setOrder(null);
+        if (!s.dragId && s.order?.join() === ids.join()) setOrder(null);
       }
     }
 
