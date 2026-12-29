@@ -3,6 +3,7 @@ import '@ex-operato/design-kit/styles.css';
 import './styles.css';
 import {Toasts} from './lib/toast';
 import Snakes from './pages/Snakes';
+import {acting} from './lib/acting';
 import Activity from './pages/Activity';
 import Settings from './pages/Settings';
 import {UserMenu} from './lib/UserMenu';
@@ -17,11 +18,14 @@ import ResetPassword from './pages/ResetPassword';
 import ForgotPassword from './pages/ForgotPassword';
 import {InstallGate} from './components/auth/InstallGate';
 import {Redirect, Route, Switch, useLocation} from 'wouter';
+import {ActingBanner} from './components/admin/ActingBanner';
 import {client, ensureMe, useAuth, useRealtime} from './lib/client';
 import {NotificationGate} from './components/auth/NotificationGate';
 import {Fragment, StrictMode, useEffect, type ReactNode} from 'react';
 import {Brand, Container, interceptLinks, Navbar} from '@ex-operato/design-kit';
 import {refetchHomes, useHome, useHomesFailed, useHomesLoading} from './lib/home';
+
+const Gate = acting ? Fragment : NotificationGate;
 
 function Links() {
   const [, navigate] = useLocation();
@@ -47,7 +51,8 @@ function Layout(props: {children: ReactNode}) {
   useRealtime('homes', () => void reload());
   if (!token) return <Redirect to="/login" />;
   return (
-    <NotificationGate>
+    <Gate>
+      <ActingBanner />
       <Navbar tone="tinted" brand={<Brand href="/" mark={<img src="/logo.png" alt="" />} name="MySnakes" />}>
         <UserMenu />
       </Navbar>
@@ -59,7 +64,7 @@ function Layout(props: {children: ReactNode}) {
           </CrashGuard>
         )}
       </Container>
-    </NotificationGate>
+    </Gate>
   );
 }
 

@@ -1589,3 +1589,35 @@ button.renamable {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+:root {
+  --acting-height: calc(48px + env(safe-area-inset-top, 0px));
+}
+.acting-banner {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-sizing: border-box;
+  height: var(--acting-height);
+  padding: env(safe-area-inset-top, 0px) 16px 0;
+  font-size: 14px;
+  color: var(--dk-warn-text);
+  background: color-mix(in srgb, var(--dk-yellow) 22%, var(--dk-bg-page));
+}
+.acting-banner > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acting-banner .dk-btn {
+  flex: none;
+}
+
+.acting-banner + .dk-navbar {
+  top: var(--acting-height);
+}

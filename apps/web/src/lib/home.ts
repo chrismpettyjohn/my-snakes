@@ -1,10 +1,11 @@
 import {create} from 'zustand';
 import type {Home} from '@snake/shared';
+import {STORAGE_PREFIX} from './acting';
 import {api, token, useAuth} from './client';
 import {createResourceStore, storage} from '@ex-operato/design-kit';
 
-const SELECTED_KEY = 'snake.home';
-const ALL_KEY = 'snake.home.all';
+const SELECTED_KEY = `${STORAGE_PREFIX}.home`;
+const ALL_KEY = `${STORAGE_PREFIX}.home.all`;
 export const COLLAPSED_KEY = 'collapsed';
 
 const homes = createResourceStore(() => api<Home[]>('/homes'), {key: token, watch: [useAuth]});

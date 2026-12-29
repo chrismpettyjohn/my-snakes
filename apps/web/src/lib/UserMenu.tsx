@@ -1,3 +1,4 @@
+import {acting} from './acting';
 import {selectAll, selectHome, useHome} from './home';
 import {logout, useAuth, badgeText, useUnread} from './client';
 import {Avatar, Menu, MenuHeader, MenuItem, MenuLabel, MenuSeparator, MenuTrigger} from '@ex-operato/design-kit';
@@ -51,7 +52,7 @@ export function UserMenu() {
       </MenuItem>
       <MenuItem href="/settings">Settings</MenuItem>
       <MenuItem danger onSelect={logout}>
-        Log Out
+        {acting ? 'Return to Admin' : 'Log Out'}
       </MenuItem>
     </Menu>
   );
