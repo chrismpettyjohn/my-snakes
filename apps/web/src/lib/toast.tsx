@@ -7,7 +7,10 @@ const TOP_SHEET = 'dialog.dk-sheet[open]:not(.covered)';
 const INSET_TOP = 'env(safe-area-inset-top, 0px)';
 const INSET_RIGHT = 'env(safe-area-inset-right, 0px)';
 
+const OFFLINE = /^(Failed to fetch|Load failed|NetworkError|The network connection was lost)/;
+
 function readable(msg: string) {
+  if (OFFLINE.test(msg)) return "Couldn't reach MySnakes. Check your connection, then try again.";
   if (!msg.startsWith('{')) return msg;
   try {
     return Object.values(JSON.parse(msg) as Record<string, string[]>)
