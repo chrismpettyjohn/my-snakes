@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {DB, type Db} from '../db/db.module';
 import {LiveService} from '../common/live.service';
+import {herpstatActivity} from './herpstat-activity';
 import {bridgeLogs, devices, webhooks} from '../db/schema';
 import {toWebhook, WebhookService} from '../webhook/webhook.service';
 import {and, desc, eq, inArray, isNull, lt, sql, type SQL} from 'drizzle-orm';
@@ -49,6 +50,14 @@ const logKind = sql<BridgeLogKind>`case ${sql.join(
   sql` `,
 )} else 'other' end`;
 
+const toLogPage = (rows: {id: number; at: Date; kind: BridgeLogKind; message: string}[]): BridgeLogPage => {
+  const items = rows.slice(0, LOG_PAGE);
+  return {
+    items: items.map(r => ({id: String(r.id), at: r.at.toISOString(), kind: r.kind, message: r.message})),
+    before: rows.length > LOG_PAGE ? String(items.at(-1)!.id) : null,
+  };
+};
+
 const toHerpstat = (d: DeviceRow) => ({mac: d.externalId!, name: d.name, paused: !!d.syncPausedAt, host: d.host});
 
 @Injectable()
@@ -81,7 +90,17 @@ export class BridgeService {
     if (d.kind !== 'herpstat' || !d.externalId) throw new BadRequestException('Only bridged Herpstats have activity logs');
     const ids = (await this.bridges.list(userId)).map(b => b.id);
     if (!ids.length) return {items: [], before: null};
-    return this.logPage(and(inArray(bridgeLogs.bridgeId, ids), sql`strpos(upper(${bridgeLogs.message}), ${d.externalId.toUpperCase()}) > 0`), query);
+    const rows = await this.db
+      .select({id: bridgeLogs.id, at: bridgeLogs.at, message: bridgeLogs.message})
+      .from(bridgeLogs)
+      .where(and(inArray(bridgeLogs.bridgeId, ids), sql`strpos(upper(${bridgeLogs.message}), ${d.externalId.toUpperCase()}) > 0`))
+      .orderBy(bridgeLogs.id);
+    const cursor = query.before ? Number(query.before) : Infinity;
+    const kinds = bridgeLogKinds(query.kinds);
+    const changes = herpstatActivity(rows)
+      .filter(l => l.id < cursor && (!kinds.length || kinds.includes(l.kind)))
+      .reverse();
+    return toLogPage(changes.slice(0, LOG_PAGE + 1));
   }
 
   private async logPage(scope: SQL | undefined, query: BridgeLogQuery): Promise<BridgeLogPage> {
@@ -93,11 +112,7 @@ export class BridgeService {
       .where(and(scope, cursor ? lt(bridgeLogs.id, cursor) : undefined, kinds.length ? inArray(logKind, kinds) : undefined))
       .orderBy(desc(bridgeLogs.id))
       .limit(LOG_PAGE + 1);
-    const items = rows.slice(0, LOG_PAGE);
-    return {
-      items: items.map(r => ({id: String(r.id), at: r.at.toISOString(), kind: r.kind, message: r.message})),
-      before: rows.length > LOG_PAGE ? String(items.at(-1)!.id) : null,
-    };
+    return toLogPage(rows);
   }
 
   async herpstats(userId: string, input: BridgeHerpstatsInput): Promise<BridgeHerpstatsResult> {

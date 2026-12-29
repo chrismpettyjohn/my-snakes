@@ -308,8 +308,9 @@ export default function Settings() {
         <BridgeLogs
           path={`/bridge/devices/${activity.id}/logs`}
           title={`${activity.name} Activity`}
-          foot="Newest first. Everything the bridge logged about this Herpstat: failed reads, pauses, recoveries and discovery."
-          empty="Nothing logged for this Herpstat yet."
+          foot="Newest first. Only changes are listed."
+          empty="No changes for this Herpstat yet."
+          activity
           onClose={() => setActivity(null)}
         />
       )}

@@ -1291,6 +1291,23 @@ button.date-title {
   word-break: break-word;
 }
 
+.bridge-log.plain {
+  font: inherit;
+  font-size: 15px;
+}
+
+.bridge-log.plain .bridge-log-line {
+  padding: 6px 0;
+}
+
+.bridge-log.plain time {
+  width: 10em;
+}
+
+.bridge-log.plain .kind-crash > :last-child {
+  color: var(--dk-bad-text);
+}
+
 .bridge-log-line time {
   flex: none;
   color: var(--dk-text-2);
