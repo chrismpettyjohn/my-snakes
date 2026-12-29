@@ -21,6 +21,10 @@
   width: 20px;
 }
 .renamable {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-align: left;
   cursor: pointer;
 }
 .renamable:hover {
@@ -409,6 +413,14 @@
   50% {
     opacity: 0.7;
   }
+}
+.device-toggle {
+  max-width: 100%;
+  overflow: hidden;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
 }
 .device-head {
   cursor: pointer;
@@ -1223,4 +1235,8 @@
   border: 0;
   overflow: visible;
   background: none;
+}
+
+button.renamable {
+  min-height: 28px;
 }

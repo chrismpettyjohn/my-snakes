@@ -117,9 +117,9 @@ export default function Snakes() {
             {showAll ? (
               <span>All collections</span>
             ) : (
-              <span className="renamable" title="Open collection" onClick={() => setRenaming(true)}>
+              <button type="button" className="renamable" title="Open collection" onClick={() => setRenaming(true)}>
                 {current?.name ?? 'Your snakes'}
-              </span>
+              </button>
             )}
             {!!status?.length && <StatusDot size="lg" tone={alerting ? 'bad' : 'ok'} label={alerting ? 'Needs attention' : 'All good'} />}
           </span>

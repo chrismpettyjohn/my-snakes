@@ -1,12 +1,5 @@
+import type {ReactNode} from 'react';
 import {CellContent} from '@ex-operato/design-kit';
-import type {KeyboardEvent, ReactNode} from 'react';
-
-const onActivate = (fn: () => void) => (e: KeyboardEvent) => {
-  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-    e.preventDefault();
-    fn();
-  }
-};
 
 export function DeviceHead(p: {
   expanded: boolean;
@@ -18,17 +11,14 @@ export function DeviceHead(p: {
   menu?: ReactNode;
 }) {
   return (
-    <div
-      className="dk-cell lead device-head"
-      role="button"
-      tabIndex={0}
-      aria-expanded={p.expanded}
-      onClick={p.onToggle}
-      onKeyDown={onActivate(p.onToggle)}
-    >
+    <div className="dk-cell lead device-head" onClick={p.onToggle}>
       <CellContent
         lead={p.tile}
-        title={p.title}
+        title={
+          <button type="button" className="device-toggle" aria-expanded={p.expanded}>
+            {p.title}
+          </button>
+        }
         detail={p.detail}
         trailing={
           <>
