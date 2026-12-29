@@ -1,6 +1,6 @@
 import {DB, type Db} from '../db/db.module';
-import {and, eq, inArray} from 'drizzle-orm';
 import {GoveeService} from '../govee/govee.service';
+import {and, eq, inArray, notInArray} from 'drizzle-orm';
 import {ReadingService} from '../reading/reading.service';
 import {BadRequestException, Inject, Injectable} from '@nestjs/common';
 import {devices, homeMembers, homes, snakeSensors, snakes} from '../db/schema';
@@ -58,20 +58,25 @@ export class DeviceService {
   }
 
   async assign(d: DeviceRow, input: AssignSensorInput, userId: string) {
-    const ids = [...new Set(input.snakeIds)];
-    if (ids.length) {
-      const existing = await this.db
-        .select({id: snakeSensors.snakeId})
-        .from(snakeSensors)
-        .where(and(eq(snakeSensors.deviceId, d.id), eq(snakeSensors.channel, input.channel)));
-      const added = ids.filter(id => !existing.some(e => e.id === id));
-      if (added.length) {
-        const ok = (await this.linkableSnakes(d.ownerId, userId)).filter(({s}) => added.includes(s.id));
-        if (ok.length !== added.length) throw new BadRequestException("Snakes must be in one of the device owner's collections");
-      }
-    }
+    const existing = await this.db
+      .select({id: snakeSensors.snakeId})
+      .from(snakeSensors)
+      .where(and(eq(snakeSensors.deviceId, d.id), eq(snakeSensors.channel, input.channel)));
+    const linkable = new Set((await this.linkableSnakes(d.ownerId, userId)).map(({s}) => s.id));
+    const hidden = d.ownerId === userId ? [] : existing.map(e => e.id).filter(id => !linkable.has(id));
+    const ids = [...new Set(input.snakeIds)].filter(id => !hidden.includes(id));
+    if (ids.some(id => !linkable.has(id) && !existing.some(e => e.id === id)))
+      throw new BadRequestException("Snakes must be in one of the device owner's collections");
     await this.db.transaction(async tx => {
-      await tx.delete(snakeSensors).where(and(eq(snakeSensors.deviceId, d.id), eq(snakeSensors.channel, input.channel)));
+      await tx
+        .delete(snakeSensors)
+        .where(
+          and(
+            eq(snakeSensors.deviceId, d.id),
+            eq(snakeSensors.channel, input.channel),
+            hidden.length ? notInArray(snakeSensors.snakeId, hidden) : undefined,
+          ),
+        );
       if (ids.length) {
         await tx.insert(snakeSensors).values(ids.map(snakeId => ({snakeId, deviceId: d.id, channel: input.channel, role: input.role ?? null})));
       }

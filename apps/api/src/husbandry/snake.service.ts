@@ -1,8 +1,8 @@
-import {snakes} from '../db/schema';
-import {and, eq, sql} from 'drizzle-orm';
 import {DB, type Db} from '../db/db.module';
 import {Inject, Injectable} from '@nestjs/common';
 import type {UpsertSnakeInput} from '@snake/shared';
+import {and, eq, inArray, notInArray, sql} from 'drizzle-orm';
+import {devices, homeMembers, snakes, snakeSensors} from '../db/schema';
 
 @Injectable()
 export class SnakeService {
@@ -36,7 +36,15 @@ export class SnakeService {
 
   async move(id: string, homeId: string) {
     const position = await this.nextPosition(homeId);
-    await this.db.update(snakes).set({homeId, position}).where(eq(snakes.id, id));
+    await this.db.transaction(async tx => {
+      await tx.update(snakes).set({homeId, position}).where(eq(snakes.id, id));
+      const owners = tx
+        .select({id: homeMembers.userId})
+        .from(homeMembers)
+        .where(and(eq(homeMembers.homeId, homeId), eq(homeMembers.role, 'owner')));
+      const foreign = tx.select({id: devices.id}).from(devices).where(notInArray(devices.ownerId, owners));
+      await tx.delete(snakeSensors).where(and(eq(snakeSensors.snakeId, id), inArray(snakeSensors.deviceId, foreign)));
+    });
   }
 
   async remove(id: string) {

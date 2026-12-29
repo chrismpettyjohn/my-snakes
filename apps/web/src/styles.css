@@ -17,6 +17,12 @@
   border-left: 1.5px solid var(--dk-hairline);
   animation: dk-fade-in 0.12s ease-out;
 }
+.channel-cell .dk-cell-body {
+  flex: 1 0 28%;
+}
+.channel-cell select {
+  text-overflow: ellipsis;
+}
 .unit-field > span {
   width: 20px;
 }

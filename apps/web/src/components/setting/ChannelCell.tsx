@@ -15,26 +15,30 @@ export function ChannelCell(p: {
   detail?: string;
   menu?: ReactNode;
 }) {
-  const linked = p.snakes.find(s => s.id === p.c.snakeIds[0]);
+  const linked = p.snakes.find(s => p.c.snakeIds.includes(s.id));
+  const sharers = p.c.snakeIds.filter(id => id !== linked?.id).map(id => p.snakes.find(s => s.id === id)?.name ?? 'another snake');
+  const shared = sharers.length > 0 && `Shared with ${sharers.join(', ')}`;
   const multi = new Set(p.snakes.map(s => s.collection)).size > 1;
   return (
-    <label className="dk-cell indent">
+    <label className="dk-cell indent channel-cell">
       <CellContent
         lead={linked ? <SnakePic s={linked} size={28} /> : <span className="chan-empty" />}
         title={p.title ?? p.c.label ?? p.c.channel}
-        detail={p.detail}
+        detail={[shared, p.detail].filter(Boolean).join(' · ') || undefined}
         chevron
         trailing={
           <select
-            value={p.c.snakeIds[0] ? optionValue(p.c.snakeIds[0], p.c.role) : ''}
+            value={linked ? optionValue(linked.id, p.c.role) : ''}
             disabled={p.busy}
             onChange={e => {
+              const names = [linked?.name, ...sharers].filter(Boolean).join(', ');
+              if (shared && !confirm(`This sensor is linked to ${names}. Changing it here unlinks all of them. Continue?`)) return;
               const [snakeId, role] = e.currentTarget.value.split('|');
               p.onAssign(snakeId || null, (role || null) as SensorRole | null);
             }}
           >
             <option value="">Not linked</option>
-            {linked && !p.c.role && <option value={optionValue(p.c.snakeIds[0]!, null)}>{linked.name} · pick a zone</option>}
+            {linked && !p.c.role && <option value={optionValue(linked.id, null)}>{linked.name} · pick a zone</option>}
             {p.snakes.map(s => (
               <optgroup key={s.id} label={multi ? `${s.name} · ${s.collection}` : s.name}>
                 {rolesFor(p.d.kind).map(r => (

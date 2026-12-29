@@ -70,6 +70,9 @@ export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onCha
   const choose = (target: {d: Device; c: DeviceChannel} | null) =>
     run(async () => {
       const {s, role} = p.pick!;
+      const taken = target && target.c.role !== role && sharedWith(target.c);
+      if (taken && !confirm(`${taken} as ${target.c.role ? ROLE_LABEL[target.c.role] : 'another zone'}. Using it here unlinks it there. Continue?`))
+        return;
       for (const {d, c} of chans) {
         if (isCurrent(c) && c !== target?.c)
           await assign(
