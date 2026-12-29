@@ -23,6 +23,10 @@ export function toastError(e: unknown) {
   if (msg) toast.error(msg, {id: msg});
 }
 
+export function toastDone(msg: string) {
+  toast.success(msg, {id: msg});
+}
+
 export function useAction() {
   const {busy, run} = useKitAction(toastError);
   return {busy, run};

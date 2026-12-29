@@ -7,7 +7,7 @@ import {monthSpan} from '../../lib/format';
 import {LoadCell} from '../../lib/LoadError';
 import {useState, type FormEvent} from 'react';
 import {parseGrams, WeightCell} from './WeightCell';
-import {toastError, useAction} from '../../lib/toast';
+import {toastDone, toastError, useAction} from '../../lib/toast';
 import {addDays, midnight, onDay, toLocalInput, weekOf} from '../../lib/date';
 import {isFutureLog, type CreateLogInput, type LogEventType} from '@snake/shared';
 import {Accordion, Cell, Icon, ListSection, PillButton, vars, WeekStrip} from '@ex-operato/design-kit';
@@ -88,6 +88,7 @@ export function AddActivityForm(p: {day: Date; type?: LogEventType; snakeId: str
     const body: CreateLogInput = {type, at: at.toISOString(), value: type === 'weight' ? grams : undefined};
     void run(async () => {
       await api(`/snakes/${p.snakeId}/logs`, {body});
+      toastDone(`Logged for ${p.snakeName}: ${LOG_STYLE[type].label}`);
       p.onAdded(at);
     });
   }

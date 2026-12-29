@@ -3,8 +3,8 @@ import {homeId} from '../../lib/home';
 import {DateInput} from './DateInput';
 import {toLocalInput} from '../../lib/date';
 import {SnakePicPicker} from './SnakePicPicker';
-import {toastError, useAction} from '../../lib/toast';
 import {useEffect, useState, type FormEvent} from 'react';
+import {toastDone, toastError, useAction} from '../../lib/toast';
 import {Button, Cell, Icon, ListSection, Segmented} from '@ex-operato/design-kit';
 import {
   findSpecies,
@@ -141,6 +141,7 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
     void run(async () => {
       if (a) await api(`/snakes/${a.id}`, {method: 'PUT', body});
       else await api(`/homes/${homeId()}/snakes`, {body});
+      toastDone(a ? `${body.name} saved` : `${body.name} added`);
       p.onDone();
     });
   }
@@ -149,6 +150,7 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
     if (!a || !confirm(`Delete ${a.name} and its history?`)) return;
     void run(async () => {
       await api(`/snakes/${a.id}`, {method: 'DELETE'});
+      toastDone(`${a.name} deleted`);
       p.onDone(true);
     });
   }

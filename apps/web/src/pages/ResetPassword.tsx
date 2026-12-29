@@ -1,7 +1,7 @@
-import {useAction} from '../lib/toast';
 import {refetchHomes} from '../lib/home';
 import {PASSWORD_MIN} from '@snake/shared';
 import {resetPassword} from '../lib/client';
+import {toastDone, useAction} from '../lib/toast';
 import {AuthCard, Field} from '@ex-operato/design-kit';
 import {Link, useLocation, useSearchParams} from 'wouter';
 import {AuthCardLogo, AuthForm, field} from '../components/auth/AuthForm';
@@ -17,6 +17,7 @@ export default function ResetPassword() {
       const password = field(data, 'password');
       if (password !== field(data, 'confirm')) throw new Error('The passwords don’t match.');
       await resetPassword(token, password);
+      toastDone('Password changed');
       await refetchHomes();
       nav('/', {replace: true});
     });

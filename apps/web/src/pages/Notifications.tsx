@@ -1,7 +1,7 @@
 import {ago} from '../lib/format';
 import {useLocation} from 'wouter';
-import {useAction} from '../lib/toast';
 import {LoadCell} from '../lib/LoadError';
+import {toastDone, useAction} from '../lib/toast';
 import type {UserNotification} from '@snake/shared';
 import {OptionsMenu} from '../components/setting/OptionsMenu';
 import {api, useRealtime, fetchInbox, markAllRead, markRead, setUnread} from '../lib/client';
@@ -34,11 +34,13 @@ export default function Notifications() {
   const readAll = () =>
     run(async () => {
       await markAllRead();
+      toastDone('All notifications marked as read');
       showRead(() => true);
     });
   const clearAll = () =>
     run(async () => {
       await api('/notifications', {method: 'DELETE'});
+      toastDone('Notifications deleted');
       mutate(() => ({items: [], unread: 0}));
       setUnread(0);
     });

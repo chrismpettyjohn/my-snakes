@@ -3,8 +3,8 @@ import {dayKey} from '../../lib/date';
 import {clock} from '../../lib/format';
 import {useMemo, useState} from 'react';
 import {LOG_STYLE} from '../../lib/art';
-import {useAction} from '../../lib/toast';
 import type {SnakeLog} from '@snake/shared';
+import {toastDone, useAction} from '../../lib/toast';
 import {CellContent, SwipeRow, useResource, vars} from '@ex-operato/design-kit';
 
 export function useLogs(p: {path: string; from: Date; to: Date; keep?: (l: SnakeLog) => boolean}) {
@@ -49,6 +49,7 @@ export function LogRows(p: {logs: SnakeLog[]; name?: (l: SnakeLog) => string | u
   const remove = (l: SnakeLog) =>
     del.run(async () => {
       await api(`/snakes/${l.snakeId}/logs/${l.id}`, {method: 'DELETE'});
+      toastDone('Activity deleted');
       setOpenId(null);
       p.onDeleted();
     });

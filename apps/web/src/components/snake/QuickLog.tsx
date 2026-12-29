@@ -1,8 +1,8 @@
 import {api} from '../../lib/client';
 import {LOG_STYLE} from '../../lib/art';
 import {MenuFit} from '../../lib/MenuFit';
-import {useAction} from '../../lib/toast';
 import type {LogEventType} from '@snake/shared';
+import {toastDone, useAction} from '../../lib/toast';
 import {Fragment, useEffect, useEffectEvent, useRef, useState} from 'react';
 import {Icon, IconButton, Menu, MenuItem, MenuLabel} from '@ex-operato/design-kit';
 
@@ -62,6 +62,7 @@ export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => voi
   const log = (type: LogEventType) =>
     run(async () => {
       await api(`/snakes/${p.snakeId}/logs`, {body: {type}});
+      toastDone(`Logged for ${p.name}: ${LOG_STYLE[type].label}`);
       setDone(type);
       p.onLogged?.();
     });

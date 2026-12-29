@@ -2,8 +2,8 @@ import {Climate} from './Climate';
 import {useHome} from '../../lib/home';
 import {plural} from '../../lib/format';
 import {Fragment, useState} from 'react';
-import {useAction} from '../../lib/toast';
 import {LoadCell} from '../../lib/LoadError';
+import {toastDone, useAction} from '../../lib/toast';
 import {DeviceTile, ZONE_GLYPH} from '../../lib/icons';
 import {assignSensor, fetchDevices} from '../../lib/device';
 import {Accordion, AccordionGroup, Cell, Icon, ListSection, Sheet, SheetHero, useResource, vars} from '@ex-operato/design-kit';
@@ -93,6 +93,8 @@ export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onCha
         p.onChange();
         throw e;
       }
+      if (!target) toastDone(`${ROLE_LABEL[role]} sensor unlinked from ${s.name}`);
+      else if (!isCurrent(target.c)) toastDone(`${ROLE_LABEL[role]} sensor linked to ${s.name}`);
       p.onChange();
       p.onClose();
     });

@@ -3,10 +3,10 @@ import {QUICK_LOG} from './QuickLog';
 import {LOG_STYLE} from '../../lib/art';
 import {LogRows, useLogs} from './logs';
 import {longDay} from '../../lib/format';
-import {useAction} from '../../lib/toast';
 import {useCallback, useState} from 'react';
 import {LoadCell} from '../../lib/LoadError';
 import {parseGrams, WeightCell} from './WeightCell';
+import {toastDone, useAction} from '../../lib/toast';
 import {addMonths, midnight, monthOf, onDay, sameDay} from '../../lib/date';
 import {Cell, ListSection, MonthCalendar, Sheet, vars} from '@ex-operato/design-kit';
 import type {CreateLogInput, LogEventType, SnakeLog, SnakeStatus} from '@snake/shared';
@@ -45,6 +45,7 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
     const body: CreateLogInput = {type, at: onDay(selected).toISOString(), value: type === 'weight' ? grams : undefined};
     void run(async () => {
       await api(`/snakes/${p.snakeId}/logs`, {body});
+      toastDone(`Logged for ${p.snakeName}: ${LOG_STYLE[type].label}`);
       setWeight('');
       changed();
     });

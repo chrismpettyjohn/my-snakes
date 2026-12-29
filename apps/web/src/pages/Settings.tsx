@@ -1,9 +1,9 @@
 import {Fragment, useState} from 'react';
 import {ago, plural} from '../lib/format';
 import {LoadCell} from '../lib/LoadError';
-import {FormSheet, useAction} from '../lib/toast';
 import {DeviceHead} from '../components/setting/DeviceHead';
 import {BridgeLogs} from '../components/setting/BridgeLogs';
+import {FormSheet, toastDone, useAction} from '../lib/toast';
 import {ChannelCell} from '../components/setting/ChannelCell';
 import {CollectionTile, DeviceTile, TILE} from '../lib/icons';
 import {refetchHomes, selectHome, useHome} from '../lib/home';
@@ -50,9 +50,10 @@ export default function Settings() {
   const govee = data?.govee;
 
   const {busy, run: runAction} = useAction();
-  const run = (fn: () => Promise<unknown>) =>
+  const run = (fn: () => Promise<unknown>, done: string) =>
     runAction(async () => {
       await fn();
+      toastDone(done);
       void refetch();
     });
 
@@ -65,6 +66,7 @@ export default function Settings() {
     if (!confirm(ask)) return;
     return runAction(async () => {
       await api(`/homes/${homeId}/members/${m.id}`, {method: 'DELETE'});
+      toastDone(leaving ? `You left ${current?.name}` : `${m.displayName} removed`);
       if (leaving) await refetchHomes();
       else await refetchMembers();
     });
@@ -74,8 +76,9 @@ export default function Settings() {
   const [activity, setActivity] = useState<Device | null>(null);
   const [rawStatus, setRawStatus] = useState<Device | null>(null);
   const [hostDevice, setHostDevice] = useState<Device | null>(null);
-  const submit = async (fn: () => Promise<unknown>) => {
+  const submit = async (fn: () => Promise<unknown>, done: string) => {
     await fn();
+    toastDone(done);
     void refetch();
     setSheet(null);
   };
@@ -98,8 +101,11 @@ export default function Settings() {
           </MenuItem>
         )}
         {bridged && !d.syncPausedAt && <SyncMenuItem deviceId={d.id} name={d.name} onSynced={() => void refetch()} />}
-        {d.syncPausedAt && <MenuItem onSelect={() => run(() => resumeSync(d.id))}>Resume Syncing</MenuItem>}
-        <MenuItem danger onSelect={() => confirm(`Delete ${d.name} and its history?`) && run(() => api(`/devices/${d.id}`, {method: 'DELETE'}))}>
+        {d.syncPausedAt && <MenuItem onSelect={() => run(() => resumeSync(d.id), `${d.name} syncing resumed`)}>Resume Syncing</MenuItem>}
+        <MenuItem
+          danger
+          onSelect={() => confirm(`Delete ${d.name} and its history?`) && run(() => api(`/devices/${d.id}`, {method: 'DELETE'}), `${d.name} deleted`)}
+        >
           Delete
         </MenuItem>
       </OptionsMenu>
@@ -114,10 +120,10 @@ export default function Settings() {
   };
   const goveeMenu = (
     <OptionsMenu label="Govee options">
-      <MenuItem onSelect={() => run(syncGovee)}>Sync Now</MenuItem>
+      <MenuItem onSelect={() => run(syncGovee, 'Govee synced')}>Sync Now</MenuItem>
       <MenuItem onSelect={() => setSheet('govee')}>Replace API Key</MenuItem>
       <MenuSeparator />
-      <MenuItem danger onSelect={() => confirm('Disconnect Govee?') && run(() => api('/govee', {method: 'DELETE'}))}>
+      <MenuItem danger onSelect={() => confirm('Disconnect Govee?') && run(() => api('/govee', {method: 'DELETE'}), 'Govee disconnected')}>
         Disconnect Govee
       </MenuItem>
     </OptionsMenu>
@@ -143,7 +149,10 @@ export default function Settings() {
       detail={p.detail}
       menu={p.menu && isOwner ? deviceMenu(p.d) : undefined}
       onAssign={(snakeId, role: SensorRole | null) =>
-        run(() => assignSensor({deviceId: p.d.id, channel: p.c.channel, snakeIds: snakeId ? [snakeId] : [], role}))
+        run(
+          () => assignSensor({deviceId: p.d.id, channel: p.c.channel, snakeIds: snakeId ? [snakeId] : [], role}),
+          snakeId ? `Sensor linked to ${data?.snakes.find(s => s.id === snakeId)?.name ?? 'snake'}` : 'Sensor unlinked',
+        )
       }
     />
   );
@@ -187,7 +196,7 @@ export default function Settings() {
               menu={isOwner ? deviceMenu(d) : undefined}
             />
             {d.syncPausedAt && isOwner && (
-              <Cell action onClick={() => !busy && run(() => resumeSync(d.id))}>
+              <Cell action onClick={() => !busy && run(() => resumeSync(d.id), `${d.name} syncing resumed`)}>
                 Resume Syncing {d.name}
               </Cell>
             )}
@@ -332,7 +341,7 @@ export default function Settings() {
         onClose={() => setSheet(null)}
         onSubmit={e => {
           const body = {email: formValue(e, 'email'), apiKey: formValue(e, 'apiKey')};
-          return submit(() => api('/govee', {method: 'PUT', body}));
+          return submit(() => api('/govee', {method: 'PUT', body}), 'Govee account saved');
         }}
         foot={
           <>
@@ -362,7 +371,7 @@ export default function Settings() {
         onClose={() => setSheet(null)}
         onSubmit={e => {
           const host = formValue(e, 'host');
-          return hostDevice ? submit(() => setHost(hostDevice.id, host)) : Promise.resolve();
+          return hostDevice ? submit(() => setHost(hostDevice.id, host), `${hostDevice.name} saved`) : Promise.resolve();
         }}
         foot={
           <>
@@ -392,7 +401,9 @@ export default function Settings() {
         title="Add Person"
         onClose={() => setSheet(null)}
         onSubmit={async e => {
-          await api(`/homes/${homeId}/members`, {body: {email: formValue(e, 'email')}});
+          const email = formValue(e, 'email');
+          await api(`/homes/${homeId}/members`, {body: {email}});
+          toastDone(`${email} added`);
           void refetchMembers();
           setSheet(null);
         }}
@@ -408,7 +419,9 @@ export default function Settings() {
         title="New Collection"
         onClose={() => setSheet(null)}
         onSubmit={async e => {
-          const h = await api<{id: string}>('/homes', {body: {name: formValue(e, 'name')}});
+          const name = formValue(e, 'name');
+          const h = await api<{id: string}>('/homes', {body: {name}});
+          toastDone(`${name} created`);
           await refetchHomes();
           selectHome(h.id);
           setSheet(null);

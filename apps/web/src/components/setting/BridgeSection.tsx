@@ -2,9 +2,9 @@ import {useState} from 'react';
 import {ago} from '../../lib/format';
 import {TILE} from '../../lib/icons';
 import {BridgeLogs} from './BridgeLogs';
-import {useAction} from '../../lib/toast';
 import {LoadCell} from '../../lib/LoadError';
 import {api, useRealtime} from '../../lib/client';
+import {toastDone, useAction} from '../../lib/toast';
 import type {Bridge, CreatedBridge} from '@snake/shared';
 import {ActionSheet, Cell, CopyCell, Icon, IconButton, IconTile, ListSection, Row, Sheet, StatusDot, useResource} from '@ex-operato/design-kit';
 
@@ -28,6 +28,7 @@ export function BridgeSection(p: {onChange: () => void}) {
     confirm(`Remove ${b.hostname ?? 'this bridge'}? Its Herpstats stop reporting until another bridge picks them up.`) &&
     act(async () => {
       await api(`/bridges/${b.id}`, {method: 'DELETE'});
+      toastDone('Bridge removed');
       void refetch();
     });
 

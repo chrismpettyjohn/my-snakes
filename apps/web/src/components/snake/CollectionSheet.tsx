@@ -4,9 +4,9 @@ import {SnakePic} from '../../lib/art';
 import {plural} from '../../lib/format';
 import type {Snake} from '@snake/shared';
 import {refetchHomes, useHome} from '../../lib/home';
-import {FormSheet, toastError} from '../../lib/toast';
 import {CollectionActivity} from './CollectionActivity';
 import {CollectionIconPicker} from './CollectionIconPicker';
+import {FormSheet, toastDone, toastError} from '../../lib/toast';
 import {Cell, formValue, ListSection} from '@ex-operato/design-kit';
 
 export function CollectionSheet(p: {open: boolean; snakes: Snake[]; onClose: () => void; onMoved: () => void; onLogChange: () => void}) {
@@ -17,6 +17,7 @@ export function CollectionSheet(p: {open: boolean; snakes: Snake[]; onClose: () 
     const to = otherHomes.find(h => h.id === toId);
     if (!to || !confirm(`Move ${snake.name} to ${to.name}?`)) return false;
     await api(`/snakes/${snake.id}/home`, {method: 'PUT', body: {homeId: to.id}});
+    toastDone(`${snake.name} moved to ${to.name}`);
     p.onMoved();
     return true;
   }
@@ -32,6 +33,7 @@ export function CollectionSheet(p: {open: boolean; snakes: Snake[]; onClose: () 
           method: 'PUT',
           body: {name: formValue(e, 'name'), icon: formValue(e, 'icon'), color: formValue(e, 'color')},
         });
+        toastDone('Collection saved');
         await refetchHomes();
         p.onClose();
       }}
