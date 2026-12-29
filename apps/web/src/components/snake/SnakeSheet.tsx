@@ -9,7 +9,6 @@ import {Accordion, AccordionGroup, Alert, Cell, ListSection, Sheet, SheetHero} f
 import {levelsFor, speciesLevels, type Level, type LogEventType, type SensorRole, type Snake, type SnakeStatus} from '@snake/shared';
 
 type Mode = 'view' | 'add';
-const TITLES: Record<Mode, string> = {view: '', add: 'Add Activity'};
 
 export function SnakeSheet(p: {
   status?: SnakeStatus;
@@ -40,7 +39,7 @@ export function SnakeSheet(p: {
       onClose={close}
       cancelLabel={mode === 'add' ? 'Cancel' : 'Close'}
       onCancel={mode === 'add' ? () => setMode('view') : undefined}
-      title={mode === 'add' && addType === 'weight' ? 'Weigh-in' : TITLES[mode]}
+      title={mode === 'view' ? <span className="visually-hidden">{s?.name}</span> : addType === 'weight' ? 'Weigh-in' : 'Add Activity'}
       done={
         mode === 'view' ? (
           <button type="button" onClick={edit}>
