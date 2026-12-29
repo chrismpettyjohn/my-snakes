@@ -14,7 +14,7 @@ export const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined
 
 export function monthSpan(a: Date, b: Date) {
   if (a.getFullYear() !== b.getFullYear()) return [a, b].map(d => d.toLocaleDateString(undefined, {month: 'short'})).join(' – ');
-  const thisYear = a.getFullYear() === b.getFullYear() && b.getFullYear() === new Date().getFullYear();
+  const thisYear = b.getFullYear() === new Date().getFullYear();
   return new Intl.DateTimeFormat(undefined, {
     month: a.getMonth() === b.getMonth() ? 'long' : 'short',
     ...(thisYear ? {} : {year: 'numeric'}),
