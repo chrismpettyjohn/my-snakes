@@ -263,8 +263,7 @@
   transform: scaleY(0);
 }
 .snake-head:hover .avatar-tongue,
-.hero-avatar .avatar-tongue,
-.login-avatar .avatar-tongue {
+.hero-avatar .avatar-tongue {
   animation: flick 1.6s ease-in-out infinite;
 }
 @keyframes flick {
@@ -435,6 +434,16 @@
   text-align: left;
   text-overflow: ellipsis;
 }
+.dk-badge.ok {
+  color: var(--dk-good-text);
+}
+.dk-badge.bad {
+  color: var(--dk-bad-text);
+}
+.dk-stat.empty .dk-stat-sub,
+.climate-stat.bad .dk-stat-sub {
+  color: color-mix(in srgb, var(--dk-text) 72%, transparent);
+}
 .device-head {
   cursor: pointer;
   user-select: none;
@@ -527,12 +536,6 @@
   margin-bottom: 6px;
   font-size: 12px;
   color: var(--dk-text-2);
-}
-.chart-title {
-  flex-basis: 100%;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--dk-text);
 }
 .chart-key {
   display: inline-flex;
@@ -1096,16 +1099,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--dk-text-3);
+  color: var(--dk-text-2);
 }
 
 .bridge-log-line.kind-crash .bridge-log-kind,
 .bridge-log-line.kind-error .bridge-log-kind {
-  color: var(--dk-red);
+  color: var(--dk-bad-text);
 }
 
 .bridge-log-line.kind-sync .bridge-log-kind {
-  color: var(--dk-orange);
+  color: var(--dk-warn-text);
 }
 
 .log-filter {
