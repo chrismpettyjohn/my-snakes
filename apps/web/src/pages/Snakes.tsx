@@ -182,10 +182,7 @@ export default function Snakes() {
                 <span className="snake-name">
                   <span className="name">{s.name}</span>
                 </span>
-                <span className="sub">
-                  {s.species || 'Species not set'}
-                  {showAll && <> · {homeName(s.homeId)}</>}
-                </span>
+                {showAll && <span className="sub">{homeName(s.homeId)}</span>}
               </button>
               <QuickLog
                 snakeId={s.id}
