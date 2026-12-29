@@ -2,7 +2,7 @@ import {DB, type Db} from '../db/db.module';
 import {Inject, Injectable} from '@nestjs/common';
 import type {UpsertSnakeInput} from '@snake/shared';
 import {and, eq, inArray, notInArray, sql} from 'drizzle-orm';
-import {devices, homeMembers, snakes, snakeSensors} from '../db/schema';
+import {devices, homeMembers, homes, snakes, snakeSensors} from '../db/schema';
 
 @Injectable()
 export class SnakeService {
@@ -53,6 +53,7 @@ export class SnakeService {
 
   async reorder(homeId: string, ids: string[]) {
     await this.db.transaction(async tx => {
+      await tx.select({id: homes.id}).from(homes).where(eq(homes.id, homeId)).for('update');
       for (const [position, id] of ids.entries()) {
         await tx
           .update(snakes)

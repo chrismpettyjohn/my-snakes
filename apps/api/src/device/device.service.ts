@@ -68,6 +68,7 @@ export class DeviceService {
     if (ids.some(id => !linkable.has(id) && !existing.some(e => e.id === id)))
       throw new BadRequestException("Snakes must be in one of the device owner's collections");
     await this.db.transaction(async tx => {
+      await tx.select({id: devices.id}).from(devices).where(eq(devices.id, d.id)).for('no key update');
       await tx
         .delete(snakeSensors)
         .where(
