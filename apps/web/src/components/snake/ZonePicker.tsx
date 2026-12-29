@@ -74,18 +74,24 @@ export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onCha
       const taken = target && target.c.role !== role && sharedWith(target.c);
       if (taken && !confirm(`${taken} as ${target.c.role ? ROLE_LABEL[target.c.role] : 'another zone'}. Using it here unlinks it there. Continue?`))
         return;
-      for (const {d, c} of chans) {
-        if (isCurrent(c) && c !== target?.c)
-          await assign(
-            d,
-            c,
-            c.snakeIds.filter(id => id !== s.id),
-            c.role,
-          );
-      }
-      if (target && !isCurrent(target.c)) {
-        const {d, c} = target;
-        await assign(d, c, c.role === role ? [...new Set([...c.snakeIds, s.id])] : [s.id], role);
+      try {
+        if (target && !isCurrent(target.c)) {
+          const {d, c} = target;
+          await assign(d, c, c.role === role ? [...new Set([...c.snakeIds, s.id])] : [s.id], role);
+        }
+        for (const {d, c} of chans) {
+          if (isCurrent(c) && c !== target?.c)
+            await assign(
+              d,
+              c,
+              c.snakeIds.filter(id => id !== s.id),
+              c.role,
+            );
+        }
+      } catch (e) {
+        void data.refetch();
+        p.onChange();
+        throw e;
       }
       p.onChange();
       p.onClose();
