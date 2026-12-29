@@ -1,85 +1,42 @@
+import {sdk} from '../lib/client';
+import {EmptyScene} from '../lib/art';
+import {useSearchParams} from 'wouter';
 import {LoadError} from '../lib/LoadError';
-import {sdk, useRealtime} from '../lib/client';
-import type {SnakeStatus} from '@snake/shared';
-import {EmptyScene, SnakePic} from '../lib/art';
-import {CollectionTile, Icon} from '../lib/icons';
-import {useLocation, useSearchParams} from 'wouter';
+import {useEffect, useRef, useState} from 'react';
+import {currentHomeId, useHome} from '../lib/home';
+import {SnakeRow} from '../components/snake/SnakeRow';
 import {SnakeForm} from '../components/snake/SnakeForm';
+import {useSnakes} from '../components/snake/useSnakes';
 import {SnakeSheet} from '../components/snake/SnakeSheet';
+import {SnakesHead} from '../components/snake/SnakesHead';
 import {useReorder} from '../components/snake/useReorder';
-import {useEffect, useMemo, useRef, useState} from 'react';
-import {VIEWS, Zones, isView} from '../components/snake/Zones';
-import {ActivitySheet} from '../components/snake/ActivitySheet';
-import {QuickLog, WEIGHT_GROUP} from '../components/snake/QuickLog';
-import {CollectionSheet} from '../components/snake/CollectionSheet';
 import {ZonePicker, type ZonePick} from '../components/snake/ZonePicker';
-import {COLLAPSED_KEY, currentHomeId, cycleHome, useHome} from '../lib/home';
-import {Button, EmptyState, IconTile, PageHead, Sheet, storage, useResource, useStoredState} from '@ex-operato/design-kit';
+import {useCollapsed} from '../components/snake/useCollapsed';
+import {useSnakeView} from '../components/snake/useSnakeView';
+import {ActivitySheet} from '../components/snake/ActivitySheet';
+import {Button, EmptyState, Sheet} from '@ex-operato/design-kit';
+import {CollectionSheet} from '../components/snake/CollectionSheet';
 
-const NONE: (SnakeStatus & {homeId: string})[] = [];
-
-async function fromEachHome<T>(homeIds: string, load: (homeId: string) => Promise<T[]>) {
-  const lists = await Promise.all(
-    homeIds.split(',').map(async homeId => {
-      const items = await load(homeId);
-      return items.map(item => ({...item, homeId}));
-    }),
-  );
-  return lists.flat();
-}
+const NONE: NonNullable<ReturnType<typeof useSnakes>['status']> = [];
 
 export default function Snakes() {
-  const home = useHome();
-  const {homes, showAll, current} = home;
-  const scope = showAll ? homes.map(h => h.id).join(',') : home.homeId;
-  const statusRes = useResource(scope, ids => fromEachHome(ids, sdk.homes.status));
-  const snakesRes = useResource(scope, ids => fromEachHome(ids, sdk.homes.snakes));
-  const status = statusRes.data;
-  const snakes = snakesRes.data;
-  const refetchStatus = statusRes.refetch;
-  const refresh = () => {
-    void refetchStatus();
-    void snakesRes.refetch();
-  };
-  useRealtime('status', e => {
-    if (e.type !== 'ready' && !(scope ?? '').split(',').includes(String(e.homeId))) return;
-    if (e.type === 'ready' || e.edited) refresh();
-    else void refetchStatus();
-  });
-  const byId = useMemo(() => new Map((snakes ?? []).map(a => [a.id, a])), [snakes]);
-  const homeOf = (snakeId: string) => status?.find(s => s.id === snakeId)?.homeId;
-  const homeName = (id: string) => homes.find(h => h.id === id)?.name;
-  const next = home.next === 'all' ? 'All collections' : home.next?.name;
+  const {homes, showAll} = useHome();
+  const {status, snakes, byId, error, loading, refetchStatus, refetchSnakes, refresh} = useSnakes();
+  const viewState = useSnakeView();
+  const view = viewState.view.id;
+  const {isCollapsed, toggle} = useCollapsed();
 
   const [openId, setOpenId] = useState<string | null>(null);
   const [activity, setActivity] = useState<{id: string; group: string} | null>(null);
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState(false);
-  const [pick, setPickRaw] = useState<ZonePick | null>(null);
-  const setPick = (p: ZonePick | null) => setPickRaw(p && {...p, homeId: homeOf(p.s.id), snake: byId.get(p.s.id)});
-
-  const [collapsed, setCollapsed] = useState(() => new Set(storage.getJson<string[]>(COLLAPSED_KEY, [])));
-  const toggle = (id: string) => {
-    const next = new Set(collapsed);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setCollapsed(next);
-    storage.setJson(COLLAPSED_KEY, [...next]);
-  };
-  const [params] = useSearchParams();
-  const [, nav] = useLocation();
-  const linkedView = params.get('view') ?? '';
-  const linkedSnake = params.get('snake');
-  const [storedView, setStoredView] = useStoredState('view', 'full', isView);
-  const view = isView(linkedView) ? linkedView : storedView;
-  const setView = (v: typeof view) => {
-    setStoredView(v);
-    if (linkedView) nav('/', {replace: true});
-  };
-  const viewIdx = VIEWS.findIndex(v => v.id === view);
-  const nextView = VIEWS[(viewIdx + 1) % VIEWS.length]!;
+  const [pick, setPick] = useState<ZonePick | null>(null);
+  const pickZone = ({s, role}: Pick<ZonePick, 's' | 'role'>) =>
+    setPick({s, role, homeId: status?.find(x => x.id === s.id)?.homeId, snake: byId.get(s.id)});
 
   const rowsEl = useRef<HTMLDivElement>(null);
+  const [params] = useSearchParams();
+  const linkedSnake = params.get('snake');
   const loaded = !!status;
   useEffect(() => {
     if (!loaded || !linkedSnake) return;
@@ -91,57 +48,16 @@ export default function Snakes() {
     save: async ids => {
       await sdk.homes.reorderSnakes(currentHomeId(), {ids});
       await refetchStatus();
-      void snakesRes.refetch();
+      void refetchSnakes();
     },
   });
   const focusRow = (id: string) => rowsEl.current?.querySelector<HTMLElement>(`.snake-row[data-id="${id}"] .snake-toggle`)?.focus();
 
   return (
     <>
-      <PageHead
-        small
-        lead={
-          <button
-            type="button"
-            className="coll-btn"
-            aria-label={next ? `Switch to ${next}` : 'Open collection'}
-            title={next ? `Switch to ${next}` : 'Open collection'}
-            onClick={() => (next ? cycleHome() : setRenaming(true))}
-          >
-            {showAll ? <IconTile color="gray">{Icon.grid()}</IconTile> : <CollectionTile icon={current?.icon} color={current?.color} />}
-          </button>
-        }
-        title={
-          <span className="coll-title">
-            {showAll ? (
-              <span>All collections</span>
-            ) : (
-              <button type="button" className="renamable" title="Open collection" onClick={() => setRenaming(true)}>
-                {current?.name ?? 'Your snakes'}
-              </button>
-            )}
-          </span>
-        }
-      >
-        {!!status?.length && (
-          <Button
-            variant="gray"
-            round
-            onClick={() => setView(nextView.id)}
-            aria-label={`${VIEWS[viewIdx]!.label} view. Switch to ${nextView.label.toLowerCase()} view`}
-            title={`${VIEWS[viewIdx]!.label} view`}
-          >
-            {VIEWS[viewIdx]!.icon()}
-          </Button>
-        )}
-        {!showAll && (
-          <Button round onClick={() => setAdding(true)} aria-label="Add snake" title="Add snake">
-            {Icon.plus()}
-          </Button>
-        )}
-      </PageHead>
+      <SnakesHead view={viewState} hasSnakes={!!status?.length} onOpenCollection={() => setRenaming(true)} onAdd={() => setAdding(true)} />
 
-      {!status && !!statusRes.error && <LoadError title="Couldn't load your snakes" busy={statusRes.loading} onRetry={async () => refresh()} />}
+      {!status && !!error && <LoadError title="Couldn't load your snakes" busy={loading} onRetry={async () => refresh()} />}
 
       {status?.length === 0 && !showAll && (
         <EmptyState art={<EmptyScene />} title="Add your first snake" action={<Button onClick={() => setAdding(true)}>Add snake</Button>}>
@@ -151,54 +67,22 @@ export default function Snakes() {
 
       <div className={`rows ${view}`} ref={rowsEl}>
         {reorder.rows.map(s => (
-          <section
+          <SnakeRow
             key={s.id}
-            data-id={s.id}
-            className={`snake-row ${s.alerts.length ? 'alerting' : ''} ${reorder.dragId === s.id ? 'dragging' : ''}`}
-          >
-            <div
-              className={`snake-head ${collapsed.has(s.id) ? 'collapsed' : ''}`}
-              onPointerDown={e => !showAll && reorder.press(e, s.id)}
-              onContextMenu={e => reorder.dragId && e.preventDefault()}
-            >
-              <button type="button" className="snake-open" aria-label={`Open ${s.name}`} onClick={() => !reorder.wasDragged() && setOpenId(s.id)}>
-                <SnakePic s={s} size={44} sad={s.alerts.length > 0} />
-              </button>
-              <button
-                type="button"
-                className="snake-toggle"
-                aria-expanded={!collapsed.has(s.id)}
-                aria-keyshortcuts={showAll ? undefined : 'ArrowUp ArrowDown'}
-                onClick={e => {
-                  if (reorder.wasDragged()) return;
-                  if ((e.target as Element).closest('.name')) setOpenId(s.id);
-                  else toggle(s.id);
-                }}
-                onKeyDown={e => !showAll && reorder.keyMove(e, s.id, focusRow)}
-              >
-                <span className="snake-name">
-                  <span className="name">{s.name}</span>
-                </span>
-                {showAll && <span className="sub">{homeName(s.homeId)}</span>}
-              </button>
-              <QuickLog
-                snakeId={s.id}
-                name={s.name}
-                onLogged={() => void refetchStatus()}
-                onWeigh={() => setActivity({id: s.id, group: WEIGHT_GROUP})}
-              />
-            </div>
-            {!collapsed.has(s.id) && (
-              <Zones
-                s={s}
-                snake={byId.get(s.id)}
-                view={view}
-                onPick={role => setPick({s, role})}
-                onOpen={() => setOpenId(s.id)}
-                onActivity={group => setActivity({id: s.id, group})}
-              />
-            )}
-          </section>
+            s={s}
+            snake={byId.get(s.id)}
+            view={view}
+            homeName={homes.find(h => h.id === s.homeId)?.name}
+            collapsed={isCollapsed(s.id)}
+            movable={!showAll}
+            reorder={reorder}
+            onMoved={focusRow}
+            onToggle={() => toggle(s.id)}
+            onLogged={() => void refetchStatus()}
+            onOpen={() => setOpenId(s.id)}
+            onPick={role => pickZone({s, role})}
+            onActivity={group => setActivity({id: s.id, group})}
+          />
         ))}
       </div>
 
@@ -207,7 +91,7 @@ export default function Snakes() {
         snake={openId ? byId.get(openId) : undefined}
         onClose={() => setOpenId(null)}
         onChange={refresh}
-        onPick={(s, role) => setPick({s, role})}
+        onPick={(s, role) => pickZone({s, role})}
       />
       <ActivitySheet
         snake={status?.find(s => s.id === activity?.id)}
