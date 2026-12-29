@@ -4,6 +4,7 @@ import {SnakeAuthHooks} from './auth.hooks';
 import {HomeModule} from './home/home.module';
 import {setupTimescale} from './db/timescale';
 import {AppController} from './app.controller';
+import {SnakeAuthService} from './auth.service';
 import {GoveeModule} from './govee/govee.module';
 import {signupDisabled} from './signup.middleware';
 import {CommonModule} from './common/common.module';
@@ -15,8 +16,23 @@ import {SIGNUP_DISABLED, env, kitOptions} from './config';
 import {HerpstatModule} from './herpstat/herpstat.module';
 import {agentSource, agentVersion} from '@snake/lan-bridge';
 import {HusbandryModule} from './husbandry/husbandry.module';
-import {Module, RequestMethod, type MiddlewareConsumer, type NestModule} from '@nestjs/common';
-import {ApiKitModule, AuthModule, BridgeModule as KitBridgeModule, DatabaseModule, NotificationModule, RealtimeModule} from '@ex-operato/api-kit';
+import {Module, RequestMethod, type DynamicModule, type MiddlewareConsumer, type NestModule} from '@nestjs/common';
+import {
+  ApiKitModule,
+  AuthModule,
+  AuthService,
+  BridgeModule as KitBridgeModule,
+  DatabaseModule,
+  NotificationModule,
+  RealtimeModule,
+} from '@ex-operato/api-kit';
+
+const kitAuth = AuthModule.forRoot({
+  hooks: SnakeAuthHooks,
+  imports: [HomeModule, GoveeModule],
+  welcome: {title: 'Welcome to MySnakes', body: 'Alerts from MySnakes will show up here.', url: '/'},
+});
+const authModule: DynamicModule = {...kitAuth, providers: [...(kitAuth.providers ?? []), {provide: AuthService, useClass: SnakeAuthService}]};
 
 @Module({
   imports: [
@@ -24,11 +40,7 @@ import {ApiKitModule, AuthModule, BridgeModule as KitBridgeModule, DatabaseModul
     DatabaseModule.forRoot({url: env.databaseUrl, schema, migrator, afterMigrate: setupTimescale}),
     NotificationModule.forRoot(),
     RealtimeModule.forRoot(),
-    AuthModule.forRoot({
-      hooks: SnakeAuthHooks,
-      imports: [HomeModule],
-      welcome: {title: 'Welcome to MySnakes', body: 'Alerts from MySnakes will show up here.', url: '/'},
-    }),
+    authModule,
     KitBridgeModule.forRoot({
       mode: 'multiple',
       agent: {contentType: 'text/javascript', source: agentSource, version: agentVersion},

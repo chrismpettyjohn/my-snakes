@@ -12,9 +12,12 @@ import {Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicat
 const POLL_MS = 5 * 60_000;
 const REMOVED = 'Not in Govee account';
 const OFFLINE = 'Offline';
+const NO_PASSWORD = 'Set a password for your account first, then connect Govee.';
+const UNREADABLE = 'Saved Govee API key can’t be read. Replace the API key.';
 const NO_DATA = 'No temperature/humidity in response';
 
 type GoveeRow = typeof devices.$inferSelect;
+type Secrets = Pick<typeof users.$inferSelect, 'passwordHash'> & {keyEnc: string | null};
 
 @Injectable()
 export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -49,9 +52,28 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
 
   async setKey(userId: string, apiKey: string, email: string) {
     const list = await govee.listDevices(apiKey);
-    await this.updateUser(userId, {goveeApiKeyEnc: await encryptSecret(apiKey), goveeAccountEmail: email, goveeLastError: null});
+    const {passwordHash} = await this.secrets(userId);
+    if (!passwordHash) throw new Error(NO_PASSWORD);
+    await this.updateUser(userId, {goveeApiKeyEnc: await encryptSecret(apiKey, passwordHash), goveeAccountEmail: email, goveeLastError: null});
     await this.pollUser(userId, {fresh: true});
     return {imported: list.filter(govee.isSensor).length};
+  }
+
+  async rekey<T>(userId: string, changePassword: () => Promise<T>): Promise<T> {
+    const before = await this.secrets(userId);
+    const apiKey = await this.readKey(before);
+    const result = await changePassword();
+    if (!before.keyEnc || !apiKey) return result;
+    try {
+      const {passwordHash} = await this.secrets(userId);
+      await this.db
+        .update(users)
+        .set({goveeApiKeyEnc: await encryptSecret(apiKey, passwordHash!)})
+        .where(and(eq(users.id, userId), eq(users.goveeApiKeyEnc, before.keyEnc)));
+    } catch (e) {
+      this.log.error(`user ${userId}: re-encrypting the Govee key failed: ${errorMessage(e)}`);
+    }
+    return result;
   }
 
   async clearKey(userId: string) {
@@ -88,13 +110,14 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
   }
 
   private async doPoll(userId: string) {
-    const [owner] = await this.db.select({keyEnc: users.goveeApiKeyEnc}).from(users).where(eq(users.id, userId));
-    if (!owner?.keyEnc) return;
+    const owner = await this.secrets(userId);
+    if (!owner.keyEnc) return;
 
-    let apiKey: string;
+    let apiKey: string | null;
     let inAccount: Set<string>;
     try {
-      apiKey = await decryptSecret(owner.keyEnc);
+      apiKey = await this.readKey(owner);
+      if (!apiKey) return this.setUserError(userId, UNREADABLE);
       const list = (await govee.listDevices(apiKey)).filter(govee.isSensor);
       await this.syncDevices(userId, list);
       inAccount = new Set(list.map(d => d.device));
@@ -140,6 +163,16 @@ export class GoveeService implements OnApplicationBootstrap, OnApplicationShutdo
     await this.reading.record(d.id, rows, now);
     await this.setDevice(d.id, {lastSeenAt: now, lastError: null});
     this.live.readingsArrived(d.id);
+  }
+
+  private async secrets(userId: string): Promise<Secrets> {
+    const [u] = await this.db.select({keyEnc: users.goveeApiKeyEnc, passwordHash: users.passwordHash}).from(users).where(eq(users.id, userId));
+    return u ?? {keyEnc: null, passwordHash: null};
+  }
+
+  private async readKey({keyEnc, passwordHash}: Secrets): Promise<string | null> {
+    if (!keyEnc || !passwordHash) return null;
+    return decryptSecret(keyEnc, passwordHash).catch(() => null);
   }
 
   private async setUserError(userId: string, msg: string) {
