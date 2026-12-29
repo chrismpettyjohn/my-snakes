@@ -8,11 +8,10 @@ import {toastDone, useAction} from '../../lib/toast';
 import type {Bridge, CreatedBridge} from '@snake/shared';
 import {ActionSheet, Cell, CopyCell, Icon, IconButton, IconTile, ListSection, Row, Sheet, StatusDot, useResource} from '@ex-operato/design-kit';
 
-const ONLINE_MS = 15 * 60_000;
-const online = (b: Bridge) => !!b.lastSeenAt && Date.now() - new Date(b.lastSeenAt).getTime() < ONLINE_MS;
+type LiveBridge = Bridge & {online: boolean};
 
 export function BridgeSection(p: {onChange: () => void}) {
-  const {data: bridges, error, refetch} = useResource(() => api<Bridge[]>('/bridges'));
+  const {data: bridges, error, refetch} = useResource(() => api<LiveBridge[]>('/bridges'));
   useRealtime('devices', () => void refetch());
   const [created, setCreated] = useState<CreatedBridge | null>(null);
   const [menu, setMenu] = useState<Bridge | null>(null);
@@ -63,11 +62,11 @@ export function BridgeSection(p: {onChange: () => void}) {
             lead={
               <>
                 <IconTile color={TILE.bridge}>{Icon.plug()}</IconTile>
-                <StatusDot corner tone={online(b) ? 'ok' : 'idle'} />
+                <StatusDot corner tone={b.online ? 'ok' : b.lastSeenAt ? 'bad' : 'idle'} label={b.online ? 'Online' : 'Offline'} />
               </>
             }
             title={name(b)}
-            detail={b.lastSeenAt ? `checked in ${ago(b.lastSeenAt)}` : 'Waiting for first check-in'}
+            detail={!b.lastSeenAt ? 'Waiting for first check-in' : b.online ? 'Connected' : `Offline · last seen ${ago(b.lastSeenAt)}`}
             trailing={
               <IconButton label={`${name(b)} options`} disabled={busy} onClick={() => setMenu(b)}>
                 {Icon.more()}

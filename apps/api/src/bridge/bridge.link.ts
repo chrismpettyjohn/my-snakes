@@ -83,6 +83,7 @@ export class BridgeLink implements OnModuleInit, OnApplicationShutdown {
   private async notifyOffline(b: BridgeRecord) {
     if (this.broker.isConnected(b.id)) return;
     if (!(await this.bridges.list(b.userId)).some(x => x.id === b.id)) return;
+    this.live.devicesChanged(b.userId);
     const name = b.hostname ?? 'Your bridge';
     await this.notifications.notify(b.userId, {
       title: `${name} is offline`,
