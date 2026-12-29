@@ -14,7 +14,7 @@ import {QuickLog, WEIGHT_GROUP} from '../components/snake/QuickLog';
 import {CollectionSheet} from '../components/snake/CollectionSheet';
 import {COLLAPSED_KEY, cycleHome, homeId, useHome} from '../lib/home';
 import {ZonePicker, type ZonePick} from '../components/snake/ZonePicker';
-import {Button, EmptyState, IconTile, PageHead, Sheet, StatusDot, storage, useResource, useStoredState} from '@ex-operato/design-kit';
+import {Button, EmptyState, IconTile, PageHead, Sheet, storage, useResource, useStoredState} from '@ex-operato/design-kit';
 
 const NONE: (SnakeStatus & {homeId: string})[] = [];
 
@@ -89,8 +89,6 @@ export default function Snakes() {
   });
   const focusRow = (id: string) => rowsEl.current?.querySelector<HTMLElement>(`.snake-row[data-id="${id}"] .snake-toggle`)?.focus();
 
-  const alerting = status?.filter(s => s.alerts.length).length ?? 0;
-
   return (
     <>
       <PageHead
@@ -115,7 +113,6 @@ export default function Snakes() {
                 {current?.name ?? 'Your snakes'}
               </button>
             )}
-            {!!status?.length && <StatusDot size="lg" tone={alerting ? 'bad' : 'ok'} label={alerting ? 'Needs attention' : 'All good'} />}
           </span>
         }
       >
