@@ -1,11 +1,25 @@
 import {toast, Toaster} from 'sonner';
 import {createPortal} from 'react-dom';
 import {useEffect, useState, type ComponentProps} from 'react';
-import {FormSheet as KitFormSheet, useAction as useKitAction, useSheetStack} from '@ex-operato/design-kit';
+import {FormSheet as KitFormSheet, Icon, IconTile, useAction as useKitAction, useSheetStack} from '@ex-operato/design-kit';
 
 const TOP_SHEET = 'dialog.dk-sheet[open]:not(.covered)';
-const INSET_TOP = 'env(safe-area-inset-top, 0px)';
+const INSET_BOTTOM = 'var(--toast-inset-bottom, env(safe-area-inset-bottom, 0px))';
 const INSET_RIGHT = 'env(safe-area-inset-right, 0px)';
+
+const TOAST_ICONS = {
+  success: (
+    <IconTile round size={28} color="green">
+      {Icon.check()}
+    </IconTile>
+  ),
+  error: (
+    <IconTile round size={28} color="red">
+      {Icon.alert()}
+    </IconTile>
+  ),
+  close: Icon.close(),
+};
 
 const OFFLINE = /^(Failed to fetch|Load failed|NetworkError|The network connection was lost)/;
 
@@ -60,12 +74,12 @@ export function Toasts() {
 
   return createPortal(
     <Toaster
-      richColors
+      gap={10}
       closeButton
-      theme="system"
-      position="top-right"
-      offset={{top: `calc(${INSET_TOP} + 24px)`, right: `calc(${INSET_RIGHT} + 24px)`}}
-      mobileOffset={{top: `calc(${INSET_TOP} + 16px)`, right: 16, left: 16}}
+      icons={TOAST_ICONS}
+      position="bottom-right"
+      offset={{bottom: `calc(${INSET_BOTTOM} + 24px)`, right: `calc(${INSET_RIGHT} + 24px)`}}
+      mobileOffset={{bottom: `calc(${INSET_BOTTOM} + 16px)`, right: 16, left: 16}}
     />,
     host,
   );
