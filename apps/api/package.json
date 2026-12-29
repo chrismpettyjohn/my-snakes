@@ -9,7 +9,8 @@
     "db:create": "bun src/db/create.cli.ts",
     "typecheck": "tsc --noEmit",
     "db:migrate": "bun src/db/migrate.cli.ts",
-    "db:revert": "bun src/db/revert.cli.ts"
+    "db:revert": "bun src/db/revert.cli.ts",
+    "db:sync": "bun src/db/sync.cli.ts"
   },
   "dependencies": {
     "@ex-operato/api-kit": "^1.0.0",
