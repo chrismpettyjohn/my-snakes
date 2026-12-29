@@ -1,4 +1,5 @@
 import {DeviceService} from './device.service';
+import {LiveService} from '../common/live.service';
 import {AccessService} from '../common/access.service';
 import {ReadingService} from '../reading/reading.service';
 import {UserId, ZodBody, ZodQuery} from '@ex-operato/api-kit';
@@ -11,6 +12,7 @@ export class DeviceController {
     private access: AccessService,
     private device: DeviceService,
     private reading: ReadingService,
+    private live: LiveService,
   ) {}
 
   @Get('homes/:homeId/devices')
@@ -21,14 +23,15 @@ export class DeviceController {
 
   @Delete('devices/:id')
   async remove(@UserId() u: string, @Param('id', ParseUUIDPipe) id: string): Promise<Ok> {
-    await this.access.ownedDevice(u, id);
-    await this.device.remove(id);
+    const device = await this.access.ownedDevice(u, id);
+    await this.live.deviceEdited(device, () => this.device.remove(id));
     return {ok: true};
   }
 
   @Put('sensor-assignments')
   async assign(@UserId() u: string, @ZodBody(AssignSensorInput) body: AssignSensorInput): Promise<Ok> {
-    await this.device.assign(await this.access.device(u, body.deviceId), body, u);
+    const device = await this.access.device(u, body.deviceId);
+    await this.live.deviceEdited(device, () => this.device.assign(device, body, u));
     return {ok: true};
   }
 
