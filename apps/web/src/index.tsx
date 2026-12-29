@@ -1,7 +1,6 @@
 import Login from './pages/Login';
 import '@ex-operato/design-kit/styles.css';
 import './styles.css';
-import {useHome} from './lib/home';
 import {Toasts} from './lib/toast';
 import Snakes from './pages/Snakes';
 import Activity from './pages/Activity';
@@ -9,6 +8,7 @@ import Settings from './pages/Settings';
 import {UserMenu} from './lib/UserMenu';
 import Register from './pages/Register';
 import {SIGNUP_DISABLED} from './config';
+import {LoadError} from './lib/LoadError';
 import {createRoot} from 'react-dom/client';
 import {client, useAuth} from './lib/client';
 import Notifications from './pages/Notifications';
@@ -19,6 +19,7 @@ import {Redirect, Route, Switch, useLocation} from 'wouter';
 import {NotificationGate} from './components/auth/NotificationGate';
 import {Fragment, StrictMode, useEffect, type ReactNode} from 'react';
 import {Brand, Container, interceptLinks, Navbar} from '@ex-operato/design-kit';
+import {refetchHomes, useHome, useHomesFailed, useHomesLoading} from './lib/home';
 
 function Links() {
   const [, navigate] = useLocation();
@@ -37,13 +38,18 @@ function Links() {
 function Layout(props: {children: ReactNode}) {
   const token = useAuth(s => s.token);
   const {homeId} = useHome();
+  const failed = useHomesFailed();
+  const loading = useHomesLoading();
   if (!token) return <Redirect to="/login" />;
   return (
     <NotificationGate>
       <Navbar tone="tinted" brand={<Brand href="/" mark={<img src="/logo.png" alt="" />} name="MySnakes" />}>
         <UserMenu />
       </Navbar>
-      <Container>{homeId && <Fragment key={homeId}>{props.children}</Fragment>}</Container>
+      <Container>
+        {failed && <LoadError title="Couldn't load your collections" busy={loading} onRetry={refetchHomes} />}
+        {homeId && <Fragment key={homeId}>{props.children}</Fragment>}
+      </Container>
     </NotificationGate>
   );
 }

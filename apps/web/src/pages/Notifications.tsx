@@ -1,6 +1,7 @@
 import {ago} from '../lib/format';
 import {useLocation} from 'wouter';
 import {useAction} from '../lib/toast';
+import {LoadCell} from '../lib/LoadError';
 import type {UserNotification} from '@snake/shared';
 import {OptionsMenu} from '../components/setting/OptionsMenu';
 import {api, useRealtime, fetchInbox, markAllRead, markRead, setUnread} from '../lib/client';
@@ -8,7 +9,7 @@ import {Cell, Icon, IconButton, ListSection, MenuItem, PageHead, useResource} fr
 
 export default function Notifications() {
   const [, nav] = useLocation();
-  const {data: inbox, mutate, refetch} = useResource(fetchInbox);
+  const {data: inbox, error, mutate, refetch} = useResource(fetchInbox);
   useRealtime('notifications', () => void refetch());
   const {busy, run} = useAction();
   const items = inbox?.items ?? [];
@@ -54,14 +55,16 @@ export default function Notifications() {
             <MenuItem disabled={busy || !unread} onSelect={() => void readAll()}>
               Mark as Read
             </MenuItem>
-            <MenuItem danger disabled={busy} onSelect={() => void clearAll()}>
+            <MenuItem danger disabled={busy} onSelect={() => confirm('Delete all notifications?') && void clearAll()}>
               Delete Notifications
             </MenuItem>
           </OptionsMenu>
         )}
       </PageHead>
       <ListSection>
-        {items.length ? (
+        {!inbox ? (
+          <LoadCell what="notifications" error={error} onRetry={refetch} />
+        ) : items.length ? (
           items.map(n => (
             <Cell
               key={n.id}

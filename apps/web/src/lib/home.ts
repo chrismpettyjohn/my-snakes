@@ -9,6 +9,8 @@ export const COLLAPSED_KEY = 'collapsed';
 
 const homes = createResourceStore(() => api<Home[]>('/homes'), {key: token, watch: [useAuth]});
 export const refetchHomes = homes.load;
+export const useHomesFailed = () => homes(s => !!s.error && !s.data);
+export const useHomesLoading = () => homes(s => s.loading);
 
 const useSelection = create<{selected: string; all: boolean}>(() => ({
   selected: storage.get(SELECTED_KEY) ?? '',

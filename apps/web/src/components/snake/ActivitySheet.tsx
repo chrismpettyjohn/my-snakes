@@ -5,6 +5,7 @@ import {LogRows, useLogs} from './logs';
 import {longDay} from '../../lib/format';
 import {useAction} from '../../lib/toast';
 import {useCallback, useState} from 'react';
+import {LoadCell} from '../../lib/LoadError';
 import {parseGrams, WeightCell} from './WeightCell';
 import {addMonths, midnight, monthOf, onDay, sameDay} from '../../lib/date';
 import {Cell, ListSection, MonthCalendar, Sheet, vars} from '@ex-operato/design-kit';
@@ -56,7 +57,9 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
         <MonthCalendar selected={selected} onSelect={setSelected} dots={logs.dots} describe={logs.describe} />
       </ListSection>
       <ListSection title={sameDay(selected, new Date()) ? 'Today' : longDay(selected)}>
-        {today.length ? (
+        {logs.failed ? (
+          <LoadCell what="activity" error onRetry={logs.refetch} />
+        ) : today.length ? (
           <LogRows logs={today} onDeleted={changed} />
         ) : (
           <Cell title={<span className="muted">{logs.loading ? ' ' : 'Nothing logged'}</span>} />

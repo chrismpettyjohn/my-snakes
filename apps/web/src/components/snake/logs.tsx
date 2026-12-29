@@ -10,7 +10,12 @@ import {CellContent, SwipeRow, useResource, vars} from '@ex-operato/design-kit';
 export function useLogs(p: {path: string; from: Date; to: Date; keep?: (l: SnakeLog) => boolean}) {
   const from = p.from.getTime();
   const to = p.to.getTime();
-  const {data, refetch} = useResource(`${p.path}|${from}|${to}`, async key => {
+  const {
+    data,
+    error,
+    loading: fetching,
+    refetch,
+  } = useResource(`${p.path}|${from}|${to}`, async key => {
     const [path, f, t] = key.split('|');
     const q = new URLSearchParams({from: new Date(Number(f)).toISOString(), to: new Date(Number(t)).toISOString()});
     return {from: Number(f), rows: await api<SnakeLog[]>(`${path}/logs?${q}`)};
@@ -30,6 +35,7 @@ export function useLogs(p: {path: string; from: Date; to: Date; keep?: (l: Snake
   const on = (d: Date) => byDay.get(dayKey(d)) ?? [];
   return {
     loading,
+    failed: loading && !fetching && !!error,
     refetch,
     on,
     dots: (d: Date) => [...new Set(on(d).map(l => LOG_STYLE[l.type].color))],

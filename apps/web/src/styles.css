@@ -1243,6 +1243,12 @@
   background: none;
 }
 
+.chart-empty .link-btn {
+  color: var(--dk-tint);
+  font: inherit;
+  font-weight: 600;
+}
+
 button.renamable {
   min-height: 28px;
 }

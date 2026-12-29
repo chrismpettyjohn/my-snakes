@@ -4,6 +4,7 @@ import {DateInput} from './DateInput';
 import {LOG_STYLE} from '../../lib/art';
 import {LogRows, useLogs} from './logs';
 import {monthSpan} from '../../lib/format';
+import {LoadCell} from '../../lib/LoadError';
 import {useState, type FormEvent} from 'react';
 import {parseGrams, WeightCell} from './WeightCell';
 import {toastError, useAction} from '../../lib/toast';
@@ -44,7 +45,9 @@ export function ActivityLog(p: {snakeId: string; initialDay?: Date; onAdd: (day:
       >
         <div className="activity">
           <WeekStrip selected={selected} onSelect={setSelected} dots={logs.dots} describe={logs.describe} />
-          {today.length ? (
+          {logs.failed ? (
+            <LoadCell what="activity" error onRetry={logs.refetch} />
+          ) : today.length ? (
             <>
               <LogRows logs={today} onDeleted={changed} />
               <Cell action className="activity-add-row" onClick={add}>

@@ -1,4 +1,5 @@
 import {plural} from '../lib/format';
+import {LoadError} from '../lib/LoadError';
 import {api, useRealtime} from '../lib/client';
 import {EmptyScene, SnakePic} from '../lib/art';
 import {CollectionTile, Icon} from '../lib/icons';
@@ -142,6 +143,8 @@ export default function Snakes() {
           </Button>
         )}
       </PageHead>
+
+      {!status && !!statusRes.error && <LoadError title="Couldn't load your snakes" busy={statusRes.loading} onRetry={async () => refresh()} />}
 
       {status?.length === 0 && !showAll && (
         <EmptyState art={<EmptyScene />} title="Add your first snake" action={<Button onClick={() => setAdding(true)}>Add snake</Button>}>

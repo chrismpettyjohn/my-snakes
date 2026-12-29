@@ -3,6 +3,7 @@ import {useHome} from '../../lib/home';
 import {plural} from '../../lib/format';
 import {Fragment, useState} from 'react';
 import {useAction} from '../../lib/toast';
+import {LoadCell} from '../../lib/LoadError';
 import {DeviceTile, ZONE_GLYPH} from '../../lib/icons';
 import {assignSensor, fetchDevices} from '../../lib/device';
 import {Accordion, AccordionGroup, Cell, Icon, ListSection, Sheet, SheetHero, useResource, vars} from '@ex-operato/design-kit';
@@ -124,6 +125,12 @@ export function ZonePicker(p: {pick: ZonePick | null; onClose: () => void; onCha
           />
 
           {pk.s.zones[pk.role] && <Climate snakeId={pk.s.id} species={pk.s.species} snake={pk.snake} zones={pk.s.zones} roles={[pk.role]} />}
+
+          {!data.data && (
+            <ListSection>
+              <LoadCell what="sensors" error={data.error} onRetry={data.refetch} />
+            </ListSection>
+          )}
 
           {devices.length > 0 && (
             <AccordionGroup>

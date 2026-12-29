@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {useAction} from '../../lib/toast';
+import {LoadCell} from '../../lib/LoadError';
 import {api, useRealtime} from '../../lib/client';
 import {BRIDGE_LOG_LABEL, bridgeLogKinds, type BridgeLogKind, type BridgeLogLine, type BridgeLogPage} from '@snake/shared';
 import {Cell, cx, Icon, ListSection, Menu, MenuItem, MenuLabel, MenuSeparator, Sheet, useResource, useStoredState} from '@ex-operato/design-kit';
@@ -91,7 +92,7 @@ export function BridgeLogs(p: {path: string; title: string; foot: string; empty:
 }
 
 function LogLines(p: {path: string; kinds: string; bridgeId?: string; cutoff: string; empty: string}) {
-  const {data, loading, refetch} = useResource(`${p.path}|${p.kinds}`, () => page(p.path, p.kinds));
+  const {data, error, refetch} = useResource(`${p.path}|${p.kinds}`, () => page(p.path, p.kinds));
   const [older, setOlder] = useState<{items: BridgeLogLine[]; before: string | null} | null>(null);
   const {busy, run} = useAction();
   useRealtime('bridge-logs', e => {
@@ -124,8 +125,10 @@ function LogLines(p: {path: string; kinds: string; bridgeId?: string; cutoff: st
             </div>
           ))}
         </div>
+      ) : data ? (
+        <Cell title={<span className="muted">{p.empty}</span>} />
       ) : (
-        <Cell title={<span className="muted">{loading ? 'Loading…' : p.empty}</span>} />
+        <LoadCell what="the log" error={error} onRetry={refetch} />
       )}
       {before && (
         <Cell action disabled={busy} onClick={loadOlder}>

@@ -82,8 +82,15 @@ export function Climate(p: {
     <Accordion key={key} label={label} open={p.openFirst !== false && key === DEFAULT_OPEN} onToggle={onToggle(key)}>
       <div className={`climate ${data.loading ? 'loading' : ''}`} aria-busy={data.loading}>
         <Segmented label="Range" value={range} options={CLIMATE_RANGES} onChange={setRange} />
-        {!latest ? (
-          <p className="chart-empty muted">{data.error ? 'Couldn’t load readings' : 'Loading…'}</p>
+        {data.error && !data.loading ? (
+          <p className="chart-empty muted" role="alert">
+            Couldn’t load readings.{' '}
+            <button type="button" className="link-btn" onClick={() => void data.refetch()}>
+              Try again
+            </button>
+          </p>
+        ) : !latest ? (
+          <p className="chart-empty muted">Loading…</p>
         ) : !has ? (
           <p className="chart-empty muted">No readings in this range</p>
         ) : (

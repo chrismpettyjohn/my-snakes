@@ -1,5 +1,6 @@
 import {Fragment, useState} from 'react';
 import {ago, plural} from '../lib/format';
+import {LoadCell} from '../lib/LoadError';
 import {FormSheet, useAction} from '../lib/toast';
 import {useRealtime, api, logout} from '../lib/client';
 import {DeviceHead} from '../components/setting/DeviceHead';
@@ -40,9 +41,9 @@ type SheetId = 'govee' | 'member' | 'home' | 'host';
 
 export default function Settings() {
   const {homes, homeId, current, isOwner} = useHome();
-  const {data, refetch} = useResource(homeId, fetchDevices);
+  const {data, error, refetch} = useResource(homeId, fetchDevices);
   useRealtime('devices', () => void refetch());
-  const {data: members, refetch: refetchMembers} = useResource(homeId, id => api<Member[]>(`/homes/${id}/members`));
+  const {data: members, error: membersError, refetch: refetchMembers} = useResource(homeId, id => api<Member[]>(`/homes/${id}/members`));
   const herpstats = data?.devices.filter(d => d.kind === 'herpstat') ?? [];
   const govees = data?.devices.filter(d => d.kind === 'govee') ?? [];
   const govee = data?.govee;
@@ -171,7 +172,8 @@ export default function Settings() {
             {expanded.has(d.id) && d.channels.map(c => channel({d, c}))}
           </Fragment>
         ))}
-        {!herpstats.length && <Cell title={<span className="muted">No Herpstats yet. Install a bridge to find them.</span>} />}
+        {!data && <LoadCell what="Herpstats" error={error} onRetry={refetch} />}
+        {data && !herpstats.length && <Cell title={<span className="muted">No Herpstats yet. Install a bridge to find them.</span>} />}
       </ListSection>
 
       {isOwner && <BridgeSection onChange={() => void refetch()} />}
@@ -185,14 +187,16 @@ export default function Settings() {
           </Row>
         }
         foot={
-          govee?.configured ? undefined : (
+          !data || govee?.configured ? undefined : (
             <>
               Get a key in the Govee Home app under <b>Profile → Settings → Apply for API Key</b>. Assign each sensor to a snake's hot or cold side.
             </>
           )
         }
       >
-        {govee?.configured ? (
+        {!data ? (
+          <LoadCell what="Govee" error={error} onRetry={refetch} />
+        ) : govee?.configured ? (
           <>
             <DeviceHead
               expanded={expanded.has(GOVEE_ACCOUNT)}
@@ -233,6 +237,7 @@ export default function Settings() {
         }
         foot="Everyone here sees these snakes and sensors. Only owners can change devices."
       >
+        {!members && <LoadCell what="people" error={membersError} onRetry={refetchMembers} />}
         {members?.map(m => (
           <Cell
             key={m.id}

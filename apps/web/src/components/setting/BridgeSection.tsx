@@ -3,6 +3,7 @@ import {ago} from '../../lib/format';
 import {TILE} from '../../lib/icons';
 import {BridgeLogs} from './BridgeLogs';
 import {useAction} from '../../lib/toast';
+import {LoadCell} from '../../lib/LoadError';
 import {api, useRealtime} from '../../lib/client';
 import type {Bridge, CreatedBridge} from '@snake/shared';
 import {ActionSheet, Cell, CopyCell, Icon, IconButton, IconTile, ListSection, Row, Sheet, StatusDot, useResource} from '@ex-operato/design-kit';
@@ -11,7 +12,7 @@ const ONLINE_MS = 15 * 60_000;
 const online = (b: Bridge) => !!b.lastSeenAt && Date.now() - new Date(b.lastSeenAt).getTime() < ONLINE_MS;
 
 export function BridgeSection(p: {onChange: () => void}) {
-  const {data: bridges, refetch} = useResource(() => api<Bridge[]>('/bridges'));
+  const {data: bridges, error, refetch} = useResource(() => api<Bridge[]>('/bridges'));
   useRealtime('devices', () => void refetch());
   const [created, setCreated] = useState<CreatedBridge | null>(null);
   const [menu, setMenu] = useState<Bridge | null>(null);
@@ -54,6 +55,7 @@ export function BridgeSection(p: {onChange: () => void}) {
           </>
         }
       >
+        {!bridges && <LoadCell what="bridges" error={error} onRetry={refetch} />}
         {bridges?.map(b => (
           <Cell
             key={b.id}

@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {LogRows, useLogs} from './logs';
 import {monthSpan} from '../../lib/format';
+import {LoadCell} from '../../lib/LoadError';
 import {addDays, addMonths, midnight, monthOf, weekOf} from '../../lib/date';
 import {Cell, cx, Icon, ListSection, MonthCalendar, PillButton, useStoredState, WeekStrip} from '@ex-operato/design-kit';
 
@@ -51,7 +52,9 @@ export function CollectionActivity(p: {homeId: string; names: Map<string, string
         ) : (
           <WeekStrip selected={selected} onSelect={setSelected} dots={logs.dots} describe={logs.describe} />
         )}
-        {today.length ? (
+        {logs.failed ? (
+          <LoadCell what="activity" error onRetry={logs.refetch} />
+        ) : today.length ? (
           <LogRows logs={today} name={l => p.names.get(l.snakeId)} onDeleted={changed} />
         ) : (
           <Cell title={<span className="muted">{logs.loading ? ' ' : 'No activity'}</span>} />
