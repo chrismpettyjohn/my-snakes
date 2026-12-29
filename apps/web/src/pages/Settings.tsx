@@ -2,13 +2,13 @@ import {Fragment, useState} from 'react';
 import {ago, plural} from '../lib/format';
 import {LoadCell} from '../lib/LoadError';
 import {FormSheet, useAction} from '../lib/toast';
-import {useRealtime, api, logout} from '../lib/client';
 import {DeviceHead} from '../components/setting/DeviceHead';
 import {BridgeLogs} from '../components/setting/BridgeLogs';
 import {ChannelCell} from '../components/setting/ChannelCell';
 import {CollectionTile, DeviceTile, TILE} from '../lib/icons';
 import {refetchHomes, selectHome, useHome} from '../lib/home';
 import {OptionsMenu} from '../components/setting/OptionsMenu';
+import {useRealtime, api, logout, useAuth} from '../lib/client';
 import {SyncMenuItem} from '../components/setting/SyncMenuItem';
 import {BridgeSection} from '../components/setting/BridgeSection';
 import {RawStatusSheet} from '../components/setting/RawStatusSheet';
@@ -44,6 +44,7 @@ export default function Settings() {
   const {data, error, refetch} = useResource(homeId, fetchDevices);
   useRealtime('devices', () => void refetch());
   const {data: members, error: membersError, refetch: refetchMembers} = useResource(homeId, id => api<Member[]>(`/homes/${id}/members`));
+  useRealtime('homes', () => void refetchMembers());
   const herpstats = data?.devices.filter(d => d.kind === 'herpstat') ?? [];
   const govees = data?.devices.filter(d => d.kind === 'govee') ?? [];
   const govee = data?.govee;
@@ -54,6 +55,20 @@ export default function Settings() {
       await fn();
       void refetch();
     });
+
+  const me = useAuth(s => s.me);
+  const removeMember = (m: Member) => {
+    const leaving = m.id === me?.id;
+    const ask = leaving
+      ? `Leave ${current?.name}? You won't see its snakes unless you're added again.`
+      : `Remove ${m.displayName} from ${current?.name}? They'll stop seeing its snakes and alerts.`;
+    if (!confirm(ask)) return;
+    return runAction(async () => {
+      await api(`/homes/${homeId}/members/${m.id}`, {method: 'DELETE'});
+      if (leaving) await refetchHomes();
+      else await refetchMembers();
+    });
+  };
 
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [activity, setActivity] = useState<Device | null>(null);
@@ -245,6 +260,16 @@ export default function Settings() {
             title={m.displayName}
             detail={m.email}
             value={<span className="member-role">{m.role}</span>}
+            trailing={
+              m.role === 'member' &&
+              (isOwner || m.id === me?.id) && (
+                <OptionsMenu label={`${m.displayName} options`}>
+                  <MenuItem danger onSelect={() => void removeMember(m)}>
+                    {m.id === me?.id ? 'Leave Collection' : 'Remove from Collection'}
+                  </MenuItem>
+                </OptionsMenu>
+              )
+            }
           />
         ))}
         {isOwner && (

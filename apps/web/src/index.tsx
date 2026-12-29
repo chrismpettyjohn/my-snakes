@@ -11,11 +11,11 @@ import {SIGNUP_DISABLED} from './config';
 import {LoadError} from './lib/LoadError';
 import EditSnake from './pages/EditSnake';
 import {createRoot} from 'react-dom/client';
-import {client, useAuth} from './lib/client';
 import Notifications from './pages/Notifications';
 import ResetPassword from './pages/ResetPassword';
 import ForgotPassword from './pages/ForgotPassword';
 import {InstallGate} from './components/auth/InstallGate';
+import {client, useAuth, useRealtime} from './lib/client';
 import {Redirect, Route, Switch, useLocation} from 'wouter';
 import {NotificationGate} from './components/auth/NotificationGate';
 import {Fragment, StrictMode, useEffect, type ReactNode} from 'react';
@@ -41,6 +41,7 @@ function Layout(props: {children: ReactNode}) {
   const {homeId} = useHome();
   const failed = useHomesFailed();
   const loading = useHomesLoading();
+  useRealtime('homes', () => void refetchHomes());
   if (!token) return <Redirect to="/login" />;
   return (
     <NotificationGate>

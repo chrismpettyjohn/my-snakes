@@ -21,6 +21,11 @@ export class LiveService {
     void this.notifyHomes([homeId], true).catch(e => this.log.warn(`home ping failed: ${errorMessage(e)}`));
   }
 
+  async membersChanged(homeId: string, alsoUserId?: string) {
+    const members = await this.db.select({userId: homeMembers.userId}).from(homeMembers).where(eq(homeMembers.homeId, homeId));
+    for (const userId of new Set([...members.map(m => m.userId), ...(alsoUserId ? [alsoUserId] : [])])) this.realtime.notify(userId, {type: 'homes'});
+  }
+
   devicesChanged(userId: string) {
     this.realtime.notify(userId, {type: 'devices'});
   }

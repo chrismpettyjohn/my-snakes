@@ -1,4 +1,4 @@
-import {eq} from 'drizzle-orm';
+import {and, eq} from 'drizzle-orm';
 import {DB, type Db, type Tx} from '../db/db.module';
 import {homeMembers, homes, users} from '../db/schema';
 import type {Home, Member, UpdateHomeInput} from '@snake/shared';
@@ -35,6 +35,14 @@ export class HomeService {
       .innerJoin(users, eq(users.id, homeMembers.userId))
       .where(eq(homeMembers.homeId, homeId))
       .orderBy(homeMembers.role, users.displayName);
+  }
+
+  async removeMember(homeId: string, userId: string) {
+    const [removed] = await this.db
+      .delete(homeMembers)
+      .where(and(eq(homeMembers.homeId, homeId), eq(homeMembers.userId, userId), eq(homeMembers.role, 'member')))
+      .returning({userId: homeMembers.userId});
+    if (!removed) throw new NotFoundException('They are not a member of this collection.');
   }
 
   async addMember(homeId: string, email: string) {
