@@ -1252,3 +1252,11 @@
 button.renamable {
   min-height: 28px;
 }
+
+.dk-menu-pop {
+  scroll-margin: 8px;
+}
+.dk-menu-pop.up {
+  top: auto;
+  bottom: calc(100% + 6px);
+}

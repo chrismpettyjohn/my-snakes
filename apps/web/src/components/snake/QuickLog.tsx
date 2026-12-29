@@ -1,5 +1,6 @@
 import {api} from '../../lib/client';
 import {LOG_STYLE} from '../../lib/art';
+import {MenuFit} from '../../lib/MenuFit';
 import {useAction} from '../../lib/toast';
 import type {LogEventType} from '@snake/shared';
 import {Fragment, useEffect, useEffectEvent, useRef, useState} from 'react';
@@ -98,6 +99,7 @@ export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => voi
           );
         }}
       >
+        <MenuFit />
         <MenuLabel>Activity Log</MenuLabel>
         {QUICK_LOG.map(g =>
           g.items.length === 1 ? (

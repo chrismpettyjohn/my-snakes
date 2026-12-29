@@ -1,3 +1,4 @@
+import {MenuFit} from '../../lib/MenuFit';
 import type {ReactNode, SyntheticEvent} from 'react';
 import {Icon, IconButton, Menu} from '@ex-operato/design-kit';
 
@@ -18,6 +19,7 @@ export function OptionsMenu(p: {label: string; children: ReactNode}) {
           </IconButton>
         )}
       >
+        <MenuFit />
         {p.children}
       </Menu>
     </span>
