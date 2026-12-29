@@ -58,53 +58,67 @@ const HOLD_FAULT_MS = 2 * 60_000;
 const HOLD_AMBIENT_MS = 10 * 60_000;
 const HOLD_SENSOR_MS = 30 * 60_000;
 
-function alertsFor(levels: Levels, zones: Zones, readings: StatusReading[], linked: boolean, paused: Set<string>, now: number): SnakeAlert[] {
+const alert = (key: string, text: string, holdMs: number | null): SnakeAlert => ({key, text, holdMs});
+
+function staleZoneAlert(z: Zone, readings: StatusReading[], paused: Set<string>, now: number): SnakeAlert | null {
+  if (!z.stale) return null;
+  const key = `stale:${z.role}`;
+  const label = ROLE_LABEL[z.role];
+  if (!z.at) return readings.length ? alert(key, `${label}: no data in the last 24h`, null) : null;
+  const unexpected = readings.some(r => r.role === z.role && r.stale && !paused.has(r.deviceId));
+  return alert(key, `${label}: no data for ${gapText(now - Date.parse(z.at))}`, unexpected ? HOLD_SENSOR_MS : null);
+}
+
+function heaterAlert(z: Zone): SnakeAlert | null {
+  if (z.role === 'hot' || z.role === 'cold' || z.setpointF == null) return null;
+  const label = ROLE_LABEL[z.role];
+  if (z.tempF == null) return z.stale ? null : alert(`probe:${z.role}`, `${label}: no temperature reading, check the probe`, HOLD_FAULT_MS);
+  if (Math.abs(z.tempF - z.setpointF) <= SETPOINT_DRIFT_F) return null;
+  return alert(`drift:${z.role}`, `${label}: ${z.tempF.toFixed(1)}°F, set to ${z.setpointF}°F`, z.stale ? null : HOLD_SENSOR_MS);
+}
+
+function ambientTempAlerts(temp: number, {minTempF, maxTempF}: Levels): SnakeAlert[] {
   const alerts: SnakeAlert[] = [];
-  const add = (key: string, text: string, holdMs: number | null) => alerts.push({key, text, holdMs});
+  const average = `Ambient: ${temp.toFixed(1)}°F avg`;
+  if (minTempF != null && temp < minTempF) alerts.push(alert('temp:low', `${average} below ${minTempF}°F`, HOLD_AMBIENT_MS));
+  if (maxTempF != null && temp > maxTempF) alerts.push(alert('temp:high', `${average} above ${maxTempF}°F`, HOLD_AMBIENT_MS));
+  return alerts;
+}
+
+function ambientHumidityAlerts(humidity: number, {minHumidity, maxHumidity}: Levels): SnakeAlert[] {
+  const alerts: SnakeAlert[] = [];
+  const average = `Ambient: ${Math.round(humidity)}% RH avg`;
+  if (minHumidity != null && humidity < minHumidity) alerts.push(alert('humidity:low', `${average} below ${minHumidity}%`, HOLD_AMBIENT_MS));
+  if (maxHumidity != null && humidity > maxHumidity) alerts.push(alert('humidity:high', `${average} above ${maxHumidity}%`, HOLD_AMBIENT_MS));
+  return alerts;
+}
+
+type AlertInput = {levels: Levels; zones: Zones; readings: StatusReading[]; linked: boolean; paused: Set<string>; now: number};
+
+function alertsFor({levels, zones, readings, linked, paused, now}: AlertInput): SnakeAlert[] {
+  const alerts: SnakeAlert[] = [];
   for (const z of Object.values(zones)) {
-    const label = ROLE_LABEL[z.role];
-    const side = z.role === 'hot' || z.role === 'cold';
-    if (z.stale && z.at)
-      add(
-        `stale:${z.role}`,
-        `${label}: no data for ${gapText(now - Date.parse(z.at))}`,
-        readings.some(r => r.role === z.role && r.stale && !paused.has(r.deviceId)) ? HOLD_SENSOR_MS : null,
-      );
-    if (z.stale && !z.at && readings.length) add(`stale:${z.role}`, `${label}: no data in the last 24h`, null);
-    if (side) continue;
-    if (z.tempF == null) {
-      if (z.setpointF == null || z.stale) continue;
-      z.bad = true;
-      add(`probe:${z.role}`, `${label}: no temperature reading, check the probe`, HOLD_FAULT_MS);
-      continue;
-    }
-    if (z.setpointF != null && Math.abs(z.tempF - z.setpointF) > SETPOINT_DRIFT_F) {
-      z.bad = true;
-      add(`drift:${z.role}`, `${label}: ${z.tempF.toFixed(1)}°F, set to ${z.setpointF}°F`, z.stale ? null : HOLD_SENSOR_MS);
-    }
+    const stale = staleZoneAlert(z, readings, paused, now);
+    if (stale) alerts.push(stale);
+    const heater = heaterAlert(z);
+    if (!heater) continue;
+    z.bad = true;
+    alerts.push(heater);
   }
 
-  const {sides, stale, tempF: temp, humidity: rh} = ambient(zones);
-  if (temp != null && !stale) {
-    const t = temp.toFixed(1);
-    const low = levels.minTempF != null && temp < levels.minTempF;
-    const high = levels.maxTempF != null && temp > levels.maxTempF;
-    if (low) add('temp:low', `Ambient: ${t}°F avg below ${levels.minTempF}°F`, HOLD_AMBIENT_MS);
-    if (high) add('temp:high', `Ambient: ${t}°F avg above ${levels.maxTempF}°F`, HOLD_AMBIENT_MS);
-    if (low || high) for (const z of sides) if (!z.stale) z.bad = true;
+  const {sides, stale, tempF, humidity} = ambient(zones);
+  if (tempF != null && !stale) {
+    const outOfRange = ambientTempAlerts(tempF, levels);
+    alerts.push(...outOfRange);
+    if (outOfRange.length) for (const z of sides) z.bad ||= !z.stale;
   }
-  if (rh != null && !stale) {
-    if (levels.minHumidity != null && rh < levels.minHumidity)
-      add('humidity:low', `Ambient: ${Math.round(rh)}% RH avg below ${levels.minHumidity}%`, HOLD_AMBIENT_MS);
-    if (levels.maxHumidity != null && rh > levels.maxHumidity)
-      add('humidity:high', `Ambient: ${Math.round(rh)}% RH avg above ${levels.maxHumidity}%`, HOLD_AMBIENT_MS);
+  if (humidity != null && !stale) alerts.push(...ambientHumidityAlerts(humidity, levels));
+
+  for (const r of readings) {
+    if (r.role || !r.stale) continue;
+    alerts.push(alert(`stale:${r.deviceId}:${r.channel}`, `${r.channelLabel ?? `${r.deviceName} ${r.channel}`}: no recent data`, null));
   }
-  for (const r of readings)
-    if (!r.role && r.stale) {
-      const name = r.channelLabel ?? `${r.deviceName} ${r.channel}`;
-      add(`stale:${r.deviceId}:${r.channel}`, `${name}: no recent data`, null);
-    }
-  if (linked && !readings.length) add('silent', 'No sensor data in the last 24h', null);
+  if (linked && !readings.length) alerts.push(alert('silent', 'No sensor data in the last 24h', null));
   return [...new Map(alerts.map(x => [x.text, x])).values()];
 }
 
@@ -184,7 +198,7 @@ export class StatusService {
         const name = l.role ? ROLE_LABEL[l.role] : (labels?.[l.channel] ?? l.channel);
         return [{key: `fault:${l.deviceId}:${l.channel}`, text: `${name}: Herpstat reports “${fault}”`, holdMs: HOLD_FAULT_MS}];
       });
-      const alerts = [...faults, ...alertsFor(levelsFor(snake, snake.species), zones, readings, mine.length > 0, paused, now)];
+      const alerts = [...faults, ...alertsFor({levels: levelsFor(snake, snake.species), zones, readings, linked: mine.length > 0, paused, now})];
 
       const lastLog: SnakeStatus['lastLog'] = {};
       for (const l of lastLogs) if (l.snakeId === snake.id) lastLog[l.type] = l.at.toISOString();

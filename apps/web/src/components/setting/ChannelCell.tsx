@@ -1,24 +1,24 @@
 import type {ReactNode} from 'react';
+import {sdk} from '../../lib/client';
 import {SnakePic} from '../../lib/art';
+import type {Devices} from './useDevices';
 import {CellContent} from '@ex-operato/design-kit';
-import {ROLE_LABEL, rolesFor, type Device, type DeviceChannel, type LinkableSnake, type SensorRole} from '@snake/shared';
+import {ROLE_LABEL, rolesFor, type Device, type DeviceChannel, type SensorRole} from '@snake/shared';
 
 const optionValue = (snakeId: string, role: SensorRole | null) => `${snakeId}|${role ?? ''}`;
 
-export function ChannelCell(p: {
-  d: Device;
-  c: DeviceChannel;
-  snakes: LinkableSnake[];
-  busy: boolean;
-  onAssign: (snakeId: string | null, role: SensorRole | null) => void;
-  title?: string;
-  detail?: string;
-  menu?: ReactNode;
-}) {
-  const linked = p.snakes.find(s => p.c.snakeIds.includes(s.id));
-  const sharers = p.c.snakeIds.filter(id => id !== linked?.id).map(id => p.snakes.find(s => s.id === id)?.name ?? 'another snake');
+export function ChannelCell(p: {d: Device; c: DeviceChannel; devices: Devices; title?: string; detail?: string; menu?: ReactNode}) {
+  const {data, busy, run} = p.devices;
+  const snakes = data?.snakes ?? [];
+  const linked = snakes.find(s => p.c.snakeIds.includes(s.id));
+  const sharers = p.c.snakeIds.filter(id => id !== linked?.id).map(id => snakes.find(s => s.id === id)?.name ?? 'another snake');
   const shared = sharers.length > 0 && `Shared with ${sharers.join(', ')}`;
-  const multi = new Set(p.snakes.map(s => s.collection)).size > 1;
+  const multi = new Set(snakes.map(s => s.collection)).size > 1;
+  const assign = (snakeId: string | null, role: SensorRole | null) =>
+    run(
+      () => sdk.devices.assignSensor({deviceId: p.d.id, channel: p.c.channel, snakeIds: snakeId ? [snakeId] : [], role}),
+      snakeId ? `Sensor linked to ${snakes.find(s => s.id === snakeId)?.name ?? 'snake'}` : 'Sensor unlinked',
+    );
   return (
     <label className="dk-cell indent channel-cell">
       <CellContent
@@ -29,17 +29,17 @@ export function ChannelCell(p: {
         trailing={
           <select
             value={linked ? optionValue(linked.id, p.c.role) : ''}
-            disabled={p.busy}
+            disabled={busy}
             onChange={e => {
               const names = [linked?.name, ...sharers].filter(Boolean).join(', ');
               if (shared && !confirm(`This sensor is linked to ${names}. Changing it here unlinks all of them. Continue?`)) return;
               const [snakeId, role] = e.currentTarget.value.split('|');
-              p.onAssign(snakeId || null, (role || null) as SensorRole | null);
+              void assign(snakeId || null, (role || null) as SensorRole | null);
             }}
           >
             <option value="">Not linked</option>
             {linked && !p.c.role && <option value={optionValue(linked.id, null)}>{linked.name} · pick a zone</option>}
-            {p.snakes.map(s => (
+            {snakes.map(s => (
               <optgroup key={s.id} label={multi ? `${s.name} · ${s.collection}` : s.name}>
                 {rolesFor(p.d.kind).map(r => (
                   <option key={r} value={optionValue(s.id, r)}>
