@@ -44,7 +44,7 @@ export function useSensorLink(p: {onFailed: () => void; onChange: () => void; on
       const added = target && !isLinked(pick, target.c);
       try {
         if (added) await link(pick, target);
-        for (const sensor of sensors) if (isLinked(pick, sensor.c) && sensor.c !== target?.c) await unlink(pick, sensor);
+        if (!target) for (const sensor of sensors) if (isLinked(pick, sensor.c)) await unlink(pick, sensor);
       } catch (e) {
         p.onFailed();
         p.onChange();

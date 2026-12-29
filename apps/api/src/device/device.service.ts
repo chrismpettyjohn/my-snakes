@@ -1,11 +1,11 @@
-import {DB, type Db} from '../db/db.module';
 import {toSnake} from '../husbandry/snake.service';
 import {GoveeService} from '../govee/govee.service';
-import {and, eq, inArray, notInArray} from 'drizzle-orm';
+import {DB, type Db, type Tx} from '../db/db.module';
 import {ReadingService} from '../reading/reading.service';
+import {and, eq, inArray, ne, notInArray, or} from 'drizzle-orm';
 import {BadRequestException, Inject, Injectable} from '@nestjs/common';
 import {devices, homeMembers, homes, snakeSensors, snakes} from '../db/schema';
-import {GOVEE_CHANNEL, type AssignSensorInput, type Device, type DeviceChannel, type DeviceList} from '@snake/shared';
+import {GOVEE_CHANNEL, type AssignSensorInput, type Device, type DeviceChannel, type DeviceList, type SensorRole} from '@snake/shared';
 
 type DeviceRow = typeof devices.$inferSelect;
 type Assignment = typeof snakeSensors.$inferSelect;
@@ -80,9 +80,23 @@ export class DeviceService {
           ),
         );
       if (ids.length) {
+        if (input.role) await this.clearZone(tx, ids, input.role, d.id, input.channel);
         await tx.insert(snakeSensors).values(ids.map(snakeId => ({snakeId, deviceId: d.id, channel: input.channel, role: input.role ?? null})));
       }
     });
+  }
+
+  private async clearZone(tx: Tx, snakeIds: string[], role: SensorRole, deviceId: string, channel: string) {
+    await tx.select({id: snakes.id}).from(snakes).where(inArray(snakes.id, snakeIds)).orderBy(snakes.id).for('no key update');
+    await tx
+      .delete(snakeSensors)
+      .where(
+        and(
+          inArray(snakeSensors.snakeId, snakeIds),
+          eq(snakeSensors.role, role),
+          or(ne(snakeSensors.deviceId, deviceId), ne(snakeSensors.channel, channel)),
+        ),
+      );
   }
 }
 
