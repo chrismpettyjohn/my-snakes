@@ -41,6 +41,7 @@ type Herpstat = Pick<BridgeSyncInput['herpstats'][number], 'firmware' | 'host' |
 type DeviceRow = typeof devices.$inferSelect;
 
 const LOG_PAGE = 500;
+const LOG_KEEP_MS = 30 * 24 * 60 * 60_000;
 const SYNC_TIMEOUT_MS = 1_500;
 
 const logKind = sql<BridgeLogKind>`case ${sql.join(
@@ -67,6 +68,7 @@ export class BridgeService {
 
   async appendLogs(bridgeId: string, userId: string, input: BridgeLogsInput) {
     await this.db.insert(bridgeLogs).values(input.lines.map(l => ({bridgeId, at: new Date(l.at), message: l.message})));
+    await this.db.delete(bridgeLogs).where(and(eq(bridgeLogs.bridgeId, bridgeId), lt(bridgeLogs.at, new Date(Date.now() - LOG_KEEP_MS))));
     this.realtime.notify(userId, {type: 'bridge-logs', bridgeId});
   }
 
