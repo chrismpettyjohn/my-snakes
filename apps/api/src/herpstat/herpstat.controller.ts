@@ -1,7 +1,7 @@
 import {UserId} from '@ex-operato/api-kit';
 import {HerpstatService} from './herpstat.service';
-import {Controller, Get, Param} from '@nestjs/common';
 import {AccessService} from '../common/access.service';
+import {Controller, Get, Param, ParseUUIDPipe} from '@nestjs/common';
 
 @Controller()
 export class HerpstatController {
@@ -11,7 +11,7 @@ export class HerpstatController {
   ) {}
 
   @Get('devices/:id/raw-uploads')
-  async rawUploads(@UserId() u: string, @Param('id') id: string) {
+  async rawUploads(@UserId() u: string, @Param('id', ParseUUIDPipe) id: string) {
     await this.access.ownedDevice(u, id);
     return this.herpstat.rawUploads(id);
   }

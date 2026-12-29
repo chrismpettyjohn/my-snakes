@@ -4,7 +4,7 @@ import {DeviceService} from './device.service';
 import {AssignSensorInput} from '@snake/shared';
 import {AccessService} from '../common/access.service';
 import {ReadingService} from '../reading/reading.service';
-import {Body, Controller, Delete, Get, Param, Put, Query} from '@nestjs/common';
+import {Body, Controller, Delete, Get, Param, ParseUUIDPipe, Put, Query} from '@nestjs/common';
 
 @Controller()
 export class DeviceController {
@@ -15,13 +15,13 @@ export class DeviceController {
   ) {}
 
   @Get('homes/:homeId/devices')
-  async list(@UserId() u: string, @Param('homeId') homeId: string) {
+  async list(@UserId() u: string, @Param('homeId', ParseUUIDPipe) homeId: string) {
     await this.access.role(u, homeId);
     return this.device.list(await this.access.homeOwner(homeId), u);
   }
 
   @Delete('devices/:id')
-  async remove(@UserId() u: string, @Param('id') id: string) {
+  async remove(@UserId() u: string, @Param('id', ParseUUIDPipe) id: string) {
     await this.access.ownedDevice(u, id);
     await this.device.remove(id);
     return {ok: true};
@@ -34,7 +34,7 @@ export class DeviceController {
   }
 
   @Get('devices/:id/readings')
-  async history(@UserId() u: string, @Param('id') id: string, @Query('hours') hours = '24') {
+  async history(@UserId() u: string, @Param('id', ParseUUIDPipe) id: string, @Query('hours') hours = '24') {
     await this.access.device(u, id);
     return this.reading.history(id, Number(hours));
   }
