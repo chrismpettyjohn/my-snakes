@@ -1,6 +1,6 @@
 import {DB, type Db} from '../db/db.module';
-import {Inject, Injectable} from '@nestjs/common';
 import {and, eq, inArray, notInArray, sql} from 'drizzle-orm';
+import {Inject, Injectable, NotFoundException} from '@nestjs/common';
 import {devices, homeMembers, homes, snakes, snakeSensors} from '../db/schema';
 import {levelOverrides, type Snake, type UpsertSnakeInput} from '@snake/shared';
 
@@ -26,8 +26,8 @@ export class SnakeService {
     return rows.map(toSnake);
   }
 
-  private async nextPosition(homeId: string, db: Pick<Db, 'select'> = this.db) {
-    const [{next}] = await db
+  private async nextPosition(homeId: string) {
+    const [{next}] = await this.db
       .select({next: sql<number>`coalesce(max(${snakes.position}) + 1, 0)::int`})
       .from(snakes)
       .where(eq(snakes.homeId, homeId));
@@ -45,7 +45,8 @@ export class SnakeService {
 
   async update(id: string, input: UpsertSnakeInput): Promise<Snake> {
     const [row] = await this.db.update(snakes).set(input).where(eq(snakes.id, id)).returning();
-    return toSnake(row!);
+    if (!row) throw new NotFoundException('Snake not found');
+    return toSnake(row);
   }
 
   async move(id: string, homeId: string) {
