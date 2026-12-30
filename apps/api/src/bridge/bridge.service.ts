@@ -1,9 +1,9 @@
 import {randomUUID} from 'node:crypto';
 import {DB, type Db} from '../db/db.module';
+import {bridgeLogs, devices} from '../db/schema';
 import {LiveService} from '../common/live.service';
 import {herpstatActivity} from './herpstat-activity';
-import {bridgeLogs, devices, webhooks} from '../db/schema';
-import {toWebhook, WebhookService} from '../webhook/webhook.service';
+import {WebhookService} from '../webhook/webhook.service';
 import {and, desc, eq, inArray, isNull, lt, sql, type SQL} from 'drizzle-orm';
 import {BridgeBrokerService, BridgeService as KitBridgeService, errorMessage, NotificationService, RealtimeService} from '@ex-operato/api-kit';
 import {
@@ -237,8 +237,7 @@ export class BridgeService {
     const out: BridgeSyncResult['herpstats'] = [];
     for (const h of input.herpstats) {
       const d = await this.deviceFor(userId, h);
-      const [w] = await this.db.select().from(webhooks).where(eq(webhooks.deviceId, d.id)).orderBy(webhooks.createdAt).limit(1);
-      out.push({mac: h.mac, deviceId: d.id, name: d.name, webhook: w ? toWebhook(w) : await this.webhook.create(d)});
+      out.push({mac: h.mac, deviceId: d.id, name: d.name, webhook: await this.webhook.credentialsFor(d)});
     }
     return {herpstats: out};
   }

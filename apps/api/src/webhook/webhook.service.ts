@@ -1,8 +1,8 @@
 import {API_URL} from '../config';
 import {and, eq, sql} from 'drizzle-orm';
 import {timingSafeEqual} from 'node:crypto';
+import {DB, type Db} from '../db/db.module';
 import {LiveService} from '../common/live.service';
-import {DB, type Db, type Tx} from '../db/db.module';
 import {DiscoveryService, Reflector} from '@nestjs/core';
 import {devices, rawUploads, webhooks} from '../db/schema';
 import {WEBHOOK_PROVIDER, type WebhookProvider} from './provider';
@@ -26,8 +26,6 @@ export interface Delivery {
   contentType?: string;
   headers: Record<string, unknown>;
 }
-
-export const toWebhook = (w: WebhookRow) => ({url: `${API_URL.replace(/\/$/, '')}/webhook/${w.id}`, apiKey: w.apiKey});
 
 const redact = (text: string, secret: string) => text.split(secret).join(REDACTED);
 
@@ -67,14 +65,17 @@ export class WebhookService implements OnModuleInit {
     throw new BadRequestException(`${d.kind} devices don't support webhooks`);
   }
 
-  async create(d: DeviceRow, tx: Db | Tx = this.db) {
-    return toWebhook(await this.createRow(d, tx));
+  async credentialsFor(d: DeviceRow) {
+    const w = await this.webhookFor(d);
+    return {url: `${API_URL.replace(/\/$/, '')}/webhook/${w.id}`, apiKey: w.apiKey};
   }
 
-  private async createRow(d: DeviceRow, tx: Db | Tx = this.db) {
+  private async webhookFor(d: DeviceRow): Promise<WebhookRow> {
+    const [oldest] = await this.db.select().from(webhooks).where(eq(webhooks.deviceId, d.id)).orderBy(webhooks.createdAt).limit(1);
+    if (oldest) return oldest;
     const provider = this.providerFor(d);
-    const [w] = await tx.insert(webhooks).values({userId: d.ownerId, deviceId: d.id, provider, apiKey: randomToken()}).returning();
-    return w!;
+    const [created] = await this.db.insert(webhooks).values({userId: d.ownerId, deviceId: d.id, provider, apiKey: randomToken()}).returning();
+    return created!;
   }
 
   async receive(u: Delivery) {
@@ -88,10 +89,8 @@ export class WebhookService implements OnModuleInit {
     return this.ingest(row.webhook, row.device, u);
   }
 
-  async receiveForDevice(device: DeviceRow, body: string, contentType = 'application/json') {
-    const [w] = await this.db.select().from(webhooks).where(eq(webhooks.deviceId, device.id)).orderBy(webhooks.createdAt).limit(1);
-    const webhook = w ?? (await this.createRow(device));
-    return this.ingest(webhook, device, {body, contentType, headers: {}});
+  async receiveForDevice(device: DeviceRow, body: string) {
+    return this.ingest(await this.webhookFor(device), device, {body, contentType: 'application/json', headers: {}});
   }
 
   private async ingest(webhook: WebhookRow, device: DeviceRow, u: Pick<Delivery, 'body' | 'contentType' | 'headers'>): Promise<WebhookReceipt> {
