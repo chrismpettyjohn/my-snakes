@@ -188,16 +188,15 @@ export function LineChart(p: {
   };
 
   const onKey = (e: KeyboardEvent) => {
-    const ts = times;
-    if (!ts.length) return;
+    if (!times.length) return;
     const cur = hovered?.at;
-    const i = cur == null ? -1 : ts.indexOf(cur);
+    const i = cur == null ? -1 : times.indexOf(cur);
     const step = e.shiftKey ? 6 : 1;
     let next: number | undefined;
-    if (e.key === 'ArrowLeft') next = ts[i < 0 ? ts.length - 1 : Math.max(0, i - step)];
-    else if (e.key === 'ArrowRight') next = ts[i < 0 ? ts.length - 1 : Math.min(ts.length - 1, i + step)];
-    else if (e.key === 'Home') next = ts[0];
-    else if (e.key === 'End') next = ts.at(-1);
+    if (e.key === 'ArrowLeft') next = times[i < 0 ? times.length - 1 : Math.max(0, i - step)];
+    else if (e.key === 'ArrowRight') next = times[i < 0 ? times.length - 1 : Math.min(times.length - 1, i + step)];
+    else if (e.key === 'Home') next = times[0];
+    else if (e.key === 'End') next = times.at(-1);
     else if (e.key === 'Escape' && cur != null) setHover(null);
     else return;
     e.preventDefault();
@@ -227,8 +226,7 @@ export function LineChart(p: {
               type="button"
               className="chart-key"
               aria-pressed={!hidden.has(l.key)}
-              disabled={p.lines.length < 2}
-              title={p.lines.length > 1 ? 'Show only this · tap again to show all' : undefined}
+              title="Show only this · tap again to show all"
               onClick={() => isolate(l.key)}
             >
               <i className={l.dashed ? 'dashed' : ''} style={{color: l.color}} />
