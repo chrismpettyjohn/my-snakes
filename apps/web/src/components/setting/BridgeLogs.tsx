@@ -119,7 +119,7 @@ function LogLines(p: LogSource & {kinds: string; cutoff: string; empty: string})
     before &&
     run(async () => {
       const next = await load(before);
-      setOlder(prev => ({items: [...(prev?.items ?? []), ...next.items], before: next.before}));
+      setOlder(prev => ({items: [...(prev?.items ?? latest), ...next.items], before: next.before}));
     });
 
   return (
