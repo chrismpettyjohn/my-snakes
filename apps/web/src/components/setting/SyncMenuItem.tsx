@@ -6,38 +6,38 @@ import {Icon, MenuItem} from '@ex-operato/design-kit';
 
 const SYNCED_MS = 2_500;
 
-type SyncState = {phase: 'idle' | 'busy' | 'done'};
+type Phase = 'idle' | 'busy' | 'done';
 
 export function SyncMenuItem(p: {deviceId: string; name: string; onSynced: () => void}) {
-  const [s, setS] = useState<SyncState>({phase: 'idle'});
+  const [phase, setPhase] = useState<Phase>('idle');
 
   useEffect(() => {
-    if (s.phase !== 'done') return;
-    const t = setTimeout(() => setS({phase: 'idle'}), SYNCED_MS);
+    if (phase !== 'done') return;
+    const t = setTimeout(() => setPhase('idle'), SYNCED_MS);
     return () => clearTimeout(t);
-  }, [s]);
+  }, [phase]);
 
   const sync = async () => {
-    setS({phase: 'busy'});
+    setPhase('busy');
     try {
       await sdk.devices.sync(p.deviceId);
-      setS({phase: 'done'});
+      setPhase('done');
       p.onSynced();
     } catch (e) {
-      setS({phase: 'idle'});
+      setPhase('idle');
       toast.error(`Couldn’t sync ${p.name}`, {id: `sync:${p.deviceId}`, description: errorMessage(e)});
     }
   };
 
-  if (s.phase === 'busy')
+  if (phase === 'busy')
     return (
       <MenuItem keepOpen disabled aria-busy className="menu-sync" icon={<span className="menu-spin">{Icon.rotate()}</span>}>
         Syncing…
       </MenuItem>
     );
   return (
-    <MenuItem keepOpen className="menu-sync" icon={s.phase === 'done' ? Icon.check() : undefined} onSelect={() => void sync()}>
-      {s.phase === 'done' ? 'Synced' : 'Sync'}
+    <MenuItem keepOpen className="menu-sync" icon={phase === 'done' ? Icon.check() : undefined} onSelect={() => void sync()}>
+      {phase === 'done' ? 'Synced' : 'Sync'}
     </MenuItem>
   );
 }

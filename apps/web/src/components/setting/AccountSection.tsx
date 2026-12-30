@@ -79,9 +79,14 @@ function ChangePasswordSheet(p: {open: boolean; onClose: () => void}) {
 function SetPasswordCell(p: {email: string}) {
   const {busy, run} = useAction();
   const [sent, setSent] = useState(false);
+  const send = () =>
+    run(async () => {
+      await forgotPassword(p.email);
+      setSent(true);
+    });
   if (sent) return <Cell title="Check your email" detail={`We sent a link to ${p.email} to set your password.`} />;
   return (
-    <Cell action disabled={busy} onClick={() => run(async () => (await forgotPassword(p.email), setSent(true)))}>
+    <Cell action disabled={busy} onClick={send}>
       Set a Password
     </Cell>
   );

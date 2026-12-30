@@ -7,13 +7,10 @@ import {AuthCard, Button, useResource} from '@ex-operato/design-kit';
 import {enablePush, ensureMe, isIos, logout, sdk, syncPush, usePush, useRealtime} from '../../lib/client';
 
 function lede(support: ReturnType<typeof usePush.getState>['support']): ReactNode {
-  switch (support) {
-    case 'denied':
-      return isIos()
-        ? 'Notifications are blocked. Turn them on in Settings → Notifications → MySnakes, then come back.'
-        : 'Notifications are blocked. Allow them for MySnakes in your browser or system settings, then come back.';
-  }
-  return 'MySnakes needs notifications on this device so you never miss an alert about your snakes.';
+  if (support !== 'denied') return 'MySnakes needs notifications on this device so you never miss an alert about your snakes.';
+  return isIos()
+    ? 'Notifications are blocked. Turn them on in Settings → Notifications → MySnakes, then come back.'
+    : 'Notifications are blocked. Allow them for MySnakes in your browser or system settings, then come back.';
 }
 
 export function NotificationGate(p: {children: ReactNode}) {
