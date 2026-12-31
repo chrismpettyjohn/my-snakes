@@ -13,6 +13,7 @@ export interface CareDue {
 const WATER_EVERY_DAYS = 7;
 const SOIL_EVERY_DAYS = 14;
 const WEIGH_EVERY_DAYS = 30;
+const WEIGH_LATE_DAYS = 60;
 
 const dueTone = (due: number, soon: number, grace: number): Health => (due < -grace ? 'bad' : due <= soon ? 'warn' : 'ok');
 
@@ -39,7 +40,11 @@ export function careDue(care: Care, s: SnakeStatus, now = new Date(), timeZone?:
   return {due, tone: poop || urates || tone !== 'ok' ? tone : undefined};
 }
 
-export const weighDue = (weight: SnakeWeight, now = new Date()) => daysSince(weight.at, now) >= WEIGH_EVERY_DAYS;
+export function weighHealth(weight: SnakeWeight | null, now = new Date()): Health {
+  if (!weight) return 'bad';
+  const days = daysSince(weight.at, now);
+  return days >= WEIGH_LATE_DAYS ? 'bad' : days >= WEIGH_EVERY_DAYS ? 'warn' : 'ok';
+}
 
 export const needsCare = (s: SnakeStatus, now = new Date(), timeZone?: string) =>
   CARE.some(care => {

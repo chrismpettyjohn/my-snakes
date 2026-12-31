@@ -4,7 +4,7 @@ import type {ComponentProps} from 'react';
 import {Badge} from '@ex-operato/design-kit';
 import type {useReorder} from './useReorder';
 import {QuickLog, WEIGHT_GROUP} from './QuickLog';
-import {weighDue, type SnakeStatus} from '@snake/shared';
+import {weighHealth, type SnakeStatus} from '@snake/shared';
 
 type ZonesProps = ComponentProps<typeof Zones>;
 
@@ -24,6 +24,7 @@ export function SnakeRow(p: {
   onActivity: (group: string) => void;
 }) {
   const {s, collapsed, movable, reorder} = p;
+  const weighed = weighHealth(s.weight);
   return (
     <section data-id={s.id} className={`snake-row ${s.alerts.length ? 'alerting' : ''} ${reorder.dragId === s.id ? 'dragging' : ''}`}>
       <div
@@ -48,7 +49,7 @@ export function SnakeRow(p: {
         >
           <span className="snake-name">
             <span className="name">{s.name}</span>
-            <Badge tone={!s.weight || weighDue(s.weight) ? 'bad' : 'neutral'}>{s.weight ? `${s.weight.grams} g` : 'No weight'}</Badge>
+            <Badge tone={weighed === 'ok' ? 'neutral' : weighed}>{s.weight ? `${s.weight.grams} g` : 'No weight'}</Badge>
           </span>
           {!movable && <span className="sub">{p.homeName}</span>}
         </button>
