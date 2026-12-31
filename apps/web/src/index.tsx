@@ -5,6 +5,7 @@ import {Toasts} from './lib/toast';
 import Snakes from './pages/Snakes';
 import {acting} from './lib/acting';
 import SnakePage from './pages/Snake';
+import {trackHistory} from './lib/back';
 import Activity from './pages/Activity';
 import Settings from './pages/Settings';
 import {UserMenu} from './lib/UserMenu';
@@ -73,6 +74,7 @@ function Layout(props: {children: ReactNode}) {
 const LoginRedirect = () => <Redirect to="/login" replace />;
 
 start();
+trackHistory();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
