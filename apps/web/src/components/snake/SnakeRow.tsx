@@ -2,14 +2,13 @@ import {Zones} from './Zones';
 import {SnakePic} from '../../lib/art';
 import type {ComponentProps} from 'react';
 import type {useReorder} from './useReorder';
+import type {SnakeStatus} from '@snake/shared';
 import {QuickLog, WEIGHT_GROUP} from './QuickLog';
-import type {Snake, SnakeStatus} from '@snake/shared';
 
 type ZonesProps = ComponentProps<typeof Zones>;
 
 export function SnakeRow(p: {
   s: SnakeStatus;
-  snake: Snake | undefined;
   view: ZonesProps['view'];
   homeName?: string;
   collapsed: boolean;
@@ -53,7 +52,7 @@ export function SnakeRow(p: {
         </button>
         <QuickLog snakeId={s.id} name={s.name} onLogged={p.onLogged} onWeigh={() => p.onActivity(WEIGHT_GROUP)} onEdit={p.onEdit} />
       </div>
-      {!collapsed && <Zones s={s} snake={p.snake} view={p.view} onPick={p.onPick} onOpen={p.onOpen} onActivity={p.onActivity} />}
+      {!collapsed && <Zones s={s} view={p.view} onPick={p.onPick} onActivity={p.onActivity} />}
     </section>
   );
 }

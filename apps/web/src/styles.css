@@ -23,9 +23,6 @@
 .channel-cell select {
   text-overflow: ellipsis;
 }
-.climate-stat .dk-stat-sub {
-  white-space: normal;
-}
 .unit-field > span {
   width: 20px;
 }
@@ -151,25 +148,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.rows.mini {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 24px 16px;
-  align-items: start;
-}
-.rows.mini .snake-name .name {
-  font-size: 19px;
-}
-.rows.mini .snake-toggle > .sub {
-  display: none;
-}
 @media (max-width: 560px) {
   .snake-toggle > .sub {
     display: none;
-  }
-  .rows.mini {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 10px;
   }
 }
 .rows.activity {
@@ -567,9 +548,6 @@
   color: var(--dk-bad-text);
 }
 .dk-stat.empty .dk-stat-sub,
-.climate-stat.bad .dk-stat-sub {
-  color: color-mix(in srgb, var(--dk-text) 72%, transparent);
-}
 .device-head {
   cursor: pointer;
   user-select: none;

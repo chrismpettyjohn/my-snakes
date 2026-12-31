@@ -80,7 +80,6 @@ export default function Snakes() {
           <SnakeRow
             key={s.id}
             s={s}
-            snake={byId.get(s.id)}
             view={view}
             homeName={homes.find(h => h.id === s.homeId)?.name}
             collapsed={isCollapsed(s.id)}

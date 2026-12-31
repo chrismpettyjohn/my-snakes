@@ -1,6 +1,5 @@
-import {Icon} from '../../lib/icons';
 import {useState, type KeyboardEvent} from 'react';
-import {Cell, cx, PillButton, vars} from '@ex-operato/design-kit';
+import {Icon, Cell, cx, PillButton, vars} from '@ex-operato/design-kit';
 import {addDays, addMonths, daysInMonth, isFuture, midnight, monthOf, onDay, sameDay, toLocalInput, weekday, weekOf} from '../../lib/date';
 
 type View = 'days' | 'months' | 'years';

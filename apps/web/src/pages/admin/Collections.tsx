@@ -1,11 +1,11 @@
 import {useLocation} from 'wouter';
 import {sdk} from '../../lib/client';
 import {plural} from '../../lib/format';
-import {COLLECTION_GLYPH, Icon} from '../../lib/icons';
+import {COLLECTION_GLYPH} from '../../lib/icons';
 import {yesNo} from '../../components/admin/FilterMenu';
 import {AdminList} from '../../components/admin/AdminList';
 import {OptionsMenu} from '../../components/setting/OptionsMenu';
-import {Cell, IconTile, MenuItem, MenuLabel} from '@ex-operato/design-kit';
+import {Icon, Cell, IconTile, MenuItem, MenuLabel} from '@ex-operato/design-kit';
 
 const FILTERS = [yesNo('shared', 'Sharing', 'Shared', 'Not shared')];
 

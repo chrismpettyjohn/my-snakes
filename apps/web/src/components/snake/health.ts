@@ -1,7 +1,6 @@
 import type {Levels, Zone} from '@snake/shared';
 
 export type Health = 'ok' | 'warn' | 'bad';
-const RANK: Record<Health, number> = {ok: 0, warn: 1, bad: 2};
 
 export function rate(v: number | null, lo: number | null | undefined, hi: number | null | undefined, minMargin: number): Health | null {
   if (v == null || (lo == null && hi == null)) return null;
@@ -9,12 +8,6 @@ export function rate(v: number | null, lo: number | null | undefined, hi: number
   const m = lo != null && hi != null ? Math.max(minMargin, (hi - lo) * 0.15) : minMargin;
   if ((lo != null && v < lo + m) || (hi != null && v > hi - m)) return 'warn';
   return 'ok';
-}
-
-const worst = (hs: (Health | null)[]): Health | null => hs.reduce<Health | null>((w, h) => (h && (!w || RANK[h] > RANK[w]) ? h : w), null);
-
-export function ambientHealth(tempF: number | null, humidity: number | null, r: Levels) {
-  return worst([rate(tempF, r.minTempF, r.maxTempF, 2), rate(humidity, r.minHumidity, r.maxHumidity, 5)]);
 }
 
 export function zoneHealth(z: Zone | undefined, r: Levels): Health | null {

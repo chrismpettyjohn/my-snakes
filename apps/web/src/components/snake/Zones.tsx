@@ -1,9 +1,9 @@
 import type {ReactNode} from 'react';
 import {LOG_STYLE} from '../../lib/art';
-import {Icon, ZONE_GLYPH} from '../../lib/icons';
-import {ambientHealth, rate, zoneHealth, type Health} from './health';
+import {ZONE_GLYPH} from '../../lib/icons';
+import {rate, zoneHealth, type Health} from './health';
 import {ago, day, dueShort, planFor, since, daysSince} from '../../lib/format';
-import {Accordion, Cell, Stat, StatGrid, type StatState} from '@ex-operato/design-kit';
+import {Icon, Accordion, Cell, Stat, StatGrid, type StatState} from '@ex-operato/design-kit';
 import {
   ROLE_LABEL,
   SENSOR_ROLES,
@@ -45,37 +45,6 @@ function ZoneCard(p: {role: SensorRole; z?: Zone; onOpen: () => void}) {
       sub={detail}
       progress={heat && p.z?.powerPct != null ? p.z.powerPct / 100 : undefined}
       state={STAT_STATE(p.z)}
-      onClick={p.onOpen}
-    />
-  );
-}
-
-function ClimateCard(p: {s: SnakeStatus; snake?: Snake; onOpen: () => void}) {
-  const amb = ambient(p.s.zones);
-  const linked = amb.sides.length > 0;
-  const stale = amb.stale;
-  const alert = p.s.alerts[0];
-  const more = p.s.alerts.length - 1;
-  const health = alert ? 'bad' : stale ? null : ambientHealth(amb.tempF, amb.humidity, levelsFor(p.snake, p.s.species));
-  return (
-    <Stat
-      className="climate-stat"
-      icon={ZONE_GLYPH.hot()}
-      color={health ? undefined : 'linear-gradient(135deg, var(--zone-hot), var(--zone-cold))'}
-      tone={health ?? undefined}
-      value={amb.tempF != null ? amb.tempF.toFixed(1) : '—'}
-      unit={amb.tempF != null ? '°' : undefined}
-      label="Ambient"
-      sub={
-        alert
-          ? `${alert}${more ? ` (+${more} more)` : ''}`
-          : !linked
-            ? 'Not linked'
-            : amb.humidity != null
-              ? `${Math.round(amb.humidity)}% humidity`
-              : NBSP
-      }
-      state={alert ? undefined : !linked ? 'empty' : stale ? 'stale' : undefined}
       onClick={p.onOpen}
     />
   );
@@ -152,36 +121,23 @@ function ActivityCard(p: {a: ActivityStat; s: SnakeStatus; onOpen: () => void}) 
   );
 }
 
-export type View = 'full' | 'compact' | 'mini' | 'activity';
+export type View = 'full' | 'compact' | 'activity';
 export const VIEWS: {id: View; label: string; icon: () => ReactNode}[] = [
   {id: 'full', label: 'Full', icon: Icon.rows},
   {id: 'compact', label: 'Compact', icon: Icon.grid},
-  {id: 'mini', label: 'Mini', icon: Icon.dots},
   {id: 'activity', label: 'Activity', icon: Icon.clock},
 ];
 export const isView = (v: string): v is View => VIEWS.some(x => x.id === v);
 
 const COMPACT_ROLES: SensorRole[] = ['hot', 'cold'];
-const COLUMNS: Record<View, number> = {full: 4, compact: 2, mini: 1, activity: 2};
+const COLUMNS: Record<View, number> = {full: 4, compact: 2, activity: 2};
 
-export function Zones(p: {
-  s: SnakeStatus;
-  snake?: Snake;
-  view?: View;
-  onPick: (role: SensorRole) => void;
-  onOpen?: () => void;
-  onActivity?: (group: string) => void;
-}) {
-  const open = () => p.onOpen?.();
+export function Zones(p: {s: SnakeStatus; view?: View; onPick: (role: SensorRole) => void; onActivity?: (group: string) => void}) {
   return (
     <StatGrid className="zones" columns={COLUMNS[p.view ?? 'full']}>
-      {p.view === 'mini' ? (
-        <ClimateCard s={p.s} snake={p.snake} onOpen={open} />
-      ) : p.view === 'activity' ? (
-        ACTIVITY.map(a => <ActivityCard key={a.label} a={a} s={p.s} onOpen={() => p.onActivity?.(a.group)} />)
-      ) : (
-        (p.view === 'compact' ? COMPACT_ROLES : SENSOR_ROLES).map(r => <ZoneCard key={r} role={r} z={p.s.zones[r]} onOpen={() => p.onPick(r)} />)
-      )}
+      {p.view === 'activity'
+        ? ACTIVITY.map(a => <ActivityCard key={a.label} a={a} s={p.s} onOpen={() => p.onActivity?.(a.group)} />)
+        : (p.view === 'compact' ? COMPACT_ROLES : SENSOR_ROLES).map(r => <ZoneCard key={r} role={r} z={p.s.zones[r]} onOpen={() => p.onPick(r)} />)}
     </StatGrid>
   );
 }
@@ -199,7 +155,7 @@ function zoneDetail(role: SensorRole, z?: Zone) {
 export function ZoneList(p: {s: SnakeStatus; snake?: Snake; onPick: (role: SensorRole) => void}) {
   const ranges = levelsFor(p.snake, p.s.species);
   const amb = ambient(p.s.zones);
-  const ambTone = amb.stale ? null : ambientHealth(amb.tempF, null, ranges);
+  const ambTone = amb.stale ? null : rate(amb.tempF, ranges.minTempF, ranges.maxTempF, 2);
   return (
     <Accordion
       open

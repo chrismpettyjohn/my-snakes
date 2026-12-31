@@ -1,7 +1,7 @@
 import type {SnakeView} from './useSnakeView';
+import {CollectionTile} from '../../lib/icons';
 import {cycleHome, useHome} from '../../lib/home';
-import {CollectionTile, Icon} from '../../lib/icons';
-import {Button, IconTile, PageHead} from '@ex-operato/design-kit';
+import {Icon, Button, IconTile, PageHead} from '@ex-operato/design-kit';
 
 export function SnakesHead(p: {view: SnakeView; hasSnakes: boolean; onOpenCollection: () => void; onAdd: () => void}) {
   const {current, showAll, next: nextHome} = useHome();
