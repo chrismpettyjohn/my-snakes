@@ -96,6 +96,7 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
         />
         <SpeciesCells species={species} onChange={setSpecies} />
         <DateCell
+          startView="years"
           title="Birthday"
           clearable
           value={birthday}

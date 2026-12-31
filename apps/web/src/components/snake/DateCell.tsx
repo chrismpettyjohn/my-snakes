@@ -62,9 +62,9 @@ const reveal = (el: HTMLElement | null) => el?.scrollIntoView({block: 'nearest'}
 
 const focusCursor = (panel: Element | null) => setTimeout(() => panel?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus());
 
-function Calendar(p: {selected: Date | null; onSelect: (d: Date) => void}) {
+function Calendar(p: {selected: Date | null; startView?: View; onSelect: (d: Date) => void}) {
   const [cursor, setCursor] = useState(() => midnight(p.selected ?? new Date()));
-  const [view, setView] = useState<View>('days');
+  const [view, setView] = useState<View>(p.startView ?? 'days');
   const v = VIEWS[view];
   const {up} = v;
   const now = new Date();
@@ -173,6 +173,7 @@ export function DateCell(p: {
   open: boolean;
   time?: boolean;
   clearable?: boolean;
+  startView?: View;
   onToggle: (open: boolean) => void;
   onChange: (v: string) => void;
 }) {
@@ -212,6 +213,7 @@ export function DateCell(p: {
         >
           <Calendar
             selected={selected}
+            startView={p.startView}
             onSelect={d => {
               const next = toLocalInput(p.time ? onDay(d, selected ?? undefined) : d);
               p.onChange(p.time ? next : next.slice(0, 10));
