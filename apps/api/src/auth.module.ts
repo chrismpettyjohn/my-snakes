@@ -16,7 +16,6 @@ export const coreModule: DynamicModule = {
 const kitAuth = AuthModule.forRoot({
   hooks: SnakeAuthHooks,
   imports: [HomeModule, GoveeModule],
-  welcome: {title: 'Welcome to MySnakes', body: 'Alerts from MySnakes will show up here.', url: '/'},
 });
 export const authModule: DynamicModule = {
   ...kitAuth,
