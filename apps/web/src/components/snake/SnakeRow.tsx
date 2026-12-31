@@ -48,7 +48,7 @@ export function SnakeRow(p: {
         >
           <span className="snake-name">
             <span className="name">{s.name}</span>
-            {s.weight && <Badge tone={weighDue(s.weight) ? 'bad' : 'neutral'}>{s.weight.grams} g</Badge>}
+            <Badge tone={!s.weight || weighDue(s.weight) ? 'bad' : 'neutral'}>{s.weight ? `${s.weight.grams} g` : 'No weight'}</Badge>
           </span>
           {!movable && <span className="sub">{p.homeName}</span>}
         </button>
