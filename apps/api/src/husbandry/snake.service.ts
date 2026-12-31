@@ -8,6 +8,7 @@ type SnakeRow = typeof snakes.$inferSelect;
 
 export const toSnake = (s: SnakeRow): Snake => ({
   id: s.id,
+  homeId: s.homeId,
   name: s.name,
   species: s.species,
   gender: s.gender,

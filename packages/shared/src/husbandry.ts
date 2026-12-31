@@ -38,6 +38,7 @@ export type MoveSnakeInput = z.infer<typeof MoveSnakeInput>;
 
 export interface Snake extends LevelOverrides {
   id: string;
+  homeId: string;
   name: string;
   species: string | null;
   gender: Gender | null;

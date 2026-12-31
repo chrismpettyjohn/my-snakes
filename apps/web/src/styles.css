@@ -239,14 +239,14 @@
 .photo-pick .avatar-tongue {
   animation: flick 1.6s ease-in-out infinite;
 }
-.edit-head {
+.page-bar {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
   min-height: 44px;
   margin: 12px 0 16px;
 }
-.edit-head h1 {
+.page-bar h1 {
   overflow: hidden;
   font-family: var(--dk-font);
   font-size: 22px;
@@ -257,22 +257,28 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.edit-back {
+.page-bar-back {
   display: grid;
   place-items: center start;
   width: 44px;
   height: 44px;
   color: var(--dk-text);
 }
-.edit-back:hover {
+.page-bar-back:hover {
   opacity: 0.6;
 }
-.edit-back .dk-chev {
+.page-bar-back .dk-chev {
   width: 28px;
   height: 28px;
   margin-left: -8px;
   color: inherit;
   transform: rotate(180deg);
+}
+.page-bar-action {
+  display: grid;
+  place-items: center end;
+  height: 44px;
+  color: var(--dk-tint);
 }
 .snake-form .dk-cell select.chosen {
   color: var(--dk-tint);

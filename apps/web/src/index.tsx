@@ -4,6 +4,7 @@ import './styles.css';
 import {Toasts} from './lib/toast';
 import Snakes from './pages/Snakes';
 import {acting} from './lib/acting';
+import SnakePage from './pages/Snake';
 import Activity from './pages/Activity';
 import Settings from './pages/Settings';
 import {UserMenu} from './lib/UserMenu';
@@ -96,6 +97,7 @@ createRoot(document.getElementById('root')!).render(
             <Switch>
               <Route path="/" component={Snakes} />
               <Route path="/activity" component={Activity} />
+              <Route path="/snakes/:id">{({id}) => <SnakePage key={id} id={id} />}</Route>
               <Route path="/snakes/:id/edit">{({id}) => <EditSnake key={id} id={id} />}</Route>
               <Route path="/setup">
                 <Redirect to="/settings" />

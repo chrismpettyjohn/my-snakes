@@ -1,13 +1,12 @@
 import {sdk} from '../lib/client';
 import {EmptyScene} from '../lib/art';
-import {useSearchParams} from 'wouter';
 import {LoadError} from '../lib/LoadError';
 import {useEffect, useRef, useState} from 'react';
 import {currentHomeId, useHome} from '../lib/home';
+import {useLocation, useSearchParams} from 'wouter';
 import {SnakeRow} from '../components/snake/SnakeRow';
 import {SnakeForm} from '../components/snake/SnakeForm';
 import {useSnakes} from '../components/snake/useSnakes';
-import {SnakeSheet} from '../components/snake/SnakeSheet';
 import {SnakesHead} from '../components/snake/SnakesHead';
 import {useReorder} from '../components/snake/useReorder';
 import {ZonePicker} from '../components/snake/ZonePicker';
@@ -27,7 +26,6 @@ export default function Snakes() {
   const view = viewState.view.id;
   const {isCollapsed, toggle} = useCollapsed();
 
-  const [openId, setOpenId] = useState<string | null>(null);
   const [activity, setActivity] = useState<{id: string; group: string} | null>(null);
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -36,7 +34,8 @@ export default function Snakes() {
     setPick({s, role, homeId: status?.find(x => x.id === s.id)?.homeId, snake: byId.get(s.id)});
 
   const rowsEl = useRef<HTMLDivElement>(null);
-  const [params] = useSearchParams();
+  const [, nav] = useLocation();
+  const [params, setParams] = useSearchParams();
   const linkedSnake = params.get('snake');
   const loaded = !!status;
   useEffect(() => {
@@ -52,6 +51,16 @@ export default function Snakes() {
       void refetchSnakes();
     },
   });
+  const openSnake = (id: string) => {
+    setParams(
+      prev => {
+        prev.set('snake', id);
+        return prev;
+      },
+      {replace: true},
+    );
+    nav(`/snakes/${id}`);
+  };
   const focusRow = (id: string) => rowsEl.current?.querySelector<HTMLElement>(`.snake-row[data-id="${id}"] .snake-toggle`)?.focus();
 
   return (
@@ -80,20 +89,13 @@ export default function Snakes() {
             onMoved={focusRow}
             onToggle={() => toggle(s.id)}
             onLogged={() => void refetchStatus()}
-            onOpen={() => setOpenId(s.id)}
+            onOpen={() => openSnake(s.id)}
             onPick={role => pickZone({s, role})}
             onActivity={group => setActivity({id: s.id, group})}
           />
         ))}
       </div>
 
-      <SnakeSheet
-        status={status?.find(s => s.id === openId)}
-        snake={openId ? byId.get(openId) : undefined}
-        onClose={() => setOpenId(null)}
-        onChange={refresh}
-        onPick={(s, role) => pickZone({s, role})}
-      />
       <ActivitySheet
         snake={status?.find(s => s.id === activity?.id)}
         group={activity?.group}
