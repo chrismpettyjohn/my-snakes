@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {DeviceKind} from './device';
-import type {Me} from '@ex-operato/api-kit/contracts';
+import {EmailInput, type Me} from '@ex-operato/api-kit/contracts';
 import type {HomeRole, CollectionColor, CollectionIcon} from './home';
 
 export interface AppMe extends Me {
@@ -47,7 +47,7 @@ export type AdminDeviceQuery = z.infer<typeof AdminDeviceQuery>;
 
 export const AdminUserInput = z.object({
   displayName: z.string().trim().min(1, 'Enter a name').max(80),
-  email: z.string().trim().toLowerCase().email('Enter a valid email').max(254),
+  email: EmailInput,
 });
 export type AdminUserInput = z.infer<typeof AdminUserInput>;
 

@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import type {User} from '@ex-operato/api-kit/contracts';
+import {EmailInput, type User} from '@ex-operato/api-kit/contracts';
 
 export const HomeRole = z.enum(['owner', 'member']);
 export type HomeRole = z.infer<typeof HomeRole>;
@@ -28,7 +28,7 @@ export type CollectionColor = z.infer<typeof CollectionColor>;
 export const UpdateHomeInput = CreateHomeInput.extend({icon: CollectionIcon.optional(), color: CollectionColor.optional()});
 export type UpdateHomeInput = z.infer<typeof UpdateHomeInput>;
 
-export const InviteMemberInput = z.object({email: z.string().trim().toLowerCase().email().max(254)});
+export const InviteMemberInput = z.object({email: EmailInput});
 export type InviteMemberInput = z.infer<typeof InviteMemberInput>;
 
 export interface Home {
