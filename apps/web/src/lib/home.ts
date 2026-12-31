@@ -6,6 +6,7 @@ import {createResourceStore, storage} from '@ex-operato/design-kit';
 
 const SELECTED_KEY = `${STORAGE_PREFIX}.home`;
 const ALL_KEY = `${STORAGE_PREFIX}.home.all`;
+export const ALL = 'all';
 export const COLLAPSED_KEY = 'collapsed';
 
 const homes = createResourceStore(sdk.homes.list, {key: token, watch: [useAuth]});
@@ -24,7 +25,8 @@ type HomeView = {
   current: Home | undefined;
   isOwner: boolean;
   showAll: boolean;
-  next: {id: string; name: string} | 'all' | undefined;
+  collection: string | null;
+  next: {id: string; name: string} | undefined;
 };
 
 function view(list: Home[], selected: string, all: boolean): HomeView {
@@ -34,9 +36,9 @@ function view(list: Home[], selected: string, all: boolean): HomeView {
   let next: HomeView['next'];
   if (list.length >= 2) {
     const i = list.findIndex(h => h.id === homeId);
-    next = showAll ? list[0] : i === list.length - 1 ? 'all' : list[i + 1];
+    next = showAll ? list[0] : i === list.length - 1 ? {id: ALL, name: 'All collections'} : list[i + 1];
   }
-  return {homes: list, homeId, current, isOwner: current?.role === 'owner', showAll, next};
+  return {homes: list, homeId, current, isOwner: current?.role === 'owner', showAll, collection: showAll ? ALL : homeId, next};
 }
 
 const snapshot = () => {
@@ -62,10 +64,13 @@ export function selectHome(id: string) {
   useSelection.setState({selected: id, all: false});
 }
 
-export function selectAll() {
+export function selectCollection(id: string) {
+  if (id !== ALL) return selectHome(id);
   storage.set(ALL_KEY, '1');
   useSelection.setState({all: true});
 }
+
+export const dashboardPath = (collection: string, view: string) => `/dashboard/${collection}/${view}`;
 
 export function expandSnakes(ids: string[]) {
   const collapsed = storage.getJson<string[]>(COLLAPSED_KEY, []);
@@ -73,10 +78,4 @@ export function expandSnakes(ids: string[]) {
     COLLAPSED_KEY,
     collapsed.filter(id => !ids.includes(id)),
   );
-}
-
-export function cycleHome() {
-  const n = snapshot().next;
-  if (n === 'all') selectAll();
-  else if (n) selectHome(n.id);
 }

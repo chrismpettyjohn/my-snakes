@@ -44,7 +44,7 @@ export class AlertService implements OnModuleInit {
     const members = await this.db.select({userId: homeMembers.userId}).from(homeMembers).where(eq(homeMembers.homeId, homeId));
     for (const s of await this.status.withAlerts(homeId)) {
       const {id, name} = s.status;
-      const url = `/activity?home=${homeId}&snakes=${id}&view=full`;
+      const url = `/activity?home=${homeId}&snakes=${id}&view=overview`;
       for (const a of await this.claimDue(s, now)) {
         const title = alertTitle(name, a.feeling);
         for (const {userId} of members) {

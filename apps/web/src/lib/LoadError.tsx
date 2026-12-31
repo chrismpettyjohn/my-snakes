@@ -11,7 +11,7 @@ export function LoadError(p: {title: string; busy: boolean; onRetry: () => Promi
           </Button>
         }
       >
-        {p.back ? <a href="/">Back to snakes</a> : 'Check your connection, then try again.'}
+        {p.back ? <a href="/dashboard">Back to snakes</a> : 'Check your connection, then try again.'}
       </EmptyState>
     </div>
   );

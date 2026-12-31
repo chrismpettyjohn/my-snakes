@@ -26,10 +26,10 @@ export default function Admin() {
   useRealtime('homes', () => void ensureMe());
   if (!token) return <Redirect to="/login" replace />;
   if (!me) return null;
-  if (!isAdmin) return <Redirect to="/" replace />;
+  if (!isAdmin) return <Redirect to="/dashboard" replace />;
   return (
     <>
-      <Navbar tone="tinted" brand={<Brand href="/" mark={<img src="/logo.png" alt="" />} name="MySnakes" />}>
+      <Navbar tone="tinted" brand={<Brand href="/dashboard" mark={<img src="/logo.png" alt="" />} name="MySnakes" />}>
         <UserMenu />
       </Navbar>
       <Container>

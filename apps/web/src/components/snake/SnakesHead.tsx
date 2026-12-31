@@ -1,12 +1,21 @@
-import type {SnakeView} from './useSnakeView';
+import {useHome} from '../../lib/home';
+import {VIEWS, type View} from './Zones';
 import {CollectionTile} from '../../lib/icons';
-import {cycleHome, useHome} from '../../lib/home';
 import {Icon, Button, IconTile, PageHead} from '@ex-operato/design-kit';
 
-export function SnakesHead(p: {view: SnakeView; hasSnakes: boolean; onOpenCollection: () => void; onAdd: () => void}) {
+export function SnakesHead(p: {
+  view: View;
+  onView: (view: View) => void;
+  onCollection: (id: string) => void;
+  hasSnakes: boolean;
+  onOpenCollection: () => void;
+  onAdd: () => void;
+}) {
   const {current, showAll, next: nextHome} = useHome();
-  const {view, next: nextView, showNext} = p.view;
-  const next = nextHome === 'all' ? 'All collections' : nextHome?.name;
+  const index = VIEWS.findIndex(v => v.id === p.view);
+  const view = VIEWS[index]!;
+  const nextView = VIEWS[(index + 1) % VIEWS.length]!;
+  const next = nextHome?.name;
   return (
     <PageHead
       small
@@ -16,7 +25,7 @@ export function SnakesHead(p: {view: SnakeView; hasSnakes: boolean; onOpenCollec
           className="coll-btn"
           aria-label={next ? `Switch to ${next}` : 'Open collection'}
           title={next ? `Switch to ${next}` : 'Open collection'}
-          onClick={() => (next ? cycleHome() : p.onOpenCollection())}
+          onClick={() => (nextHome ? p.onCollection(nextHome.id) : p.onOpenCollection())}
         >
           {showAll ? <IconTile color="gray">{Icon.grid()}</IconTile> : <CollectionTile icon={current?.icon} color={current?.color} />}
         </button>
@@ -38,7 +47,7 @@ export function SnakesHead(p: {view: SnakeView; hasSnakes: boolean; onOpenCollec
         <Button
           variant="gray"
           round
-          onClick={showNext}
+          onClick={() => p.onView(nextView.id)}
           aria-label={`${view.label} view. Switch to ${nextView.label.toLowerCase()} view`}
           title={`${view.label} view`}
         >

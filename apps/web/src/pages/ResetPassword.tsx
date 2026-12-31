@@ -19,7 +19,7 @@ export default function ResetPassword() {
       await resetPassword(token, password);
       toastDone('Password changed');
       await refetchHomes();
-      nav('/', {replace: true});
+      nav('/dashboard', {replace: true});
     });
 
   if (!token)

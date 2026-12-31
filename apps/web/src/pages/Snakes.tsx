@@ -4,6 +4,7 @@ import {LoadError} from '../lib/LoadError';
 import {useEffect, useRef, useState} from 'react';
 import {currentHomeId, useHome} from '../lib/home';
 import {useLocation, useSearchParams} from 'wouter';
+import type {View} from '../components/snake/Zones';
 import {SnakeRow} from '../components/snake/SnakeRow';
 import {SnakeForm} from '../components/snake/SnakeForm';
 import {useSnakes} from '../components/snake/useSnakes';
@@ -11,7 +12,6 @@ import {SnakesHead} from '../components/snake/SnakesHead';
 import {useReorder} from '../components/snake/useReorder';
 import {ZonePicker} from '../components/snake/ZonePicker';
 import {useCollapsed} from '../components/snake/useCollapsed';
-import {useSnakeView} from '../components/snake/useSnakeView';
 import {ActivitySheet} from '../components/snake/ActivitySheet';
 import type {ZonePick} from '../components/snake/useSensorLink';
 import {Button, EmptyState, Sheet} from '@ex-operato/design-kit';
@@ -19,11 +19,9 @@ import {CollectionSheet} from '../components/snake/CollectionSheet';
 
 const NONE: NonNullable<ReturnType<typeof useSnakes>['status']> = [];
 
-export default function Snakes() {
+export function Snakes({view, onView, onCollection}: {view: View; onView: (view: View) => void; onCollection: (id: string) => void}) {
   const {homes, showAll} = useHome();
   const {status, snakes, byId, error, loading, refetchStatus, refetchSnakes, refresh} = useSnakes();
-  const viewState = useSnakeView();
-  const view = viewState.view.id;
   const {isCollapsed, toggle} = useCollapsed();
 
   const [activity, setActivity] = useState<{id: string; group: string} | null>(null);
@@ -65,7 +63,14 @@ export default function Snakes() {
 
   return (
     <>
-      <SnakesHead view={viewState} hasSnakes={!!status?.length} onOpenCollection={() => setRenaming(true)} onAdd={() => setAdding(true)} />
+      <SnakesHead
+        view={view}
+        onView={onView}
+        onCollection={onCollection}
+        hasSnakes={!!status?.length}
+        onOpenCollection={() => setRenaming(true)}
+        onAdd={() => setAdding(true)}
+      />
 
       {!status && !!error && <LoadError title="Couldn't load your snakes" busy={loading} onRetry={async () => refresh()} />}
 
@@ -75,7 +80,7 @@ export default function Snakes() {
         </EmptyState>
       )}
 
-      <div className={`rows ${view}`} ref={rowsEl}>
+      <div className={`rows ${view}-view`} ref={rowsEl}>
         {reorder.rows.map(s => (
           <SnakeRow
             key={s.id}

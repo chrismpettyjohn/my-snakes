@@ -10,13 +10,13 @@ export default function Register() {
   const [, nav] = useLocation();
   const signedIn = useAuth(s => !!s.token);
   const {busy, run} = useAction();
-  if (signedIn && !busy) return <Redirect to="/" replace />;
+  if (signedIn && !busy) return <Redirect to="/dashboard" replace />;
 
   const submit = (data: FormData) =>
     run(async () => {
       await register({email: field(data, 'email'), displayName: field(data, 'name').trim(), password: field(data, 'password')});
       await refetchHomes();
-      nav('/', {replace: true});
+      nav('/dashboard', {replace: true});
     });
 
   return (

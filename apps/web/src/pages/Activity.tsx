@@ -1,24 +1,21 @@
 import {useEffect} from 'react';
 import {useLocation, useSearchParams} from 'wouter';
-import {expandSnakes, selectAll, selectHome, useHome} from '../lib/home';
+import {dashboardPath, expandSnakes, useHome} from '../lib/home';
 
 export default function Activity() {
-  const {homes, showAll} = useHome();
+  const {showAll, collection} = useHome();
   const [params] = useSearchParams();
   const [, nav] = useLocation();
-  const home = params.get('home');
+  const home = (!showAll && params.get('home')) || collection!;
   const snakes = params.get('snakes');
-  const view = params.get('view') ?? 'activity';
+  const linked = params.get('view') ?? 'activity';
+  const view = linked === 'full' ? 'overview' : linked;
 
   useEffect(() => {
     const ids = snakes?.split(',').filter(Boolean) ?? [];
     expandSnakes(ids);
-    if (home === 'all') selectAll();
-    else if (home && !showAll && homes.some(h => h.id === home)) selectHome(home);
-    const to = new URLSearchParams({view});
-    if (ids[0]) to.set('snake', ids[0]);
-    nav(`/?${to}`, {replace: true});
-  }, [home, snakes, homes, showAll, view, nav]);
+    nav(`${dashboardPath(home, view)}${ids[0] ? `?snake=${ids[0]}` : ''}`, {replace: true});
+  }, [home, snakes, view, nav]);
 
   return null;
 }

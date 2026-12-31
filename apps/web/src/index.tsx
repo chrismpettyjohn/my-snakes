@@ -2,7 +2,6 @@ import Login from './pages/Login';
 import '@ex-operato/design-kit/styles.css';
 import './styles.css';
 import {Toasts} from './lib/toast';
-import Snakes from './pages/Snakes';
 import {acting} from './lib/acting';
 import SnakePage from './pages/Snake';
 import {trackHistory} from './lib/back';
@@ -11,6 +10,7 @@ import Settings from './pages/Settings';
 import {UserMenu} from './lib/UserMenu';
 import Register from './pages/Register';
 import {SIGNUP_DISABLED} from './config';
+import Dashboard from './pages/Dashboard';
 import {LoadError} from './lib/LoadError';
 import EditSnake from './pages/EditSnake';
 import {CrashGuard} from './lib/CrashGuard';
@@ -56,13 +56,13 @@ function Layout(props: {children: ReactNode}) {
   return (
     <Gate>
       <ActingBanner />
-      <Navbar tone="tinted" brand={<Brand href="/" mark={<img src="/logo.png" alt="" />} name="MySnakes" />}>
+      <Navbar tone="tinted" brand={<Brand href="/dashboard" mark={<img src="/logo.png" alt="" />} name="MySnakes" />}>
         <UserMenu />
       </Navbar>
       <Container>
         {failed && <LoadError title="Couldn't load your collections" busy={loading} onRetry={reload} />}
         {homeId && (
-          <CrashGuard key={path}>
+          <CrashGuard key={path.startsWith('/dashboard') ? '/dashboard' : path}>
             <Fragment key={homeId}>{props.children}</Fragment>
           </CrashGuard>
         )}
@@ -97,7 +97,7 @@ createRoot(document.getElementById('root')!).render(
         <Route>
           <Layout>
             <Switch>
-              <Route path="/" component={Snakes} />
+              <Route path="/dashboard/:collection?/:view?">{p => <Dashboard collection={p.collection} view={p.view} />}</Route>
               <Route path="/activity" component={Activity} />
               <Route path="/snakes/:id">{({id}) => <SnakePage key={id} id={id} />}</Route>
               <Route path="/snakes/:id/edit">{({id}) => <EditSnake key={id} id={id} />}</Route>
@@ -107,7 +107,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/settings" component={Settings} />
               <Route path="/notifications" component={Notifications} />
               <Route>
-                <Redirect to="/" />
+                <Redirect to="/dashboard" replace />
               </Route>
             </Switch>
           </Layout>

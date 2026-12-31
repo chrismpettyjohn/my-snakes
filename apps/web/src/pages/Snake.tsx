@@ -40,7 +40,7 @@ export default function SnakePage(p: {id: string}) {
 
   return (
     <>
-      <PageBar back={`/?snake=${s.id}`} backLabel="Back to snakes">
+      <PageBar back={`/dashboard?snake=${s.id}`} backLabel="Back to snakes">
         <a className="page-bar-action" href={edit}>
           Edit
         </a>

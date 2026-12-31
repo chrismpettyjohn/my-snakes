@@ -113,23 +113,23 @@ function ActivityCard(p: {a: ActivityStat; s: SnakeStatus; onOpen: () => void}) 
   );
 }
 
-export type View = 'full' | 'compact' | 'activity';
+export type View = 'overview' | 'zones' | 'activity';
 export const VIEWS: {id: View; label: string; icon: () => ReactNode}[] = [
-  {id: 'full', label: 'Overview', icon: Icon.rows},
-  {id: 'compact', label: 'Zones', icon: Icon.grid},
+  {id: 'overview', label: 'Overview', icon: Icon.rows},
+  {id: 'zones', label: 'Zones', icon: Icon.grid},
   {id: 'activity', label: 'Activity', icon: Icon.clock},
 ];
 export const isView = (v: string): v is View => VIEWS.some(x => x.id === v);
 
-const COMPACT_ROLES: SensorRole[] = ['hot', 'cold'];
-const COLUMNS: Record<View, number> = {full: 4, compact: 2, activity: 2};
+const ZONES_ROLES: SensorRole[] = ['hot', 'cold'];
+const COLUMNS: Record<View, number> = {overview: 4, zones: 2, activity: 2};
 
 export function Zones(p: {s: SnakeStatus; view?: View; onPick: (role: SensorRole) => void; onActivity?: (group: string) => void}) {
   return (
-    <StatGrid className="zones" columns={COLUMNS[p.view ?? 'full']}>
+    <StatGrid className="zones" columns={COLUMNS[p.view ?? 'overview']}>
       {p.view === 'activity'
         ? ACTIVITY.map(a => <ActivityCard key={a.label} a={a} s={p.s} onOpen={() => p.onActivity?.(a.group)} />)
-        : (p.view === 'compact' ? COMPACT_ROLES : SENSOR_ROLES).map(r => <ZoneCard key={r} role={r} z={p.s.zones[r]} onOpen={() => p.onPick(r)} />)}
+        : (p.view === 'zones' ? ZONES_ROLES : SENSOR_ROLES).map(r => <ZoneCard key={r} role={r} z={p.s.zones[r]} onOpen={() => p.onPick(r)} />)}
     </StatGrid>
   );
 }

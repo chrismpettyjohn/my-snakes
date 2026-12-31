@@ -59,7 +59,7 @@ export default function EditSnake(p: {id: string}) {
   return (
     <div className="edit-snake">
       <PageBar back={`/snakes/${p.id}`} backLabel={`Back to ${data.name}`} title={`Editing ${data.name}`} />
-      <SnakeForm snake={data} onDirty={setDirty} onDone={deleted => (deleted ? leave(() => nav('/', {replace: true})) : void refetch())} />
+      <SnakeForm snake={data} onDirty={setDirty} onDone={deleted => (deleted ? leave(() => nav('/dashboard', {replace: true})) : void refetch())} />
     </div>
   );
 }
