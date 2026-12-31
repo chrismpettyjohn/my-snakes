@@ -22,8 +22,7 @@ import {
 const VERSION = 5;
 const POLL_MS = 60_000;
 const MAX_ATTEMPTS = 4;
-const RETRY_BASE_MS = 60_000;
-const RETRY_MAX_MS = 5 * 60_000;
+const RETRY_AFTER_MS = POLL_MS - 10_000;
 const PROBE_TIMEOUT_MS = 2_500;
 const READ_TIMEOUT_MS = 8_000;
 const SYNC_READ_TIMEOUT_MS = 1_200;
@@ -107,8 +106,6 @@ type Read = {text: string; status: RawStatus} | FailedRead;
 const units = new Map<string, Unit>();
 const disabledHosts = new Set<string>();
 const server = new Map<string, {name: string; paused: boolean}>();
-
-const retryDelay = (failures: number) => Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** (failures - 1));
 
 const ipToInt = (ip: string) => ip.split('.').reduce((n, o) => n * 256 + Number(o), 0);
 const intToIp = (n: number) => [24, 16, 8, 0].map(s => (n >>> s) & 255).join('.');
@@ -280,9 +277,8 @@ function readFailed(u: Unit, r: FailedRead) {
       `Pausing Herpstat ${u.mac} at ${u.host} after ${u.failures} failed reads (${r.error}); if it moved to a new address, run Scan from the bridge menu, then resume it from the dashboard`,
     );
   }
-  const delay = retryDelay(u.failures);
-  u.retryAt = Date.now() + delay;
-  log(`Herpstat ${u.mac} at ${u.host}: ${r.error}; retry ${u.failures + 1}/${MAX_ATTEMPTS} in ${Math.round(delay / 1000)}s`);
+  u.retryAt = Date.now() + RETRY_AFTER_MS;
+  log(`Herpstat ${u.mac} at ${u.host}: ${r.error}; retry ${u.failures + 1}/${MAX_ATTEMPTS} in ${POLL_MS / 1000}s`);
 }
 
 function updateDetails(u: Unit, status: RawStatus): boolean {
