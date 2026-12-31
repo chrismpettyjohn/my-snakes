@@ -16,9 +16,9 @@ import {createRoot} from 'react-dom/client';
 import Notifications from './pages/Notifications';
 import ResetPassword from './pages/ResetPassword';
 import ForgotPassword from './pages/ForgotPassword';
-import {InstallGate} from './components/auth/InstallGate';
 import {Redirect, Route, Switch, useLocation} from 'wouter';
 import {ActingBanner} from './components/admin/ActingBanner';
+import {InstallReminder} from './components/auth/InstallReminder';
 import {ensureMe, start, useAuth, useRealtime} from './lib/client';
 import {NotificationGate} from './components/auth/NotificationGate';
 import {Brand, Container, interceptLinks, Navbar} from '@ex-operato/design-kit';
@@ -80,41 +80,36 @@ createRoot(document.getElementById('root')!).render(
     <CrashGuard>
       <Switch>
         <Route path="/reset-password" component={ResetPassword} />
+        <Route path="/login" component={Login} />
+        <Route path="/register" component={SIGNUP_DISABLED ? LoginRedirect : Register} />
+        <Route path="/forgot-password" component={ForgotPassword} />
+        <Route path="/auth/callback">
+          <Redirect to="/login" replace />
+        </Route>
+        <Route path="/admin/*?">
+          <Suspense>
+            <Admin />
+          </Suspense>
+        </Route>
         <Route>
-          <InstallGate>
+          <Layout>
             <Switch>
-              <Route path="/login" component={Login} />
-              <Route path="/register" component={SIGNUP_DISABLED ? LoginRedirect : Register} />
-              <Route path="/forgot-password" component={ForgotPassword} />
-              <Route path="/auth/callback">
-                <Redirect to="/login" replace />
+              <Route path="/" component={Snakes} />
+              <Route path="/activity" component={Activity} />
+              <Route path="/snakes/:id/edit">{({id}) => <EditSnake key={id} id={id} />}</Route>
+              <Route path="/setup">
+                <Redirect to="/settings" />
               </Route>
-              <Route path="/admin/*?">
-                <Suspense>
-                  <Admin />
-                </Suspense>
-              </Route>
+              <Route path="/settings" component={Settings} />
+              <Route path="/notifications" component={Notifications} />
               <Route>
-                <Layout>
-                  <Switch>
-                    <Route path="/" component={Snakes} />
-                    <Route path="/activity" component={Activity} />
-                    <Route path="/snakes/:id/edit">{({id}) => <EditSnake key={id} id={id} />}</Route>
-                    <Route path="/setup">
-                      <Redirect to="/settings" />
-                    </Route>
-                    <Route path="/settings" component={Settings} />
-                    <Route path="/notifications" component={Notifications} />
-                    <Route>
-                      <Redirect to="/" />
-                    </Route>
-                  </Switch>
-                </Layout>
+                <Redirect to="/" />
               </Route>
             </Switch>
-          </InstallGate>
+          </Layout>
         </Route>
       </Switch>
+      <InstallReminder />
     </CrashGuard>
   </StrictMode>,
 );

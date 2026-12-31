@@ -31,7 +31,7 @@ export function NotificationGate(p: {children: ReactNode}) {
 
   if (settings.data?.notificationsDisabled) return <>{p.children}</>;
   if (push.subscribed === undefined || (!settings.data && !settings.error)) return null;
-  if (push.subscribed || push.support === 'unsupported' || push.available === false) return <>{p.children}</>;
+  if (push.subscribed || push.support === 'unsupported' || push.support === 'needs-install' || push.available === false) return <>{p.children}</>;
   if (!settings.data)
     return (
       <LoadError
