@@ -1,7 +1,8 @@
-import {useEffect} from 'react';
 import {ago} from '../lib/format';
 import {useLocation} from 'wouter';
+import {useEffect, useState} from 'react';
 import {LoadCell} from '../lib/LoadError';
+import {ConfirmAlert} from '../lib/ConfirmAlert';
 import {toastDone, useAction} from '../lib/toast';
 import type {UserNotification} from '@snake/shared';
 import {OptionsMenu} from '../components/setting/OptionsMenu';
@@ -13,6 +14,7 @@ export default function Notifications() {
   const {data: inbox, error, mutate, refetch} = useResource(fetchInbox);
   useRealtime('notifications', () => void refetch());
   const {busy, run} = useAction();
+  const [deleting, setDeleting] = useState(false);
   const unreadNow = inbox?.unread;
   useEffect(() => {
     if (unreadNow !== undefined) setUnread(unreadNow);
@@ -59,7 +61,7 @@ export default function Notifications() {
             <MenuItem disabled={busy || !unread} onSelect={() => void readAll()}>
               Mark as Read
             </MenuItem>
-            <MenuItem danger disabled={busy} onSelect={() => confirm('Delete all notifications?') && void clearAll()}>
+            <MenuItem danger disabled={busy} onSelect={() => setDeleting(true)}>
               Delete Notifications
             </MenuItem>
           </OptionsMenu>
@@ -93,6 +95,13 @@ export default function Notifications() {
           <Cell detail="No notifications yet." />
         )}
       </ListSection>
+      <ConfirmAlert
+        open={deleting}
+        message="Delete all notifications? This can't be undone."
+        action="Delete"
+        onConfirm={() => void clearAll()}
+        onClose={() => setDeleting(false)}
+      />
     </>
   );
 }

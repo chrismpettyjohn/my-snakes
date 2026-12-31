@@ -1164,6 +1164,14 @@ button.date-title {
 .dk-cell.notification {
   align-items: flex-start;
 }
+.notification > .dk-icon-btn {
+  position: absolute;
+  top: 8px;
+  right: 16px;
+}
+.notification:has(> .dk-icon-btn) .dk-cell-title {
+  max-width: calc(100% - 40px);
+}
 .notification.unread .notification-dot {
   background: var(--dk-tint);
 }
