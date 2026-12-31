@@ -11,7 +11,7 @@ interface LevelField {
 const LEVEL_GROUPS: {title: string; foot: string; fields: LevelField[]}[] = [
   {
     title: 'Alert ranges',
-    foot: "You'll get an alert when the ambient average goes outside these.",
+    foot: "You'll get an alert when the warm or cold side's temperature goes outside these. Humidity only changes color in the app.",
     fields: [
       {key: 'minTempF', label: 'Min temperature', unit: '°F'},
       {key: 'maxTempF', label: 'Max temperature', unit: '°F'},

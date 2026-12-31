@@ -1,3 +1,4 @@
+import {alertTitle} from './alert.text';
 import {DB, type Db} from '../db/db.module';
 import {StatusService} from './status.service';
 import {and, eq, inArray, isNull, lt} from 'drizzle-orm';
@@ -24,7 +25,7 @@ export class AlertService implements OnModuleInit {
     this.jobs.register({
       key: 'snake-alerts',
       name: 'Snake Alerts',
-      description: 'Checks every snake’s readings and notifies collection members when something needs attention.',
+      description: 'Checks every snake’s readings and notifies collection members when a warm or cold side is out of range or stops reporting.',
       everyMs: SWEEP_MS,
       run: ctx => this.sweep(ctx),
     });
@@ -40,31 +41,26 @@ export class AlertService implements OnModuleInit {
   }
 
   private async checkHome(homeId: string, now: Date, ctx: JobContext) {
-    const due: {id: string; name: string; texts: string[]}[] = [];
-    for (const s of await this.status.withAlerts(homeId)) {
-      const texts = await this.claimDue(s, now);
-      if (texts.length) due.push({id: s.status.id, name: s.status.name, texts});
-    }
-    if (!due.length) return;
-    const one = due.length === 1;
     const members = await this.db.select({userId: homeMembers.userId}).from(homeMembers).where(eq(homeMembers.homeId, homeId));
-    const title = one ? `${due[0]!.name} needs attention` : `${due.length} snakes need attention`;
-    for (const {userId} of members) {
-      await this.notifications
-        .notify(userId, {
-          title,
-          body: due.map(d => (one ? d.texts.join('\n') : `${d.name}: ${d.texts.join('; ')}`)).join('\n'),
-          url: `/activity?home=${homeId}&snakes=${due.map(d => d.id).join(',')}&view=full`,
-        })
-        .then(() => {
-          ctx.count('notifications sent');
-          ctx.info(`Notified: ${title}`, {userId, homeId});
-        })
-        .catch(e => ctx.fail(`Notification failed: ${errorMessage(e)}`, {userId, homeId}));
+    for (const s of await this.status.withAlerts(homeId)) {
+      const {id, name} = s.status;
+      const url = `/activity?home=${homeId}&snakes=${id}&view=full`;
+      for (const a of await this.claimDue(s, now)) {
+        const title = alertTitle(name, a.feeling);
+        for (const {userId} of members) {
+          await this.notifications
+            .notify(userId, {title, body: a.text, url})
+            .then(() => {
+              ctx.count('notifications sent');
+              ctx.info(`Notified: ${title}`, {userId, homeId});
+            })
+            .catch(e => ctx.fail(`Notification failed: ${errorMessage(e)}`, {userId, homeId}));
+        }
+      }
     }
   }
 
-  private async claimDue({status, alerts}: SnakeAlerts, now: Date): Promise<string[]> {
+  private async claimDue({status, alerts}: SnakeAlerts, now: Date): Promise<SnakeAlerts['alerts']> {
     const active = alerts.filter(a => a.holdMs != null);
     if (!active.length) return [];
     const rows = await this.db
@@ -91,6 +87,6 @@ export class AlertService implements OnModuleInit {
         ),
       )
       .returning({key: snakeAlerts.key});
-    return due.filter(a => claimed.some(c => c.key === a.key)).map(a => a.text);
+    return due.filter(a => claimed.some(c => c.key === a.key));
   }
 }
