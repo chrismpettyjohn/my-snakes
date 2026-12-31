@@ -8,10 +8,9 @@ import {errorMessage, NotificationService} from '@ex-operato/api-kit';
 
 const HOUR_MS = 60 * 60_000;
 const REMIND_EVERY_MS = 8 * HOUR_MS;
-const GROUP_WINDOW_MS = HOUR_MS;
 const SWEEP_MS = 5 * 60_000;
 
-type OpenAttempt = {id: string; snakeId: string; homeId: string; name: string};
+type OpenAttempt = {id: string; userId: string; snakeId: string; homeId: string; name: string; at: Date};
 
 @Injectable()
 export class AttemptService implements OnModuleInit {
@@ -58,34 +57,28 @@ export class AttemptService implements OnModuleInit {
       .where(this.isOpen())
       .orderBy(snakes.position, snakes.name);
     ctx.count('open feedings', open.length);
-    for (const userId of new Set(open.map(a => a.userId))) {
-      const attempts = open.filter(a => a.userId === userId);
-      const dueWithin = (ms: number) => attempts.filter(a => (a.remindedAt ?? a.at).getTime() + REMIND_EVERY_MS <= now.getTime() + ms);
-      if (!dueWithin(0).length) continue;
-      await this.remind(userId, dueWithin(GROUP_WINDOW_MS), now, ctx).catch(e => ctx.fail(`Reminder failed: ${errorMessage(e)}`, {userId}));
+    for (const a of open) {
+      if ((a.remindedAt ?? a.at).getTime() + REMIND_EVERY_MS > now.getTime()) continue;
+      await this.remind(a, now, ctx).catch(e => ctx.fail(`Reminder failed: ${errorMessage(e)}`, {userId: a.userId}));
     }
   }
 
-  private async remind(userId: string, attempts: OpenAttempt[], now: Date, ctx: JobContext) {
-    const ids = attempts.map(a => a.id);
+  private async remind(a: OpenAttempt, now: Date, ctx: JobContext) {
     const claimed = await this.db
       .update(snakeLogs)
       .set({remindedAt: now})
-      .where(and(inArray(snakeLogs.id, ids), eq(snakeLogs.type, 'offered')))
+      .where(and(eq(snakeLogs.id, a.id), eq(snakeLogs.type, 'offered')))
       .returning({id: snakeLogs.id});
-    const pending = attempts.filter(a => claimed.some(c => c.id === a.id));
-    if (!pending.length) return;
-    const names = pending.map(a => a.name);
-    const one = names.length === 1;
-    const who = one ? names[0]! : `${names.length} snakes`;
-    const whom = one ? who : `${who}: ${names.join(', ')}`;
-    await this.notifications.notify(userId, {
-      title: `Did ${who} eat?`,
-      body: `You offered food to ${whom}. Did they eat or refuse?`,
-      url: activityUrl(pending),
+    if (!claimed.length) return;
+    const title = `Did ${a.name} eat?`;
+    const hours = Math.floor((now.getTime() - a.at.getTime()) / HOUR_MS);
+    await this.notifications.notify(a.userId, {
+      title,
+      body: `It's been ${hours} hours since you fed them.`,
+      url: `/activity?home=${a.homeId}&snakes=${a.snakeId}`,
     });
     ctx.count('reminders sent');
-    ctx.info(`Reminded: Did ${who} eat?`, {userId});
+    ctx.info(`Reminded: ${title}`, {userId: a.userId});
   }
 
   private isOpen() {
@@ -108,9 +101,4 @@ export class AttemptService implements OnModuleInit {
       ),
     );
   }
-}
-
-function activityUrl(attempts: OpenAttempt[]) {
-  const homes = [...new Set(attempts.map(a => a.homeId))];
-  return `/activity?home=${homes.length === 1 ? homes[0] : 'all'}&snakes=${attempts.map(a => a.snakeId).join(',')}`;
 }
