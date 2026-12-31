@@ -1,13 +1,13 @@
 import {sdk} from '../../lib/client';
-import {QUICK_LOG} from './QuickLog';
+import {WeightLog} from './WeightLog';
 import {LogRows, useLogs} from './logs';
 import {longDay} from '../../lib/format';
 import {useCallback, useState} from 'react';
 import {LOG_STYLE, LogIcon} from '../../lib/art';
-import {parseGrams, WeightCell} from './WeightCell';
+import {QUICK_LOG, WEIGHT_GROUP} from './QuickLog';
 import {toastDone, useAction} from '../../lib/toast';
+import type {LogEventType, SnakeLog, SnakeStatus} from '@snake/shared';
 import {addMonths, midnight, monthOf, onDay, sameDay} from '../../lib/date';
-import type {CreateLogInput, LogEventType, SnakeLog, SnakeStatus} from '@snake/shared';
 import {Cell, ListSection, MonthCalendar, Sheet, LoadCell} from '@ex-operato/design-kit';
 
 type Group = (typeof QUICK_LOG)[number];
@@ -15,9 +15,21 @@ type Group = (typeof QUICK_LOG)[number];
 export function ActivitySheet(p: {snake?: SnakeStatus; group?: string; onClose: () => void; onChange: () => void}) {
   const group = QUICK_LOG.find(g => g.group === p.group);
   const target = p.snake && group ? {s: p.snake, g: group} : undefined;
+  const weighing = target?.g.group === WEIGHT_GROUP;
   return (
-    <Sheet open={!!target} onClose={p.onClose} title={group?.group}>
-      {target && (
+    <Sheet open={!!target} onClose={p.onClose} title={weighing ? `${target.s.name}’s Weight` : group?.group}>
+      {target && weighing && (
+        <WeightLog
+          key={target.s.id}
+          snakeId={target.s.id}
+          snakeName={target.s.name}
+          onSaved={() => {
+            p.onChange();
+            p.onClose();
+          }}
+        />
+      )}
+      {target && !weighing && (
         <GroupLog key={`${target.s.id}:${target.g.group}`} snakeId={target.s.id} snakeName={target.s.name} group={target.g} onChange={p.onChange} />
       )}
     </Sheet>
@@ -35,17 +47,12 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
     p.onChange();
   };
 
-  const [weight, setWeight] = useState('');
-  const grams = parseGrams(weight);
-  const weighs = items.some(it => it === 'weight');
   const {busy, run} = useAction();
   const log = (type: LogEventType) => {
-    if (busy || (type === 'weight' && grams == null)) return;
-    const body: CreateLogInput = {type, at: onDay(selected).toISOString(), value: type === 'weight' ? grams : undefined};
+    if (busy) return;
     void run(async () => {
-      await sdk.snakes.addLog(p.snakeId, body);
+      await sdk.snakes.addLog(p.snakeId, {type, at: onDay(selected).toISOString()});
       toastDone(`Logged for ${p.snakeName}: ${LOG_STYLE[type].label}`);
-      setWeight('');
       changed();
     });
   };
@@ -65,26 +72,11 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
           <Cell title={<span className="dk-quiet">{logs.loading ? ' ' : 'Nothing logged'}</span>} />
         )}
       </ListSection>
-      <form
-        onSubmit={e => {
-          e.preventDefault();
-          if (weighs) log('weight');
-        }}
-      >
-        <ListSection>
-          {weighs && <WeightCell value={weight} onInput={setWeight} />}
-          {items.map(it => (
-            <Cell
-              key={it}
-              action
-              disabled={busy || (it === 'weight' && grams == null)}
-              onClick={() => log(it)}
-              lead={<LogIcon type={it} />}
-              title={it === 'weight' ? 'Log Weight' : LOG_STYLE[it].label}
-            />
-          ))}
-        </ListSection>
-      </form>
+      <ListSection>
+        {items.map(it => (
+          <Cell key={it} action disabled={busy} onClick={() => log(it)} lead={<LogIcon type={it} />} title={LOG_STYLE[it].label} />
+        ))}
+      </ListSection>
     </div>
   );
 }
