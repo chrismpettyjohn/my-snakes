@@ -1,12 +1,12 @@
 import {DB, type Db} from '../db/db.module';
 import {devices, users} from '../db/schema';
 import {and, eq, isNotNull} from 'drizzle-orm';
-import {errorMessage} from '@ex-operato/api-kit';
 import {LiveService} from '../common/live.service';
 import {govee, type GoveeDevice} from './govee.client';
 import {ReadingService} from '../reading/reading.service';
 import {decryptSecret, encryptSecret} from '../common/crypto';
 import {JobService, type JobContext} from '../job/job.service';
+import {errorMessage, NotificationService} from '@ex-operato/api-kit';
 import {Inject, Injectable, Logger, type OnModuleInit} from '@nestjs/common';
 import {GOVEE_CHANNEL, type GoveeAccount, type GoveeImport, type ReadingInput} from '@snake/shared';
 
@@ -16,8 +16,10 @@ const OFFLINE = 'Offline';
 const NO_PASSWORD = 'Set a password for your account first, then connect Govee.';
 const UNREADABLE = 'Saved Govee API key can’t be read. Replace the API key.';
 const NO_DATA = 'No temperature/humidity in response';
+const SENSORS_FAILED = 'sensors failed to update';
 
 type GoveeRow = typeof devices.$inferSelect;
+type SensorProblem = {name: string; error: string};
 type PollResult = {updated: number; error: string | null};
 type Secrets = Pick<typeof users.$inferSelect, 'passwordHash'> & {keyEnc: string | null};
 
@@ -32,6 +34,7 @@ export class GoveeService implements OnModuleInit {
     private reading: ReadingService,
     private live: LiveService,
     private jobs: JobService,
+    private notifications: NotificationService,
   ) {}
 
   onModuleInit() {
@@ -149,47 +152,56 @@ export class GoveeService implements OnModuleInit {
       .select()
       .from(devices)
       .where(and(eq(devices.ownerId, userId), eq(devices.kind, 'govee')));
+    const problems: SensorProblem[] = [];
     let updated = 0;
     let failed = 0;
     for (const d of devs) {
       if (!d.externalId || !d.model) continue;
-      if (!inAccount.has(d.externalId)) {
-        if (d.lastError !== REMOVED) await this.setDevice(d.id, {lastError: REMOVED});
-        continue;
-      }
+      let problem: string | null;
       try {
-        if (await this.pollSensor(apiKey, d)) updated++;
+        problem = inAccount.has(d.externalId) ? await this.pollSensor(apiKey, d) : REMOVED;
+        if (!problem) updated++;
       } catch (e) {
         failed++;
-        const msg = errorMessage(e);
-        this.log.warn(`user ${userId} device ${d.externalId}: ${msg}`);
-        await this.setDevice(d.id, {lastError: msg});
+        problem = errorMessage(e);
+        this.log.warn(`user ${userId} device ${d.externalId}: ${problem}`);
       }
+      if (!problem || problem === d.lastError) continue;
+      await this.setDevice(d.id, {lastError: problem});
+      this.live.devicesChanged(userId);
+      if (!d.lastError) problems.push({name: d.name, error: problem});
     }
 
-    const error = failed ? `${failed} of ${inAccount.size} sensors failed to update` : null;
+    const error = failed ? `${failed} of ${inAccount.size} ${SENSORS_FAILED}` : null;
     await this.updateUser(userId, {goveeLastSyncAt: new Date(), goveeLastError: error});
+    this.live.devicesChanged(userId);
+    if (problems.length) await this.notifySensors(userId, problems);
     return {updated, error};
   }
 
-  private async pollSensor(apiKey: string, d: GoveeRow): Promise<boolean> {
+  private async pollSensor(apiKey: string, d: GoveeRow): Promise<string | null> {
     const s = await govee.sensorState(apiKey, {sku: d.model!, device: d.externalId!});
-    if (s.online === false) {
-      await this.setDevice(d.id, {lastError: OFFLINE});
-      return false;
-    }
+    if (s.online === false) return OFFLINE;
     const rows: ReadingInput[] = [];
     if (s.tempF !== undefined) rows.push({channel: GOVEE_CHANNEL, metric: 'temp_f', value: s.tempF});
     if (s.humidity !== undefined) rows.push({channel: GOVEE_CHANNEL, metric: 'humidity', value: s.humidity});
-    if (!rows.length) {
-      await this.setDevice(d.id, {lastError: NO_DATA});
-      return false;
-    }
+    if (!rows.length) return NO_DATA;
     const now = new Date();
     await this.reading.record(d.id, rows, now);
     await this.setDevice(d.id, {lastSeenAt: now, lastError: null});
     this.live.readingsArrived(d.id);
-    return true;
+    return null;
+  }
+
+  private async notifySensors(userId: string, problems: SensorProblem[]) {
+    const title = problems.length === 1 ? `${problems[0]!.name} stopped updating` : `${problems.length} Govee sensors stopped updating`;
+    await this.notify(userId, title, problems.map(p => `${p.name}: ${p.error}`).join('\n'));
+  }
+
+  private async notify(userId: string, title: string, body: string) {
+    await this.notifications
+      .notify(userId, {title, body, url: '/settings'})
+      .catch(e => this.log.warn(`user ${userId}: Govee notice failed: ${errorMessage(e)}`));
   }
 
   private async secrets(userId: string): Promise<Secrets> {
@@ -204,10 +216,14 @@ export class GoveeService implements OnModuleInit {
 
   private async setUserError(userId: string, msg: string): Promise<PollResult> {
     this.log.warn(`user ${userId}: ${msg}`);
-    await this.db
+    const {lastError} = await this.account(userId);
+    const [connected] = await this.db
       .update(users)
       .set({goveeLastError: msg})
-      .where(and(eq(users.id, userId), isNotNull(users.goveeApiKeyEnc)));
+      .where(and(eq(users.id, userId), isNotNull(users.goveeApiKeyEnc)))
+      .returning({id: users.id});
+    if (connected && msg !== lastError) this.live.devicesChanged(userId);
+    if (connected && (!lastError || lastError.endsWith(SENSORS_FAILED))) await this.notify(userId, 'Govee stopped syncing', msg);
     return {updated: 0, error: msg};
   }
 
