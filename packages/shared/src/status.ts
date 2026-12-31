@@ -15,16 +15,6 @@ export interface Reading extends ReadingInput {
   at: string;
 }
 
-export const MAX_HISTORY_HOURS = 24 * 365;
-export const ReadingHistoryQuery = z.object({hours: z.coerce.number().int().min(1).max(MAX_HISTORY_HOURS).default(24)});
-export type ReadingHistoryQuery = z.infer<typeof ReadingHistoryQuery>;
-
-export interface HistoryPoint extends ReadingInput {
-  at: string;
-  min?: number;
-  max?: number;
-}
-
 export interface Zone {
   role: SensorRole;
   tempF: number | null;

@@ -16,7 +16,6 @@ import {BridgeModule} from './bridge/bridge.module';
 import {authModule, coreModule} from './auth.module';
 import {ReadingModule} from './reading/reading.module';
 import {WebhookModule} from './webhook/webhook.module';
-import {HerpstatModule} from './herpstat/herpstat.module';
 import {agentSource, agentVersion} from '@snake/lan-bridge';
 import {HusbandryModule} from './husbandry/husbandry.module';
 import {DatabaseErrorFilter} from './common/database-error.filter';
@@ -44,7 +43,6 @@ import {BridgeModule as KitBridgeModule, DatabaseModule, NotificationModule, Rea
     DeviceModule,
     GoveeModule,
     WebhookModule,
-    HerpstatModule,
     BridgeModule,
     AdminModule,
   ],

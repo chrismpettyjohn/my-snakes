@@ -1,17 +1,15 @@
 import {DeviceService} from './device.service';
 import {LiveService} from '../common/live.service';
+import {UserId, ZodBody} from '@ex-operato/api-kit';
 import {AccessService} from '../common/access.service';
-import {ReadingService} from '../reading/reading.service';
-import {UserId, ZodBody, ZodQuery} from '@ex-operato/api-kit';
+import {AssignSensorInput, type DeviceList, type Ok} from '@snake/shared';
 import {Controller, Delete, Get, Param, ParseUUIDPipe, Put} from '@nestjs/common';
-import {AssignSensorInput, ReadingHistoryQuery, type DeviceList, type HistoryPoint, type Ok} from '@snake/shared';
 
 @Controller()
 export class DeviceController {
   constructor(
     private access: AccessService,
     private device: DeviceService,
-    private reading: ReadingService,
     private live: LiveService,
   ) {}
 
@@ -33,15 +31,5 @@ export class DeviceController {
     const device = await this.access.device(u, body.deviceId);
     await this.live.deviceEdited(device, () => this.device.assign(device, body, u));
     return {ok: true};
-  }
-
-  @Get('devices/:id/readings')
-  async history(
-    @UserId() u: string,
-    @Param('id', ParseUUIDPipe) id: string,
-    @ZodQuery(ReadingHistoryQuery) q: ReadingHistoryQuery,
-  ): Promise<HistoryPoint[]> {
-    await this.access.device(u, id);
-    return this.reading.history(id, q.hours);
   }
 }
