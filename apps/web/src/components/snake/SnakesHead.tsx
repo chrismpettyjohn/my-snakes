@@ -32,6 +32,7 @@ export function SnakesHead(p: {view: SnakeView; hasSnakes: boolean; onOpenCollec
           )}
         </span>
       }
+      sub={p.hasSnakes && view.label}
     >
       {p.hasSnakes && (
         <Button
