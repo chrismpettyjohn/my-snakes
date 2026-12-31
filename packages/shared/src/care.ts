@@ -1,5 +1,5 @@
-import {openOffer, type SnakeStatus} from './status';
 import {daysSince, feedingPlan, poopDueInDays} from './feeding';
+import {openOffer, type SnakeStatus, type SnakeWeight} from './status';
 
 export type Health = 'ok' | 'warn' | 'bad';
 
@@ -12,6 +12,7 @@ export interface CareDue {
 
 const WATER_EVERY_DAYS = 7;
 const SOIL_EVERY_DAYS = 14;
+const WEIGH_EVERY_DAYS = 30;
 
 const dueTone = (due: number, soon: number, grace: number): Health => (due < -grace ? 'bad' : due <= soon ? 'warn' : 'ok');
 
@@ -37,6 +38,8 @@ export function careDue(care: Care, s: SnakeStatus, now = new Date(), timeZone?:
   const tone = dueTone(due, 1, schedule.everyDays);
   return {due, tone: poop || urates || tone !== 'ok' ? tone : undefined};
 }
+
+export const weighDue = (weight: SnakeWeight, now = new Date()) => daysSince(weight.at, now) >= WEIGH_EVERY_DAYS;
 
 export const needsCare = (s: SnakeStatus, now = new Date(), timeZone?: string) =>
   CARE.some(care => {

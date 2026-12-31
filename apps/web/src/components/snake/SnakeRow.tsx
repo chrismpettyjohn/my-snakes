@@ -3,8 +3,8 @@ import {SnakePic} from '../../lib/art';
 import type {ComponentProps} from 'react';
 import {Badge} from '@ex-operato/design-kit';
 import type {useReorder} from './useReorder';
-import type {SnakeStatus} from '@snake/shared';
 import {QuickLog, WEIGHT_GROUP} from './QuickLog';
+import {weighDue, type SnakeStatus} from '@snake/shared';
 
 type ZonesProps = ComponentProps<typeof Zones>;
 
@@ -48,7 +48,7 @@ export function SnakeRow(p: {
         >
           <span className="snake-name">
             <span className="name">{s.name}</span>
-            {s.weight && <Badge tone="neutral">{s.weight.grams} g</Badge>}
+            {s.weight && <Badge tone={weighDue(s.weight) ? 'bad' : 'neutral'}>{s.weight.grams} g</Badge>}
           </span>
           {!movable && <span className="sub">{p.homeName}</span>}
         </button>
