@@ -1,7 +1,7 @@
 import {GoveeService} from './govee.service';
 import {errorMessage, UserId, ZodBody} from '@ex-operato/api-kit';
 import {SetGoveeKeyInput, type GoveeImport, type Ok} from '@snake/shared';
-import {BadRequestException, Controller, Delete, Post, Put} from '@nestjs/common';
+import {BadRequestException, Controller, Delete, HttpCode, Post, Put} from '@nestjs/common';
 
 @Controller('govee')
 export class GoveeController {
@@ -23,6 +23,7 @@ export class GoveeController {
   }
 
   @Post('refresh')
+  @HttpCode(200)
   async refresh(@UserId() u: string): Promise<Ok> {
     await this.govee.pollUser(u, {fresh: true});
     return {ok: true};

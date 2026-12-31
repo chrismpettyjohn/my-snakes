@@ -1,13 +1,13 @@
 import {toSnake} from '../husbandry/snake.service';
 import {GoveeService} from '../govee/govee.service';
 import {DB, type Db, type Tx} from '../db/db.module';
+import {memberHomes, ownedHomes} from '../common/homes';
 import {ReadingService} from '../reading/reading.service';
 import {and, eq, inArray, ne, notInArray, or} from 'drizzle-orm';
 import {BadRequestException, Inject, Injectable} from '@nestjs/common';
-import {devices, homeMembers, homes, snakeSensors, snakes} from '../db/schema';
+import {devices, homes, snakeSensors, snakes, type DeviceRow} from '../db/schema';
 import {GOVEE_CHANNEL, type AssignSensorInput, type Device, type DeviceChannel, type DeviceList, type SensorRole} from '@snake/shared';
 
-type DeviceRow = typeof devices.$inferSelect;
 type Assignment = typeof snakeSensors.$inferSelect;
 
 @Injectable()
@@ -41,11 +41,8 @@ export class DeviceService {
   }
 
   private linkableSnakes(ownerId: string, viewerId: string) {
-    const owned = this.db
-      .select({id: homeMembers.homeId})
-      .from(homeMembers)
-      .where(and(eq(homeMembers.userId, ownerId), eq(homeMembers.role, 'owner')));
-    const visible = this.db.select({id: homeMembers.homeId}).from(homeMembers).where(eq(homeMembers.userId, viewerId));
+    const owned = ownedHomes(this.db, ownerId);
+    const visible = memberHomes(this.db, viewerId);
     return this.db
       .select({s: snakes, collection: homes.name})
       .from(snakes)

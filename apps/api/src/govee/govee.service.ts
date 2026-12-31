@@ -1,9 +1,9 @@
 import {DB, type Db} from '../db/db.module';
-import {devices, users} from '../db/schema';
 import {and, eq, isNotNull} from 'drizzle-orm';
 import {LiveService} from '../common/live.service';
 import {govee, type GoveeDevice} from './govee.client';
 import {ReadingService} from '../reading/reading.service';
+import {devices, users, type DeviceRow} from '../db/schema';
 import {decryptSecret, encryptSecret} from '../common/crypto';
 import {JobService, type JobContext} from '../job/job.service';
 import {errorMessage, NotificationService} from '@ex-operato/api-kit';
@@ -18,7 +18,6 @@ const UNREADABLE = 'Saved Govee API key can’t be read. Replace the API key.';
 const NO_DATA = 'No temperature/humidity in response';
 const SENSORS_FAILED = 'sensors failed to update';
 
-type GoveeRow = typeof devices.$inferSelect;
 const firstSentence = (text: string) => text.split(/(?<=\.) /)[0]!;
 
 type PollResult = {updated: number; error: string | null};
@@ -180,7 +179,7 @@ export class GoveeService implements OnModuleInit {
     return {updated, error};
   }
 
-  private async pollSensor(apiKey: string, d: GoveeRow): Promise<string | null> {
+  private async pollSensor(apiKey: string, d: DeviceRow): Promise<string | null> {
     const s = await govee.sensorState(apiKey, {sku: d.model!, device: d.externalId!});
     if (s.online === false) return OFFLINE;
     const rows: ReadingInput[] = [];

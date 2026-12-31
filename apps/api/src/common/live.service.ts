@@ -1,8 +1,9 @@
+import {ownedHomes} from './homes';
+import {eq, inArray} from 'drizzle-orm';
 import {DB, type Db} from '../db/db.module';
-import {and, eq, inArray} from 'drizzle-orm';
 import {Inject, Injectable, Logger} from '@nestjs/common';
 import {errorMessage, RealtimeService} from '@ex-operato/api-kit';
-import {devices, homeMembers, snakes, snakeSensors} from '../db/schema';
+import {devices, homeMembers, snakes, snakeSensors, type DeviceRow} from '../db/schema';
 
 @Injectable()
 export class LiveService {
@@ -21,7 +22,7 @@ export class LiveService {
     void this.notifyHomes([homeId], true).catch(e => this.log.warn(`home ping failed: ${errorMessage(e)}`));
   }
 
-  async deviceEdited(device: Pick<typeof devices.$inferSelect, 'id' | 'ownerId'>, edit: () => Promise<void>) {
+  async deviceEdited(device: Pick<DeviceRow, 'id' | 'ownerId'>, edit: () => Promise<void>) {
     const before = await this.homesLinkedTo(device.id);
     await edit();
     this.devicesChanged(device.ownerId);
@@ -40,10 +41,7 @@ export class LiveService {
   }
 
   private async notifyDeviceViewers(ownerId: string) {
-    const owned = this.db
-      .select({id: homeMembers.homeId})
-      .from(homeMembers)
-      .where(and(eq(homeMembers.userId, ownerId), eq(homeMembers.role, 'owner')));
+    const owned = ownedHomes(this.db, ownerId);
     const viewers = await this.db.selectDistinct({userId: homeMembers.userId}).from(homeMembers).where(inArray(homeMembers.homeId, owned));
     this.realtime.notify(new Set([ownerId, ...viewers.map(v => v.userId)]), {type: 'devices'});
   }

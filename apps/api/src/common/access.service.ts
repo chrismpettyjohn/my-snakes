@@ -1,10 +1,9 @@
+import {memberHomes} from './homes';
 import type {HomeRole} from '@snake/shared';
 import {DB, type Db} from '../db/db.module';
 import {and, eq, inArray} from 'drizzle-orm';
-import {snakes, devices, homeMembers} from '../db/schema';
+import {snakes, devices, homeMembers, type DeviceRow} from '../db/schema';
 import {ForbiddenException, Inject, Injectable, NotFoundException} from '@nestjs/common';
-
-type DeviceRow = typeof devices.$inferSelect;
 
 @Injectable()
 export class AccessService {
@@ -48,13 +47,7 @@ export class AccessService {
     const shared = await this.db
       .select({homeId: homeMembers.homeId})
       .from(homeMembers)
-      .where(
-        and(
-          eq(homeMembers.userId, d.ownerId),
-          eq(homeMembers.role, 'owner'),
-          inArray(homeMembers.homeId, this.db.select({id: homeMembers.homeId}).from(homeMembers).where(eq(homeMembers.userId, userId))),
-        ),
-      )
+      .where(and(eq(homeMembers.userId, d.ownerId), eq(homeMembers.role, 'owner'), inArray(homeMembers.homeId, memberHomes(this.db, userId))))
       .limit(1);
     if (!shared.length) throw new NotFoundException();
     return d;

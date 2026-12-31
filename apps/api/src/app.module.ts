@@ -1,14 +1,14 @@
+import {env} from './config';
 import * as schema from './db/schema';
 import {migrator} from './db/migrate';
 import {APP_FILTER} from '@nestjs/core';
 import {JobModule} from './job/job.module';
 import {HomeModule} from './home/home.module';
 import {setupTimescale} from './db/timescale';
-import {SIGNUP_DISABLED, env} from './config';
+import {AGENT_ENTRY} from '@snake/lan-bridge';
 import {AppController} from './app.controller';
 import {AdminModule} from './admin/admin.module';
 import {GoveeModule} from './govee/govee.module';
-import {signupDisabled} from './signup.middleware';
 import {RefuseLoginAs} from './login-as.middleware';
 import {CommonModule} from './common/common.module';
 import {DeviceModule} from './device/device.module';
@@ -16,11 +16,16 @@ import {BridgeModule} from './bridge/bridge.module';
 import {authModule, coreModule} from './auth.module';
 import {ReadingModule} from './reading/reading.module';
 import {WebhookModule} from './webhook/webhook.module';
-import {agentSource, agentVersion} from '@snake/lan-bridge';
 import {HusbandryModule} from './husbandry/husbandry.module';
-import {DatabaseErrorFilter} from './common/database-error.filter';
 import {Module, RequestMethod, type MiddlewareConsumer, type NestModule} from '@nestjs/common';
-import {BridgeModule as KitBridgeModule, DatabaseModule, NotificationModule, RealtimeModule} from '@ex-operato/api-kit';
+import {
+  BridgeModule as KitBridgeModule,
+  bundledAgent,
+  DatabaseErrorFilter,
+  DatabaseModule,
+  NotificationModule,
+  RealtimeModule,
+} from '@ex-operato/api-kit';
 
 @Module({
   imports: [
@@ -31,7 +36,7 @@ import {BridgeModule as KitBridgeModule, DatabaseModule, NotificationModule, Rea
     authModule,
     KitBridgeModule.forRoot({
       mode: 'multiple',
-      agent: {contentType: 'text/javascript', source: agentSource, version: agentVersion},
+      agent: bundledAgent(AGENT_ENTRY),
       agentFile: 'agent.ts',
       install: {url: 'https://raw.githubusercontent.com/chrismpettyjohn/my-snakes/main/packages/lan-bridge/install', localPath: env.bridgePath},
     }),
@@ -54,6 +59,5 @@ export class AppModule implements NestModule {
     consumer
       .apply(RefuseLoginAs)
       .forRoutes({path: 'auth/password/change', method: RequestMethod.POST}, {path: 'notifications/push/subscription', method: RequestMethod.PUT});
-    if (SIGNUP_DISABLED) consumer.apply(signupDisabled).forRoutes({path: 'auth/register', method: RequestMethod.POST});
   }
 }

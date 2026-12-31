@@ -6,10 +6,10 @@
     "generate:vapid": "api-kit-vapid --write .env",
     "dev": "bun --watch src/main.ts",
     "start": "bun src/main.ts",
-    "db:create": "bun src/db/create.cli.ts",
+    "db:create": "bun src/db/migrate.cli.ts create",
     "typecheck": "tsc --noEmit",
-    "db:migrate": "bun src/db/migrate.cli.ts",
-    "db:revert": "bun src/db/revert.cli.ts",
+    "db:migrate": "bun src/db/migrate.cli.ts up",
+    "db:revert": "bun src/db/migrate.cli.ts revert",
     "db:sync": "bun src/db/sync.cli.ts"
   },
   "dependencies": {

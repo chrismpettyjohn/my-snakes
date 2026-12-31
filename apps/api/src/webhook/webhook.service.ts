@@ -1,13 +1,12 @@
 import {API_URL} from '../config';
 import {and, eq, sql} from 'drizzle-orm';
-import {timingSafeEqual} from 'node:crypto';
 import {DB, type Db} from '../db/db.module';
 import {LiveService} from '../common/live.service';
 import {DiscoveryService, Reflector} from '@nestjs/core';
-import {devices, rawUploads, webhooks} from '../db/schema';
 import {WEBHOOK_PROVIDER, type WebhookProvider} from './provider';
-import {NotificationService, randomToken} from '@ex-operato/api-kit';
 import type {WebhookProviderName, WebhookReceipt} from '@snake/shared';
+import {NotificationService, randomToken, sameSecret} from '@ex-operato/api-kit';
+import {devices, rawUploads, webhooks, type DeviceRow, type WebhookRow} from '../db/schema';
 import {BadRequestException, Inject, Injectable, UnauthorizedException, type OnModuleInit} from '@nestjs/common';
 
 const MAX_RAW_PER_DEVICE = 200;
@@ -15,9 +14,6 @@ const MAX_RAW_BODY = 64_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SECRET_HEADERS = ['x-api-key', 'apikey', 'api-key', 'authorization'];
 const REDACTED = '[redacted]';
-
-type DeviceRow = typeof devices.$inferSelect;
-type WebhookRow = typeof webhooks.$inferSelect;
 
 export interface Delivery {
   webhookId: string;
@@ -31,12 +27,6 @@ const redact = (text: string, secret: string) => text.split(secret).join(REDACTE
 
 const safeHeaders = (headers: Record<string, unknown>, secret: string) =>
   JSON.parse(redact(JSON.stringify(Object.fromEntries(Object.entries(headers).filter(([k]) => !SECRET_HEADERS.includes(k.toLowerCase())))), secret));
-
-const sameKey = (a: string, b: string) => {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-};
 
 @Injectable()
 export class WebhookService implements OnModuleInit {
@@ -85,7 +75,7 @@ export class WebhookService implements OnModuleInit {
       .from(webhooks)
       .innerJoin(devices, and(eq(devices.id, webhooks.deviceId), eq(devices.ownerId, webhooks.userId)))
       .where(eq(webhooks.id, u.webhookId));
-    if (!row || !sameKey(u.apiKey, row.webhook.apiKey)) throw new UnauthorizedException('Unknown webhook');
+    if (!row || !sameSecret(u.apiKey, row.webhook.apiKey)) throw new UnauthorizedException('Unknown webhook');
     return this.ingest(row.webhook, row.device, u);
   }
 

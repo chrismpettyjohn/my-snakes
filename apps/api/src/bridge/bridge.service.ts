@@ -1,9 +1,9 @@
 import {randomUUID} from 'node:crypto';
 import {DB, type Db} from '../db/db.module';
-import {bridgeLogs, devices} from '../db/schema';
 import {LiveService} from '../common/live.service';
 import {herpstatActivity} from './herpstat-activity';
 import {WebhookService} from '../webhook/webhook.service';
+import {bridgeLogs, devices, type DeviceRow} from '../db/schema';
 import {and, desc, eq, inArray, isNull, lt, sql, type SQL} from 'drizzle-orm';
 import {BridgeBrokerService, BridgeService as KitBridgeService, errorMessage, NotificationService, RealtimeService} from '@ex-operato/api-kit';
 import {
@@ -39,7 +39,6 @@ import {
 } from '@snake/shared';
 
 type Herpstat = Pick<BridgeSyncInput['herpstats'][number], 'firmware' | 'host' | 'mac' | 'nickname' | 'outputs'>;
-type DeviceRow = typeof devices.$inferSelect;
 
 const LOG_PAGE = 500;
 const LOG_KEEP_MS = 30 * 24 * 60 * 60_000;

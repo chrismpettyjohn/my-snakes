@@ -274,3 +274,6 @@ export const jobRuns = pgTable(
 
 export {bridges};
 export {notificationDeliveries, notifications} from '@ex-operato/api-kit';
+
+export type DeviceRow = typeof devices.$inferSelect;
+export type WebhookRow = typeof webhooks.$inferSelect;

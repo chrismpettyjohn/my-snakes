@@ -1,18 +1,19 @@
 import {DB, type Db} from '../db/db.module';
 import {HomeService} from '../home/home.service';
 import type {SnakeTokenService} from '../auth.tokens';
-import {and, count, desc, eq, inArray, sql} from 'drizzle-orm';
+import {memberHomes, ownedHomes} from '../common/homes';
+import {count, desc, eq, inArray, sql} from 'drizzle-orm';
 import {adminUserColumns, toAdminUser} from './admin-list.service';
 import {adminLogins, bridges, homeMembers, homes, users} from '../db/schema';
 import type {AdminUserDetail, AdminUserInput, Created, LoginAsResponse} from '@snake/shared';
 import {BadRequestException, ConflictException, Inject, Injectable, NotFoundException} from '@nestjs/common';
-import {AuthService, BridgeService, passwordTokens, pushSubscriptions, RealtimeService, TokenService} from '@ex-operato/api-kit';
+import {AuthService, BridgeService, isUniqueViolation, passwordTokens, pushSubscriptions, RealtimeService, TokenService} from '@ex-operato/api-kit';
 
 const LOGIN_AS_MS = 60 * 60_000;
 const LOGINS_SHOWN = 20;
 
 const emailTaken = (e: unknown): never => {
-  if ((e as {code?: string} | null)?.code === '23505') throw new ConflictException('Another account already uses this email.');
+  if (isUniqueViolation(e)) throw new ConflictException('Another account already uses this email.');
   throw e;
 };
 
@@ -46,7 +47,7 @@ export class AdminUserService {
         .select({name: homes.name, members: sql<number>`count(*)::int - 1`})
         .from(homes)
         .innerJoin(homeMembers, eq(homeMembers.homeId, homes.id))
-        .where(inArray(homes.id, this.ownedHomes(id)))
+        .where(inArray(homes.id, ownedHomes(this.db, id)))
         .groupBy(homes.id)
         .having(sql`count(*) > 1`),
       this.db
@@ -144,10 +145,10 @@ export class AdminUserService {
       this.db
         .selectDistinct({userId: homeMembers.userId})
         .from(homeMembers)
-        .where(inArray(homeMembers.homeId, this.db.select({id: homeMembers.homeId}).from(homeMembers).where(eq(homeMembers.userId, id)))),
+        .where(inArray(homeMembers.homeId, memberHomes(this.db, id))),
     ]);
     await this.db.transaction(async tx => {
-      await tx.delete(homes).where(inArray(homes.id, this.ownedHomes(id)));
+      await tx.delete(homes).where(inArray(homes.id, ownedHomes(this.db, id)));
       await tx.delete(users).where(eq(users.id, id));
     });
     for (const b of bridgeRows) this.bridges.disconnect(b.id);
@@ -164,13 +165,6 @@ export class AdminUserService {
     const expiresAt = new Date(Date.now() + LOGIN_AS_MS);
     const [login] = await this.db.insert(adminLogins).values({adminId, userId: id, expiresAt}).returning({id: adminLogins.id});
     return {id: login!.id, token: await this.tokens.issueLoginAs({id: login!.id, adminId, userId: id, expiresAt})};
-  }
-
-  private ownedHomes(userId: string) {
-    return this.db
-      .select({id: homeMembers.homeId})
-      .from(homeMembers)
-      .where(and(eq(homeMembers.userId, userId), eq(homeMembers.role, 'owner')));
   }
 
   private notSelf(adminId: string, id: string) {

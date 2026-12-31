@@ -1,10 +1,10 @@
-import {kitOptions} from './config';
 import {SnakeAuthHooks} from './auth.hooks';
 import {HomeModule} from './home/home.module';
 import {SnakeAuthService} from './auth.service';
 import {SnakeTokenService} from './auth.tokens';
 import {GoveeModule} from './govee/govee.module';
 import type {DynamicModule} from '@nestjs/common';
+import {kitOptions, SIGNUP_DISABLED} from './config';
 import {ApiKitModule, AuthModule, AuthService, TokenService} from '@ex-operato/api-kit';
 
 const kitCore = ApiKitModule.forRoot(kitOptions);
@@ -14,6 +14,7 @@ export const coreModule: DynamicModule = {
 };
 
 const kitAuth = AuthModule.forRoot({
+  signupDisabled: SIGNUP_DISABLED,
   hooks: SnakeAuthHooks,
   imports: [HomeModule, GoveeModule],
 });
