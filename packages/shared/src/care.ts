@@ -1,0 +1,38 @@
+import {openOffer, type SnakeStatus} from './status';
+import {daysSince, feedingPlan, poopDueInDays} from './feeding';
+
+export type Health = 'ok' | 'warn' | 'bad';
+
+export type Care = 'food' | 'waste' | 'water' | 'soil';
+export interface CareDue {
+  due?: number | null;
+  tone?: Health;
+}
+
+const WATER_EVERY_DAYS = 7;
+const SOIL_EVERY_DAYS = 14;
+
+const dueTone = (due: number, soon: number, grace: number): Health => (due < -grace ? 'bad' : due <= soon ? 'warn' : 'ok');
+
+function upkeep(at: string | undefined, everyDays: number, now: Date): CareDue {
+  if (!at) return {tone: 'bad'};
+  const due = everyDays - daysSince(at, now);
+  return {due, tone: dueTone(due, 1, 0)};
+}
+
+export function careDue(care: Care, s: SnakeStatus, now = new Date(), timeZone?: string): CareDue {
+  const {ate, poop, urates, water, cleaning} = s.lastLog;
+  if (care === 'water') return upkeep(water, WATER_EVERY_DAYS, now);
+  if (care === 'soil') return upkeep(cleaning, SOIL_EVERY_DAYS, now);
+  const schedule = feedingPlan({...s, lastFedAt: ate}, now, timeZone)?.schedule;
+  if (!schedule) return {};
+  if (care === 'food') {
+    const due = schedule.dueInDays;
+    return {due, tone: due == null || (due <= 0 && openOffer(s.lastLog)) ? undefined : dueTone(due, 0, schedule.everyDays)};
+  }
+  const fed = poop ? s.fedSincePoop : ate;
+  if (!fed) return {tone: poop ? 'ok' : undefined};
+  const due = poopDueInDays(fed, schedule.everyDays, now, timeZone);
+  const tone = dueTone(due, 1, schedule.everyDays);
+  return {due, tone: poop || urates || tone !== 'ok' ? tone : undefined};
+}

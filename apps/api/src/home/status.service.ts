@@ -1,7 +1,8 @@
+import {alias} from 'drizzle-orm/pg-core';
 import {DB, type Db} from '../db/db.module';
-import {desc, eq, inArray} from 'drizzle-orm';
 import {Inject, Injectable} from '@nestjs/common';
 import {ReadingService} from '../reading/reading.service';
+import {and, desc, eq, gt, inArray, max, min} from 'drizzle-orm';
 import {snakeSensors, snakeLogs, snakes, devices} from '../db/schema';
 import {gapText, heaterText, placeName, quietText, sideProblem, type Feeling} from './alert.text';
 import {levelsFor, type Levels, type Metric, type SensorRole, type SnakeStatus, type Zone, type Zones} from '@snake/shared';
@@ -131,7 +132,13 @@ export class StatusService {
       .innerJoin(devices, eq(devices.id, snakeSensors.deviceId))
       .where(inArray(snakeSensors.snakeId, snakeIds));
 
-    const [latest, lastLogs] = await Promise.all([
+    const poops = alias(snakeLogs, 'poops');
+    const lastPoop = this.db
+      .select({at: max(poops.at)})
+      .from(poops)
+      .where(and(eq(poops.snakeId, snakeLogs.snakeId), eq(poops.type, 'poop')));
+
+    const [latest, lastLogs, meals] = await Promise.all([
       this.reading.latest([...new Set(links.map(x => x.l.deviceId))]),
       this.db
         .selectDistinctOn([snakeLogs.snakeId, snakeLogs.type], {
@@ -143,6 +150,11 @@ export class StatusService {
         .from(snakeLogs)
         .where(inArray(snakeLogs.snakeId, snakeIds))
         .orderBy(snakeLogs.snakeId, snakeLogs.type, desc(snakeLogs.at)),
+      this.db
+        .select({snakeId: snakeLogs.snakeId, at: min(snakeLogs.at)})
+        .from(snakeLogs)
+        .where(and(inArray(snakeLogs.snakeId, snakeIds), eq(snakeLogs.type, 'ate'), gt(snakeLogs.at, lastPoop)))
+        .groupBy(snakeLogs.snakeId),
     ]);
 
     const now = Date.now();
@@ -198,6 +210,7 @@ export class StatusService {
         readings,
         alerts: alerts.map(x => x.text),
         lastLog,
+        fedSincePoop: meals.find(m => m.snakeId === snake.id)?.at?.toISOString() ?? null,
       };
       return {status, alerts};
     });

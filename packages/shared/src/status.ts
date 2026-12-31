@@ -45,6 +45,7 @@ export interface SnakeStatus {
   readings: (Reading & {deviceName: string; channelLabel: string | null; role: SensorRole | null; stale: boolean})[];
   alerts: string[];
   lastLog: Partial<Record<LogEventType, string>>;
+  fedSincePoop: string | null;
 }
 
 export function openOffer({offered, ate, refused}: SnakeStatus['lastLog']): string | null {

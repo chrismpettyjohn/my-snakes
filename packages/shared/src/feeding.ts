@@ -12,6 +12,23 @@ export function ageInMonths(hatchDate: string, now = new Date()) {
   return Math.max(0, months);
 }
 
+export function daysSince(iso: string, now = new Date()) {
+  const hours = Math.floor((now.getTime() - Date.parse(iso)) / 3_600_000);
+  return hours < 24 ? 0 : Math.round(hours / 24);
+}
+
+const dayNumber = (d: Date, timeZone?: string) => Date.parse(d.toLocaleDateString('sv-SE', {timeZone})) / DAY_MS;
+
+function dueAfter(iso: string, days: number, now: Date, timeZone?: string) {
+  const from = new Date(iso);
+  const dueAt = new Date(from.getFullYear(), from.getMonth(), from.getDate() + days);
+  return {dueAt, dueInDays: dayNumber(from, timeZone) + days - dayNumber(now, timeZone)};
+}
+
+const POOP_AFTER_FEEDINGS = 2;
+export const poopDueInDays = (fedSincePoop: string, everyDays: number, now = new Date(), timeZone?: string) =>
+  dueAfter(fedSincePoop, everyDays * POOP_AFTER_FEEDINGS, now, timeZone).dueInDays;
+
 export interface FeedingPlan {
   schedule: {stage: LifeStage; everyDays: number; dueAt: Date | null; dueInDays: number | null} | null;
   food: FoodSize | null;
@@ -20,6 +37,7 @@ export interface FeedingPlan {
 export function feedingPlan(
   s: {species: string | null; hatchDate: string | null; weight: SnakeWeight | null; lastFedAt?: string},
   now = new Date(),
+  timeZone?: string,
 ): FeedingPlan | null {
   const guide = findSpecies(s.species)?.feeding;
   if (!guide) return null;
@@ -30,8 +48,5 @@ export function feedingPlan(
   const months = ageInMonths(s.hatchDate, now);
   const {stage, everyDays} = guide.schedule.find(x => x.underMonths === null || months < x.underMonths)!;
   if (!s.lastFedAt) return {schedule: {stage, everyDays, dueAt: null, dueInDays: null}, food};
-  const fed = new Date(s.lastFedAt);
-  const dueAt = new Date(fed.getFullYear(), fed.getMonth(), fed.getDate() + everyDays);
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return {schedule: {stage, everyDays, dueAt, dueInDays: Math.round((dueAt.getTime() - today.getTime()) / DAY_MS)}, food};
+  return {schedule: {stage, everyDays, ...dueAfter(s.lastFedAt, everyDays, now, timeZone)}, food};
 }

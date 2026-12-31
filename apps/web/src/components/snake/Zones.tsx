@@ -1,15 +1,17 @@
 import type {ReactNode} from 'react';
 import {LOG_STYLE} from '../../lib/art';
+import {rate, zoneHealth} from './health';
 import {ZONE_GLYPH} from '../../lib/icons';
-import {rate, zoneHealth, type Health} from './health';
-import {ago, day, dueShort, planFor, since, daysSince} from '../../lib/format';
+import {ago, dueShort, since} from '../../lib/format';
 import {Icon, Accordion, Cell, Stat, StatGrid, type StatState} from '@ex-operato/design-kit';
 import {
   ROLE_LABEL,
   SENSOR_ROLES,
   ambient,
   uneatenOffer,
-  openOffer,
+  careDue,
+  type Care,
+  type Health,
   type LogEventType,
   type Snake,
   type SnakeStatus,
@@ -61,50 +63,40 @@ type ActivityStat = {
   label: string;
   group: string;
   style: LogEventType;
-  everyDays?: number;
+  care: Care;
   at: (l: LastLog) => string | undefined;
-  sub: (l: LastLog, at: string) => string;
+  sub?: (l: LastLog, at: string) => string;
 };
 
 const ACTIVITY: ActivityStat[] = [
-  {label: 'Food', group: 'Food', style: 'ate', at: l => l.ate, sub: (_, at) => day(at)},
+  {label: 'Food', group: 'Food', style: 'ate', care: 'food', at: l => l.ate},
   {
     label: 'Waste',
     group: 'Waste',
     style: 'poop',
+    care: 'waste',
     at: l => latest(l.poop, l.urates),
-    sub: (l, at) => `${LOG_STYLE[at === l.poop ? 'poop' : 'urates'].label} · ${day(at)}`,
+    sub: (l, at) => LOG_STYLE[at === l.poop ? 'poop' : 'urates'].label,
   },
-  {label: LOG_STYLE.water.label, group: 'Cleanup', style: 'water', everyDays: 7, at: l => l.water, sub: (_, at) => day(at)},
-  {label: LOG_STYLE.cleaning.label, group: 'Cleanup', style: 'cleaning', everyDays: 14, at: l => l.cleaning, sub: (_, at) => day(at)},
+  {label: LOG_STYLE.water.label, group: 'Cleanup', style: 'water', care: 'water', at: l => l.water},
+  {label: LOG_STYLE.cleaning.label, group: 'Cleanup', style: 'cleaning', care: 'soil', at: l => l.cleaning},
 ];
-
-function dueIn(a: ActivityStat, s: SnakeStatus, at?: string) {
-  if (a.style === 'ate') return planFor(s)?.schedule?.dueInDays;
-  return a.everyDays && at ? a.everyDays - daysSince(at) : undefined;
-}
-
-function dueTone(a: ActivityStat, s: SnakeStatus, due: number | null | undefined) {
-  if (due == null) return undefined;
-  if (a.style === 'ate') return due < 0 && !openOffer(s.lastLog) ? 'warn' : undefined;
-  return due < 0 ? 'bad' : due <= 1 ? 'warn' : undefined;
-}
 
 function ActivityCard(p: {a: ActivityStat; s: SnakeStatus; onOpen: () => void}) {
   const at = p.a.at(p.s.lastLog);
   const st = LOG_STYLE[p.a.style];
+  const waste = p.a.style === 'poop';
   const offered = p.a.style === 'ate' ? uneatenOffer(p.s.lastLog) : null;
-  const due = dueIn(p.a, p.s, at);
-  const tone = dueTone(p.a, p.s, due);
+  const {due, tone} = careDue(p.a.care, p.s);
   const tried = offered && `Tried ${ago(offered)}`;
   const sub =
-    tone && due != null ? (
+    due != null && (tone === 'warn' || tone === 'bad') ? (
       <>
-        <span className="due">{dueShort(due)}</span>
+        <span className="due">{waste ? `Poop ${dueShort(due).toLowerCase()}` : dueShort(due)}</span>
         {tried && <span className="tried">{tried}</span>}
       </>
     ) : (
-      tried || (due != null ? dueShort(due) : at ? p.a.sub(p.s.lastLog, at) : 'Not logged')
+      tried || (at ? (p.a.sub?.(p.s.lastLog, at) ?? (due != null ? dueShort(due) : NBSP)) : <span className={tone && 'due'}>Not logged</span>)
     );
   return (
     <Stat
@@ -115,7 +107,7 @@ function ActivityCard(p: {a: ActivityStat; s: SnakeStatus; onOpen: () => void}) 
       value={at ? since(at) : undefined}
       label={p.a.label}
       sub={sub}
-      state={at || offered ? undefined : 'empty'}
+      state={at || offered || tone ? undefined : 'empty'}
       onClick={p.onOpen}
     />
   );

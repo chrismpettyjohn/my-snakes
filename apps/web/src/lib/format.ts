@@ -1,14 +1,9 @@
 import {date} from '@ex-operato/design-kit';
-import {feedingPlan, type SnakeStatus} from '@snake/shared';
+import {daysSince, feedingPlan, type SnakeStatus} from '@snake/shared';
 
 export const {ago, plural, longDay} = date;
 
 const hoursSince = (iso: string) => Math.floor((Date.now() - Date.parse(iso)) / 3_600_000);
-
-export function daysSince(iso: string) {
-  const hours = hoursSince(iso);
-  return hours < 24 ? 0 : Math.round(hours / 24);
-}
 
 export function since(iso: string) {
   const hours = hoursSince(iso);

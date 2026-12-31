@@ -881,6 +881,9 @@
 .activity-stat .dk-stat-sub {
   white-space: normal;
 }
+.activity-stat.ok .dk-stat-value {
+  color: var(--dk-good-text);
+}
 .activity-stat.warn :is(.dk-stat-value, .due) {
   color: var(--dk-warn-text);
 }

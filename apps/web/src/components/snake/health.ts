@@ -1,6 +1,4 @@
-import type {Levels, Zone} from '@snake/shared';
-
-export type Health = 'ok' | 'warn' | 'bad';
+import type {Health, Levels, Zone} from '@snake/shared';
 
 export function rate(v: number | null, lo: number | null | undefined, hi: number | null | undefined, minMargin: number): Health | null {
   if (v == null || (lo == null && hi == null)) return null;
