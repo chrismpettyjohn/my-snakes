@@ -1,8 +1,9 @@
+import {nextDaily} from './daily';
 import {DB, type Db} from '../db/db.module';
 import {jobRuns, users} from '../db/schema';
 import {and, desc, eq, gte, inArray, lt, sql} from 'drizzle-orm';
 import {errorMessage, RealtimeService} from '@ex-operato/api-kit';
-import type {Created, Job, JobEvent, JobRun, JobRunPage, JobRunQuery, JobSummary, JobTrigger} from '@snake/shared';
+import type {Created, DailyAt, Job, JobEvent, JobRun, JobRunPage, JobRunQuery, JobSchedule, JobSummary, JobTrigger} from '@snake/shared';
 import {
   ConflictException,
   Inject,
@@ -17,6 +18,8 @@ import {
 const DAY_MS = 24 * 60 * 60_000;
 const KEEP_MS = 14 * DAY_MS;
 const KEEP_FAILED_MS = 90 * DAY_MS;
+const DAILY_CHECK_MS = 30_000;
+const DAILY_LATE_MS = 2 * 60 * 60_000;
 const MAX_EVENTS = 100;
 const RUN_PAGE = 50;
 
@@ -49,13 +52,12 @@ export class JobContext {
   }
 }
 
-export interface JobDefinition {
+export type JobDefinition = JobSchedule & {
   key: string;
   name: string;
   description: string;
-  everyMs: number;
   run: (ctx: JobContext) => Promise<void>;
-}
+};
 
 interface Entry {
   job: JobDefinition;
@@ -105,13 +107,43 @@ export class JobService implements OnModuleInit, OnApplicationBootstrap, OnAppli
   async onApplicationBootstrap() {
     await this.db.update(jobRuns).set({status: 'interrupted', finishedAt: new Date()}).where(eq(jobRuns.status, 'running'));
     for (const entry of this.entries.values()) {
+      const {everyMs, dailyAt} = entry.job;
+      if (dailyAt) {
+        entry.nextAt = await this.firstDaily(entry.job.key, dailyAt);
+        const check = () => {
+          const now = Date.now();
+          if (now < entry.nextAt!) return;
+          const late = now - entry.nextAt!;
+          entry.nextAt = nextDaily(now, dailyAt);
+          if (late <= DAILY_LATE_MS) this.startScheduled(entry);
+        };
+        entry.timer = setInterval(check, DAILY_CHECK_MS);
+        check();
+        continue;
+      }
       const tick = () => {
-        entry.nextAt = Date.now() + entry.job.everyMs;
-        if (!entry.running) void this.start(entry, 'schedule').catch(e => this.log.warn(`${entry.job.key} did not start: ${errorMessage(e)}`));
+        entry.nextAt = Date.now() + everyMs;
+        this.startScheduled(entry);
       };
-      entry.timer = setInterval(tick, entry.job.everyMs);
+      entry.timer = setInterval(tick, everyMs);
       tick();
     }
+  }
+
+  private startScheduled(entry: Entry) {
+    if (!entry.running) void this.start(entry, 'schedule').catch(e => this.log.warn(`${entry.job.key} did not start: ${errorMessage(e)}`));
+  }
+
+  private async firstDaily(key: string, at: DailyAt) {
+    const now = Date.now();
+    const recent = nextDaily(now - DAILY_LATE_MS, at);
+    if (recent > now) return recent;
+    const [ran] = await this.db
+      .select({id: jobRuns.id})
+      .from(jobRuns)
+      .where(and(eq(jobRuns.job, key), gte(jobRuns.startedAt, new Date(recent))))
+      .limit(1);
+    return ran ? nextDaily(now, at) : recent;
   }
 
   onApplicationShutdown() {
@@ -150,7 +182,7 @@ export class JobService implements OnModuleInit, OnApplicationBootstrap, OnAppli
         key: job.key,
         name: job.name,
         description: job.description,
-        everyMs: job.everyMs,
+        ...(job.dailyAt ? {dailyAt: job.dailyAt} : {everyMs: job.everyMs}),
         nextRunAt: nextAt ? new Date(nextAt).toISOString() : null,
         current: current ? toRun(current) : null,
         last: latest ? toRun(latest) : null,

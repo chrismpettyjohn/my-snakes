@@ -5,7 +5,7 @@ import {sdk, useRealtime} from '../../lib/client';
 import {toastDone, useAction} from '../../lib/toast';
 import {FilterMenu, type Filter} from '../../components/admin/FilterMenu';
 import {JobStatus, type Job, type JobRun, type JobRunPage} from '@snake/shared';
-import {dateTime, duration, JOB_STATUS, useFilters, type Params} from '../../lib/admin';
+import {dateTime, duration, JOB_STATUS, scheduleText, useFilters, type Params} from '../../lib/admin';
 import {Accordion, Badge, Button, Cell, ListSection, PageHead, StatusDot, useResource} from '@ex-operato/design-kit';
 
 const FILTERS: Filter[] = [
@@ -78,7 +78,7 @@ export default function JobPage({jobKey}: {jobKey: string}) {
       </PageHead>
       <ListSection title="Current">
         <NextRun job={job} />
-        <Cell label="Schedule" value={`Every ${duration(job.everyMs)}`} />
+        <Cell label="Schedule" value={scheduleText(job)} />
       </ListSection>
       <div className="admin-filters">
         <div className="admin-filter-row">
@@ -87,12 +87,12 @@ export default function JobPage({jobKey}: {jobKey: string}) {
           ))}
         </div>
       </div>
-      <Runs key={JSON.stringify(query)} jobKey={jobKey} query={query} />
+      <Runs key={JSON.stringify(query)} jobKey={jobKey} neverRan={!job.last && !job.current} query={query} />
     </>
   );
 }
 
-function Runs(p: {jobKey: string; query: Params}) {
+function Runs(p: {jobKey: string; neverRan: boolean; query: Params}) {
   const load = (before?: string) => sdk.admin.jobRuns(p.jobKey, {...p.query, before});
   const {data, error, refetch} = useResource(() => load());
   const [older, setOlder] = useState<JobRunPage | null>(null);
@@ -116,7 +116,7 @@ function Runs(p: {jobKey: string; query: Params}) {
     });
   return (
     <ListSection title="Runs" className="job-runs">
-      {runs.length ? runs.map(r => <Run key={r.id} run={r} />) : <Cell detail="No runs match." />}
+      {runs.length ? runs.map(r => <Run key={r.id} run={r} />) : <Cell detail={p.neverRan ? 'This job has never run.' : 'No runs match.'} />}
       {before && (
         <Cell action disabled={busy} onClick={() => loadOlder(before)}>
           Load Older

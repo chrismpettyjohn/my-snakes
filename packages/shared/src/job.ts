@@ -28,16 +28,21 @@ export interface JobRun {
   error: string | null;
 }
 
-export interface Job {
+export interface DailyAt {
+  hour: number;
+  timeZone: string;
+}
+export type JobSchedule = {everyMs: number; dailyAt?: undefined} | {dailyAt: DailyAt; everyMs?: undefined};
+
+export type Job = JobSchedule & {
   key: string;
   name: string;
   description: string;
-  everyMs: number;
   nextRunAt: string | null;
   current: JobRun | null;
   last: JobRun | null;
   day: {succeeded: number; failed: number};
-}
+};
 
 export const JobRunQuery = z.object({
   before: z.string().regex(/^\d+$/).optional(),

@@ -1,6 +1,6 @@
 import {useCallback} from 'react';
 import {useSearchParams} from 'wouter';
-import type {JobStatus} from '@snake/shared';
+import type {JobSchedule, JobStatus} from '@snake/shared';
 
 export type Params = Record<string, string | undefined>;
 
@@ -33,6 +33,12 @@ export function duration(ms: number) {
   if (m < 60) return `${m} min`;
   const h = Math.round(m / 60);
   return h < 24 ? `${h} hr` : `${Math.round(h / 24)} d`;
+}
+
+export function scheduleText({everyMs, dailyAt}: JobSchedule) {
+  if (!dailyAt) return `Every ${duration(everyMs)}`;
+  const zone = new Intl.DateTimeFormat('en-US', {timeZone: dailyAt.timeZone, timeZoneName: 'shortGeneric'}).formatToParts(new Date());
+  return `Daily at ${dailyAt.hour % 12 || 12} ${dailyAt.hour < 12 ? 'AM' : 'PM'} ${zone.find(x => x.type === 'timeZoneName')?.value}`;
 }
 
 export const JOB_STATUS: Record<JobStatus, {label: string; tone: 'ok' | 'warn' | 'bad' | 'info' | 'neutral'}> = {
