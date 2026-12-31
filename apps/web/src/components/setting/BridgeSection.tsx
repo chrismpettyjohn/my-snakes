@@ -45,7 +45,7 @@ export function BridgeSection(p: {onChange: () => void}) {
         foot={
           <>
             Herpstats can't send HTTPS, so a small bridge runs in Docker on a computer on the same network. When first installed, it finds every
-            Herpstat with <b>/RAWSTATUS</b> enabled (<b>Admin → Show Advanced Status Integration Options</b>), forwards its status to that unit's
+            Herpstat with its status page turned on (<b>Admin → Show Advanced Status Integration Options</b>), forwards its status to that unit's
             webhook, and starts again on boot. Added a Herpstat or changed its address? Run Scan for Herpstats from the bridge menu.
           </>
         }

@@ -115,7 +115,7 @@ export class WebhookService implements OnModuleInit {
     if (rebooted) {
       await this.notifications.notify(device.ownerId, {
         title: `${device.name} restarted`,
-        body: `${device.name} rebooted, which usually means it lost power or crashed. Check that it's running and its outputs are back on.`,
+        body: "It's back online.",
         url: '/settings',
       });
     }

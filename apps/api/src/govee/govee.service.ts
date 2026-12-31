@@ -11,7 +11,7 @@ import {Inject, Injectable, Logger, type OnModuleInit} from '@nestjs/common';
 import {GOVEE_CHANNEL, type GoveeAccount, type GoveeImport, type ReadingInput} from '@snake/shared';
 
 const POLL_MS = 5 * 60_000;
-const REMOVED = 'Not in Govee account';
+const REMOVED = 'No longer in your Govee account.';
 const OFFLINE = 'Offline';
 const NO_PASSWORD = 'Set a password for your account first, then connect Govee.';
 const UNREADABLE = 'Saved Govee API key can’t be read. Replace the API key.';
@@ -19,7 +19,8 @@ const NO_DATA = 'No temperature/humidity in response';
 const SENSORS_FAILED = 'sensors failed to update';
 
 type GoveeRow = typeof devices.$inferSelect;
-type SensorProblem = {name: string; error: string};
+const firstSentence = (text: string) => text.split(/(?<=\.) /)[0]!;
+
 type PollResult = {updated: number; error: string | null};
 type Secrets = Pick<typeof users.$inferSelect, 'passwordHash'> & {keyEnc: string | null};
 
@@ -152,7 +153,7 @@ export class GoveeService implements OnModuleInit {
       .select()
       .from(devices)
       .where(and(eq(devices.ownerId, userId), eq(devices.kind, 'govee')));
-    const problems: SensorProblem[] = [];
+    const stopped: string[] = [];
     let updated = 0;
     let failed = 0;
     for (const d of devs) {
@@ -169,13 +170,13 @@ export class GoveeService implements OnModuleInit {
       if (!problem || problem === d.lastError) continue;
       await this.setDevice(d.id, {lastError: problem});
       this.live.devicesChanged(userId);
-      if (!d.lastError) problems.push({name: d.name, error: problem});
+      if (!d.lastError) stopped.push(d.name);
     }
 
     const error = failed ? `${failed} of ${inAccount.size} ${SENSORS_FAILED}` : null;
     await this.updateUser(userId, {goveeLastSyncAt: new Date(), goveeLastError: error});
     this.live.devicesChanged(userId);
-    if (problems.length) await this.notifySensors(userId, problems);
+    for (const name of stopped) await this.notify(userId, 'A device stopped updating', `${name} stopped updating.`);
     return {updated, error};
   }
 
@@ -193,14 +194,9 @@ export class GoveeService implements OnModuleInit {
     return null;
   }
 
-  private async notifySensors(userId: string, problems: SensorProblem[]) {
-    const title = problems.length === 1 ? `${problems[0]!.name} stopped updating` : `${problems.length} Govee sensors stopped updating`;
-    await this.notify(userId, title, problems.map(p => `${p.name}: ${p.error}`).join('\n'));
-  }
-
   private async notify(userId: string, title: string, body: string) {
     await this.notifications
-      .notify(userId, {title, body, url: '/settings'})
+      .notify(userId, {title, body: firstSentence(body), url: '/settings'})
       .catch(e => this.log.warn(`user ${userId}: Govee notice failed: ${errorMessage(e)}`));
   }
 

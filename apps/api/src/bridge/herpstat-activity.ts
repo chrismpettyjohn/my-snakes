@@ -92,7 +92,7 @@ function changesIn(s: State, message: string): Change[] {
 
   m = /^Pausing Herpstat \S+ at \S+ after (\d+) failed reads/.exec(message);
   if (m) return paused(s, 'crash', `Syncing paused after ${m[1]} failed tries`);
-  if (/^Pausing Herpstat /.test(message)) return paused(s, 'crash', 'Syncing paused: the /RAWSTATUS page is turned off on the Herpstat');
+  if (/^Pausing Herpstat /.test(message)) return paused(s, 'crash', 'Syncing paused: the status page is turned off on the Herpstat');
   if (/ is paused on the dashboard/.test(message)) return paused(s, 'sync', 'Syncing paused');
 
   if (/ resumed from the dashboard$/.test(message)) {

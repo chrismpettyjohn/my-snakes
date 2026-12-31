@@ -43,7 +43,7 @@ export class BridgeLink implements OnModuleInit, OnApplicationShutdown {
       await this.bridge.failed(b.userId, input);
     });
     this.broker.handle(BRIDGE_SCANNED, BridgeScannedInput, async (b, input) => {
-      await this.bridge.scanned(b.userId, b.hostname, input);
+      await this.bridge.scanned(b.userId, input);
     });
     this.broker.handle(BRIDGE_POLLED, BridgePolledInput, async (b, input) => {
       await this.bridge.polled(b.userId, input);
@@ -87,7 +87,7 @@ export class BridgeLink implements OnModuleInit, OnApplicationShutdown {
     const name = b.hostname ?? 'Your bridge';
     await this.notifications.notify(b.userId, {
       title: `${name} is offline`,
-      body: `${name} has been disconnected for 5 minutes, so your Herpstats aren't syncing. Check that the computer running it is on and connected to the internet.`,
+      body: "Your Herpstats aren't syncing.",
       url: '/settings',
     });
   }

@@ -130,12 +130,12 @@ export class BridgeService {
     if (!(await this.broker.send(bridgeId, BRIDGE_SCAN, {}))) throw new ServiceUnavailableException('The bridge is offline');
   }
 
-  async scanned(userId: string, hostname: string | null | undefined, input: BridgeScannedInput) {
+  async scanned(userId: string, input: BridgeScannedInput) {
     this.live.devicesChanged(userId);
     if (input.known) return;
     await this.notifications.notify(userId, {
       title: 'No Herpstats found',
-      body: `${hostname ?? 'Your bridge'} scanned the network and found no Herpstats. Turn on /RAWSTATUS (ADMIN → Show Advanced Status Integration Options → Enable /RAWSTATUS Page), then run Scan for Herpstats from the bridge menu in Settings.`,
+      body: 'Turn on their status page, then scan again.',
       url: '/settings',
     });
   }
@@ -149,7 +149,7 @@ export class BridgeService {
   async failed(userId: string, input: BridgeFailedInput) {
     const d = (await this.byMac(userId, input.mac)) ?? (await this.deviceFor(userId, {mac: input.mac}));
     const lastError = input.disabled
-      ? 'Sync paused: /RAWSTATUS is turned off on the unit'
+      ? 'Sync paused: the status page is turned off on the Herpstat'
       : `Sync paused after ${input.attempts} failed reads: ${input.error}`;
     const [paused] = await this.db
       .update(devices)
@@ -159,10 +159,8 @@ export class BridgeService {
     if (!paused) return;
     this.live.devicesChanged(userId);
     await this.notifications.notify(userId, {
-      title: `${d.name} sync paused`,
-      body: input.disabled
-        ? `${d.name} has /RAWSTATUS turned off, so the bridge stopped polling it. On the unit, open ADMIN → Show Advanced Status Integration Options → Enable /RAWSTATUS Page, then resume syncing in Settings.`
-        : `The bridge couldn't read ${d.name} after ${input.attempts} tries (${input.error}), so it stopped polling it. Check the unit, then resume syncing in Settings.`,
+      title: `Lost touch with ${d.name}`,
+      body: input.disabled ? 'Its readings have stopped. Tap to fix.' : "It stopped responding and hasn't come back.",
       url: '/settings',
     });
   }
