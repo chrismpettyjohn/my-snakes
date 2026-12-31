@@ -897,30 +897,23 @@
   transform: rotate(-90deg);
 }
 
-.rows.activity .dk-stats {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 .snake-row.dragging .dk-stats {
   filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.18));
 }
 .activity-stat .dk-stat-sub {
   white-space: normal;
 }
-.activity-stat.warn .dk-stat-value,
-.activity-stat .overdue {
+.activity-stat.warn :is(.dk-stat-value, .due) {
   color: var(--dk-warn-text);
 }
-.activity-stat .overdue {
+.activity-stat.bad .due {
+  color: var(--dk-red);
+}
+.activity-stat .due {
   font-weight: 600;
 }
 .activity-stat .tried {
   display: block;
-}
-@media (max-width: 560px) {
-  .activity-stat .dk-stat-value {
-    font-size: 22px;
-    line-height: 34px;
-  }
 }
 .weight-field,
 .unit-field {

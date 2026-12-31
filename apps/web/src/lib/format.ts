@@ -3,9 +3,16 @@ import {feedingPlan, type SnakeStatus} from '@snake/shared';
 
 export const {ago, plural, longDay} = date;
 
+const hoursSince = (iso: string) => Math.floor((Date.now() - Date.parse(iso)) / 3_600_000);
+
+export function daysSince(iso: string) {
+  const hours = hoursSince(iso);
+  return hours < 24 ? 0 : Math.round(hours / 24);
+}
+
 export function since(iso: string) {
-  const hours = Math.floor((Date.now() - Date.parse(iso)) / 3_600_000);
-  return hours < 1 ? 'now' : hours < 24 ? `${hours}h` : `${Math.round(hours / 24)}d`;
+  const hours = hoursSince(iso);
+  return hours < 1 ? 'now' : hours < 24 ? `${hours}h` : `${daysSince(iso)}d`;
 }
 
 export const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});

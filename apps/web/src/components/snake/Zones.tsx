@@ -1,8 +1,8 @@
 import type {ReactNode} from 'react';
 import {LOG_STYLE} from '../../lib/art';
 import {Icon, ZONE_GLYPH} from '../../lib/icons';
-import {ago, day, dueShort, planFor, since} from '../../lib/format';
 import {ambientHealth, rate, zoneHealth, type Health} from './health';
+import {ago, day, dueShort, planFor, since, daysSince} from '../../lib/format';
 import {Accordion, Cell, Stat, StatGrid, type StatState} from '@ex-operato/design-kit';
 import {
   ROLE_LABEL,
@@ -88,44 +88,61 @@ const latest = (...xs: (string | undefined)[]) =>
     .sort()
     .at(-1);
 
-const ACTIVITY: {label: string; style: LogEventType; at: (l: LastLog) => string | undefined; sub: (l: LastLog, at: string) => string}[] = [
-  {
-    label: 'Food',
-    style: 'ate',
-    at: l => l.ate,
-    sub: (_, at) => day(at),
-  },
+type ActivityStat = {
+  label: string;
+  group: string;
+  style: LogEventType;
+  everyDays?: number;
+  at: (l: LastLog) => string | undefined;
+  sub: (l: LastLog, at: string) => string;
+};
+
+const ACTIVITY: ActivityStat[] = [
+  {label: 'Food', group: 'Food', style: 'ate', at: l => l.ate, sub: (_, at) => day(at)},
   {
     label: 'Waste',
+    group: 'Waste',
     style: 'poop',
     at: l => latest(l.poop, l.urates),
     sub: (l, at) => `${LOG_STYLE[at === l.poop ? 'poop' : 'urates'].label} · ${day(at)}`,
   },
-  {label: 'Cleanup', style: 'cleaning', at: l => l.cleaning, sub: (_, at) => day(at)},
+  {label: LOG_STYLE.water.label, group: 'Cleanup', style: 'water', everyDays: 7, at: l => l.water, sub: (_, at) => day(at)},
+  {label: LOG_STYLE.cleaning.label, group: 'Cleanup', style: 'cleaning', everyDays: 14, at: l => l.cleaning, sub: (_, at) => day(at)},
 ];
 
-function ActivityCard(p: {a: (typeof ACTIVITY)[number]; s: SnakeStatus; onOpen: () => void}) {
+function dueIn(a: ActivityStat, s: SnakeStatus, at?: string) {
+  if (a.style === 'ate') return planFor(s)?.schedule?.dueInDays;
+  return a.everyDays && at ? a.everyDays - daysSince(at) : undefined;
+}
+
+function dueTone(a: ActivityStat, s: SnakeStatus, due: number | null | undefined) {
+  if (due == null) return undefined;
+  if (a.style === 'ate') return due < 0 && !openOffer(s.lastLog) ? 'warn' : undefined;
+  return due < 0 ? 'bad' : due <= 1 ? 'warn' : undefined;
+}
+
+function ActivityCard(p: {a: ActivityStat; s: SnakeStatus; onOpen: () => void}) {
   const at = p.a.at(p.s.lastLog);
   const st = LOG_STYLE[p.a.style];
-  const food = p.a.style === 'ate';
-  const offered = food ? uneatenOffer(p.s.lastLog) : null;
-  const due = food ? planFor(p.s)?.schedule?.dueInDays : null;
-  const late = !(food && openOffer(p.s.lastLog)) && due != null && due < 0;
+  const offered = p.a.style === 'ate' ? uneatenOffer(p.s.lastLog) : null;
+  const due = dueIn(p.a, p.s, at);
+  const tone = dueTone(p.a, p.s, due);
   const tried = offered && `Tried ${ago(offered)}`;
-  const sub = late ? (
-    <>
-      <span className="overdue">{dueShort(due)}</span>
-      {tried && <span className="tried">{tried}</span>}
-    </>
-  ) : (
-    tried || (due != null ? dueShort(due) : at ? p.a.sub(p.s.lastLog, at) : 'Not logged')
-  );
+  const sub =
+    tone && due != null ? (
+      <>
+        <span className="due">{dueShort(due)}</span>
+        {tried && <span className="tried">{tried}</span>}
+      </>
+    ) : (
+      tried || (due != null ? dueShort(due) : at ? p.a.sub(p.s.lastLog, at) : 'Not logged')
+    );
   return (
     <Stat
       className="activity-stat"
       icon={st.icon()}
-      color={late ? undefined : st.color}
-      tone={late ? 'warn' : undefined}
+      color={tone ? undefined : st.color}
+      tone={tone}
       value={at ? since(at) : undefined}
       label={p.a.label}
       sub={sub}
@@ -145,7 +162,7 @@ export const VIEWS: {id: View; label: string; icon: () => ReactNode}[] = [
 export const isView = (v: string): v is View => VIEWS.some(x => x.id === v);
 
 const COMPACT_ROLES: SensorRole[] = ['hot', 'cold'];
-const COLUMNS: Record<View, number> = {full: 4, compact: 2, mini: 1, activity: 3};
+const COLUMNS: Record<View, number> = {full: 4, compact: 2, mini: 1, activity: 2};
 
 export function Zones(p: {
   s: SnakeStatus;
@@ -161,7 +178,7 @@ export function Zones(p: {
       {p.view === 'mini' ? (
         <ClimateCard s={p.s} snake={p.snake} onOpen={open} />
       ) : p.view === 'activity' ? (
-        ACTIVITY.map(a => <ActivityCard key={a.label} a={a} s={p.s} onOpen={() => p.onActivity?.(a.label)} />)
+        ACTIVITY.map(a => <ActivityCard key={a.label} a={a} s={p.s} onOpen={() => p.onActivity?.(a.group)} />)
       ) : (
         (p.view === 'compact' ? COMPACT_ROLES : SENSOR_ROLES).map(r => <ZoneCard key={r} role={r} z={p.s.zones[r]} onOpen={() => p.onPick(r)} />)
       )}
