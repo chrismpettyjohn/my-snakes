@@ -22,9 +22,6 @@ export function useFilters() {
   return {params, set};
 }
 
-export const dateTime = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit'});
-
 export function duration(ms: number) {
   if (ms < 1000) return `${Math.max(0, Math.round(ms))} ms`;
   const s = Math.round(ms / 1000);

@@ -1,12 +1,11 @@
-import {ago} from '../../lib/format';
 import {useEffect, useState} from 'react';
-import {LoadCell} from '../../lib/LoadError';
 import {sdk, useRealtime} from '../../lib/client';
 import {toastDone, useAction} from '../../lib/toast';
+import {ago, dateTimeSeconds} from '../../lib/format';
 import {FilterMenu, type Filter} from '../../components/admin/FilterMenu';
 import {JobStatus, type Job, type JobRun, type JobRunPage} from '@snake/shared';
-import {dateTime, duration, JOB_STATUS, scheduleText, useFilters, type Params} from '../../lib/admin';
-import {Accordion, Badge, Button, Cell, ListSection, PageHead, StatusDot, useResource} from '@ex-operato/design-kit';
+import {duration, JOB_STATUS, scheduleText, useFilters, type Params} from '../../lib/admin';
+import {Accordion, Badge, Button, Cell, ListSection, PageHead, StatusDot, useResource, LoadCell} from '@ex-operato/design-kit';
 
 const FILTERS: Filter[] = [
   {key: 'status', label: 'Status', options: JobStatus.options.map(value => ({value, label: JOB_STATUS[value].label}))},
@@ -132,8 +131,8 @@ function Run({run: r}: {run: JobRun}) {
     <Accordion
       label={
         <span className="job-run">
-          <span>{dateTime(r.startedAt)}</span>
-          <span className="muted">{startedBy(r)}</span>
+          <span>{dateTimeSeconds(r.startedAt)}</span>
+          <span className="dk-quiet">{startedBy(r)}</span>
         </span>
       }
       value={<Badge tone={tone}>{label}</Badge>}

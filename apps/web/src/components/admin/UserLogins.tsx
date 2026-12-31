@@ -1,4 +1,4 @@
-import {dateTime} from '../../lib/admin';
+import {dateTimeSeconds} from '../../lib/format';
 import type {AdminUserDetail} from '@snake/shared';
 import {Cell, ListSection} from '@ex-operato/design-kit';
 
@@ -10,7 +10,7 @@ export function UserLogins({logins}: Pick<AdminUserDetail, 'logins'>) {
           <Cell
             key={l.id}
             title={l.admin?.name ?? 'Deleted admin'}
-            detail={`${dateTime(l.createdAt)} · ${l.endedAt ? `ended ${dateTime(l.endedAt)}` : `until ${dateTime(l.expiresAt)}`}`}
+            detail={`${dateTimeSeconds(l.createdAt)} · ${l.endedAt ? `ended ${dateTimeSeconds(l.endedAt)}` : `until ${dateTimeSeconds(l.expiresAt)}`}`}
           />
         ))
       ) : (

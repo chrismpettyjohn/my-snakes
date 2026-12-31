@@ -1,15 +1,13 @@
 import {useState} from 'react';
-import {plural} from '../../lib/format';
-import {dateTime} from '../../lib/admin';
 import {useAction} from '../../lib/toast';
-import {LoadCell} from '../../lib/LoadError';
 import {startActing} from '../../lib/acting';
 import {sdk, useAuth} from '../../lib/client';
+import {dateTimeSeconds, plural} from '../../lib/format';
 import {UserForm} from '../../components/admin/UserForm';
 import {UserLogins} from '../../components/admin/UserLogins';
 import {UserActions} from '../../components/admin/UserActions';
 import {UserConnections} from '../../components/admin/UserConnections';
-import {Avatar, Badge, Button, Cell, ListSection, PageHead, useResource} from '@ex-operato/design-kit';
+import {Avatar, Badge, Button, Cell, ListSection, PageHead, useResource, LoadCell} from '@ex-operato/design-kit';
 
 export default function UserPage({id}: {id: string}) {
   const myId = useAuth(s => s.me?.id);
@@ -40,7 +38,7 @@ export default function UserPage({id}: {id: string}) {
         <Cell
           lead={<Avatar name={u.displayName} />}
           title={u.displayName}
-          detail={`Joined ${dateTime(u.createdAt)}`}
+          detail={`Joined ${dateTimeSeconds(u.createdAt)}`}
           trailing={
             <>
               {u.isAdmin && <Badge tone="info">Admin</Badge>}

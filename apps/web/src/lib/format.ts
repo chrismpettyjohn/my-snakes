@@ -10,9 +10,21 @@ export function since(iso: string) {
   return hours < 1 ? 'now' : hours < 24 ? `${hours}h` : `${daysSince(iso)}d`;
 }
 
-export const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+const formatter = (options: Intl.DateTimeFormatOptions) => (iso: string) => new Date(iso).toLocaleString(undefined, options);
 
-export const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'});
+const DATE = {month: 'short', day: 'numeric'} as const;
+const TIME = {hour: 'numeric', minute: '2-digit'} as const;
+const SECONDS = {second: '2-digit'} as const;
+
+export const day = formatter(DATE);
+
+export const clock = formatter(TIME);
+
+export const clockSeconds = formatter({...TIME, ...SECONDS});
+
+export const dateTime = formatter({...DATE, ...TIME});
+
+export const dateTimeSeconds = formatter({...DATE, ...TIME, ...SECONDS});
 
 export function monthSpan(a: Date, b: Date) {
   if (a.getFullYear() !== b.getFullYear()) return [a, b].map(d => d.toLocaleDateString(undefined, {month: 'short'})).join(' – ');

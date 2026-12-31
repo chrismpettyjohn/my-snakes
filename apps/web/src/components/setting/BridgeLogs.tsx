@@ -1,9 +1,22 @@
 import {useState} from 'react';
 import {useAction} from '../../lib/toast';
-import {LoadCell} from '../../lib/LoadError';
 import {sdk, useRealtime} from '../../lib/client';
+import {dateTime, dateTimeSeconds} from '../../lib/format';
 import {BRIDGE_LOG_LABEL, bridgeLogKinds, type BridgeLogKind, type BridgeLogPage} from '@snake/shared';
-import {Cell, cx, Icon, ListSection, Menu, MenuItem, MenuLabel, MenuSeparator, Sheet, useResource, useStoredState} from '@ex-operato/design-kit';
+import {
+  Cell,
+  cx,
+  FilterButton,
+  ListSection,
+  Menu,
+  MenuItem,
+  MenuLabel,
+  MenuSeparator,
+  Sheet,
+  useResource,
+  useStoredState,
+  LoadCell,
+} from '@ex-operato/design-kit';
 
 type Filters = Partial<Record<BridgeLogKind, string>>;
 const BRIDGE_FILTERS: Filters = {error: 'Errors', crash: 'Crashes', update: 'Updates'};
@@ -18,9 +31,6 @@ const isActivityFilter = isFilter(ACTIVITY_FILTERS);
 type LogSource = {source: 'bridges' | 'devices'; id: string};
 
 const isCutoff = (v: string): v is string => /^\d*$/.test(v);
-
-const stamp = (iso: string, second?: '2-digit') =>
-  new Date(iso).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second});
 
 export function BridgeLogs(p: LogSource & {title: string; foot: string; empty: string; onClose: () => void}) {
   const activity = p.source === 'devices';
@@ -54,16 +64,9 @@ export function BridgeLogs(p: LogSource & {title: string; foot: string; empty: s
                 align="end"
                 minWidth={200}
                 trigger={t => (
-                  <button
-                    type="button"
-                    className={cx('log-filter', kinds.length > 0 && 'on')}
-                    aria-haspopup="menu"
-                    aria-expanded={t.open}
-                    onClick={t.toggle}
-                  >
+                  <FilterButton on={kinds.length > 0} aria-haspopup="menu" aria-expanded={t.open} onClick={t.toggle}>
                     {summary}
-                    {Icon.chevron()}
-                  </button>
+                  </FilterButton>
                 )}
               >
                 <MenuLabel>Show</MenuLabel>
@@ -128,14 +131,14 @@ function LogLines(p: LogSource & {kinds: string; cutoff: string; empty: string})
         <div className={cx('bridge-log', activity && 'plain')}>
           {lines.map(l => (
             <div key={l.id} className={cx('bridge-log-line', `kind-${l.kind}`)}>
-              <time dateTime={l.at}>{stamp(l.at, activity ? undefined : '2-digit')}</time>
+              <time dateTime={l.at}>{(activity ? dateTime : dateTimeSeconds)(l.at)}</time>
               {!activity && <span className="bridge-log-kind">{BRIDGE_LOG_LABEL[l.kind]}</span>}
               <span>{l.message}</span>
             </div>
           ))}
         </div>
       ) : data ? (
-        <Cell title={<span className="muted">{p.empty}</span>} />
+        <Cell title={<span className="dk-quiet">{p.empty}</span>} />
       ) : (
         <LoadCell what="the log" error={error} onRetry={refetch} />
       )}
