@@ -1,4 +1,3 @@
-import {useState} from 'react';
 import {toThumb} from '../../lib/image';
 import {toastError} from '../../lib/toast';
 import {cx, Icon} from '@ex-operato/design-kit';
@@ -21,15 +20,20 @@ const LABELS: Record<SnakeAvatar, string> = {
 
 type Value = Pick<Snake, 'photo' | 'avatar'>;
 
-export function SnakePicPicker(p: {s: Pick<Snake, 'name' | 'species'> & Value; onChange: (v: Value) => void}) {
-  const [open, setOpen] = useState(false);
+export function SnakePicPicker(p: {
+  s: Pick<Snake, 'name' | 'species'> & Value;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  onChange: (v: Value) => void;
+}) {
+  const {open} = p;
   const current = p.s.photo ? null : avatarFor(p.s);
 
   async function upload(file: File | undefined) {
     if (!file) return;
     try {
       p.onChange({photo: await toThumb(file), avatar: p.s.avatar});
-      setOpen(false);
+      p.onToggle(false);
     } catch {
       toastError("Couldn't read that image");
     }
@@ -37,7 +41,7 @@ export function SnakePicPicker(p: {s: Pick<Snake, 'name' | 'species'> & Value; o
 
   return (
     <div className="form-avatar">
-      <button type="button" className="photo-pick" aria-label="Change picture" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+      <button type="button" className="photo-pick" aria-label="Change picture" aria-expanded={open} onClick={() => p.onToggle(!open)}>
         <SnakePic s={p.s} size={96} />
       </button>
       {open && (
@@ -65,7 +69,7 @@ export function SnakePicPicker(p: {s: Pick<Snake, 'name' | 'species'> & Value; o
               title={LABELS[id]}
               onClick={() => {
                 p.onChange({photo: null, avatar: id});
-                setOpen(false);
+                p.onToggle(false);
               }}
             >
               <AnimatedSnake avatar={id} size={56} />

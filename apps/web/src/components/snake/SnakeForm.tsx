@@ -29,6 +29,9 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
   const [birthday, setBirthday] = useState(snake?.hatchDate ?? '');
   const [overrides, setOverrides] = useState(() => levelOverrides(snake));
   const [pic, setPic] = useState<Pick<Snake, 'photo' | 'avatar'>>({photo: snake?.photo ?? null, avatar: snake?.avatar ?? null});
+  const [section, setSection] = useState<string | null>(null);
+  const isOpen = (id: string) => section === id;
+  const toggle = (id: string, open: boolean) => setSection(now => (open ? id : now === id ? null : now));
   const [deleting, setDeleting] = useState(false);
   const {busy, run} = useAction();
 
@@ -74,7 +77,7 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
 
   return (
     <form className="snake-form" onSubmit={save}>
-      <SnakePicPicker s={{name, species, ...pic}} onChange={setPic} />
+      <SnakePicPicker s={{name, species, ...pic}} open={isOpen('picture')} onToggle={o => toggle('picture', o)} onChange={setPic} />
       <ListSection foot="Birthday sets how often to feed. An estimate is fine.">
         <Cell
           title="Name"
@@ -92,24 +95,31 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
           }
         />
         <SpeciesCells species={species} onChange={setSpecies} />
-        <DateCell title="Birthday" clearable value={birthday} onChange={setBirthday} />
+        <DateCell
+          title="Birthday"
+          clearable
+          value={birthday}
+          open={isOpen('birthday')}
+          onToggle={o => toggle('birthday', o)}
+          onChange={setBirthday}
+        />
         <Cell
           title="Gender"
           trailing={<Segmented<Gender | ''> label="Gender" value={gender ?? ''} options={GENDERS} onChange={v => setGender(v || null)} />}
         />
       </ListSection>
 
-      <LevelSections species={species.trim()} overrides={overrides} onChange={setOverrides} />
+      <LevelSections species={species.trim()} overrides={overrides} isOpen={isOpen} onToggle={toggle} onChange={setOverrides} />
 
       <div className="form-actions">
-        <Button type="submit" block disabled={busy || (!!snake && !dirty)}>
-          {snake ? 'Save' : 'Add Snake'}
-        </Button>
         {snake && (
           <Button variant="danger" block disabled={busy} onClick={() => setDeleting(true)}>
             Delete Snake
           </Button>
         )}
+        <Button type="submit" block disabled={busy || (!!snake && !dirty)}>
+          {snake ? 'Save' : 'Add Snake'}
+        </Button>
       </div>
       {snake && (
         <ConfirmAlert

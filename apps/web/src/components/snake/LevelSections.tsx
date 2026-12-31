@@ -61,7 +61,13 @@ function LevelInput(p: {label: string; unit: '°F' | '%'; value: number | null; 
   );
 }
 
-export function LevelSections(p: {species: string; overrides: LevelOverrides; onChange: Dispatch<SetStateAction<LevelOverrides>>}) {
+export function LevelSections(p: {
+  species: string;
+  overrides: LevelOverrides;
+  isOpen: (title: string) => boolean;
+  onToggle: (title: string, open: boolean) => void;
+  onChange: Dispatch<SetStateAction<LevelOverrides>>;
+}) {
   const levels = levelsFor(p.overrides, p.species);
   const defaults = speciesLevels(p.species);
   const preset = findSpecies(p.species);
@@ -69,7 +75,7 @@ export function LevelSections(p: {species: string; overrides: LevelOverrides; on
   return (
     <>
       {LEVEL_GROUPS.map(g => (
-        <details key={g.title} name="snake-levels" className="dk-list-section">
+        <details key={g.title} className="dk-list-section" open={p.isOpen(g.title)} onToggle={e => p.onToggle(g.title, e.currentTarget.open)}>
           <summary className="dk-list-title">
             <span className="dk-list-title-text">{g.title}</span>
             {Icon.chevron()}

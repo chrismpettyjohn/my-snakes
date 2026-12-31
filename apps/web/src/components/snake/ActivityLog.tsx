@@ -75,6 +75,7 @@ export function AddActivityForm(p: {day: Date; type?: LogEventType; snakeId: str
   const [type, setType] = useState<LogEventType>(p.type ?? ADDABLE[0]!.type);
   const [weight, setWeight] = useState('');
   const [when, setWhen] = useState(() => toLocalInput(onDay(p.day)));
+  const [picking, setPicking] = useState(false);
   const {busy, run} = useAction();
 
   function save(e: FormEvent<HTMLFormElement>) {
@@ -115,7 +116,7 @@ export function AddActivityForm(p: {day: Date; type?: LogEventType; snakeId: str
       )}
       <ListSection title={p.type && p.snakeName}>
         {type === 'weight' && <WeightCell value={weight} onInput={setWeight} />}
-        <DateCell title="Date" time value={when} onChange={setWhen} />
+        <DateCell title="Date" time value={when} open={picking} onToggle={setPicking} onChange={setWhen} />
       </ListSection>
     </form>
   );

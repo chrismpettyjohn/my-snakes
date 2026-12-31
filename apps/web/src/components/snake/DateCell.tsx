@@ -168,13 +168,21 @@ function valueText(d: Date, time?: boolean) {
   return time ? `${day}, ${d.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}` : day;
 }
 
-export function DateCell(p: {title: string; value: string; time?: boolean; clearable?: boolean; onChange: (v: string) => void}) {
-  const [open, setOpen] = useState(false);
+export function DateCell(p: {
+  title: string;
+  value: string;
+  open: boolean;
+  time?: boolean;
+  clearable?: boolean;
+  onToggle: (open: boolean) => void;
+  onChange: (v: string) => void;
+}) {
+  const {open} = p;
   const selected = p.value ? parse(p.value) : null;
 
   const close = (from: Element) => {
     from.closest('.date-panel')?.parentElement?.querySelector<HTMLElement>('.date-cell')?.focus();
-    setOpen(false);
+    p.onToggle(false);
   };
 
   return (
@@ -182,7 +190,7 @@ export function DateCell(p: {title: string; value: string; time?: boolean; clear
       <Cell
         className="date-cell"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={() => p.onToggle(!open)}
         title={p.title}
         trailing={<span className={selected ? 'date-value' : 'muted'}>{selected ? valueText(selected, p.time) : 'Not set'}</span>}
       />
