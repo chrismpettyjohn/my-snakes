@@ -3,7 +3,8 @@ import {daysSince, feedingPlan, poopDueInDays} from './feeding';
 
 export type Health = 'ok' | 'warn' | 'bad';
 
-export type Care = 'food' | 'waste' | 'water' | 'soil';
+const CARE = ['food', 'waste', 'water', 'soil'] as const;
+export type Care = (typeof CARE)[number];
 export interface CareDue {
   due?: number | null;
   tone?: Health;
@@ -36,3 +37,9 @@ export function careDue(care: Care, s: SnakeStatus, now = new Date(), timeZone?:
   const tone = dueTone(due, 1, schedule.everyDays);
   return {due, tone: poop || urates || tone !== 'ok' ? tone : undefined};
 }
+
+export const needsCare = (s: SnakeStatus, now = new Date(), timeZone?: string) =>
+  CARE.some(care => {
+    const {due, tone} = careDue(care, s, now, timeZone);
+    return tone === 'bad' || (tone === 'warn' && due != null && due <= 0);
+  });
