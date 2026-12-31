@@ -1,14 +1,14 @@
 import {sdk} from '../../lib/client';
 import {QUICK_LOG} from './QuickLog';
-import {LOG_STYLE} from '../../lib/art';
 import {LogRows, useLogs} from './logs';
 import {longDay} from '../../lib/format';
 import {useCallback, useState} from 'react';
 import {LoadCell} from '../../lib/LoadError';
+import {LOG_STYLE, LogIcon} from '../../lib/art';
 import {parseGrams, WeightCell} from './WeightCell';
 import {toastDone, useAction} from '../../lib/toast';
 import {addMonths, midnight, monthOf, onDay, sameDay} from '../../lib/date';
-import {Cell, ListSection, MonthCalendar, Sheet, vars} from '@ex-operato/design-kit';
+import {Cell, ListSection, MonthCalendar, Sheet} from '@ex-operato/design-kit';
 import type {CreateLogInput, LogEventType, SnakeLog, SnakeStatus} from '@snake/shared';
 
 type Group = (typeof QUICK_LOG)[number];
@@ -27,7 +27,7 @@ export function ActivitySheet(p: {snake?: SnakeStatus; group?: string; onClose: 
 
 function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange: () => void}) {
   const items = p.group.items;
-  const keep = useCallback((l: SnakeLog) => items.some(it => it.type === l.type), [items]);
+  const keep = useCallback((l: SnakeLog) => items.some(it => it === l.type), [items]);
   const [selected, setSelected] = useState(() => midnight(new Date()));
   const month = monthOf(selected);
   const logs = useLogs({of: 'snakes', id: p.snakeId, from: month, to: addMonths(month, 1), keep});
@@ -38,7 +38,7 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
 
   const [weight, setWeight] = useState('');
   const grams = parseGrams(weight);
-  const weighs = items.some(it => it.type === 'weight');
+  const weighs = items.some(it => it === 'weight');
   const {busy, run} = useAction();
   const log = (type: LogEventType) => {
     if (busy || (type === 'weight' && grams == null)) return;
@@ -76,16 +76,12 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
           {weighs && <WeightCell value={weight} onInput={setWeight} />}
           {items.map(it => (
             <Cell
-              key={it.type}
+              key={it}
               action
-              disabled={busy || (it.type === 'weight' && grams == null)}
-              onClick={() => log(it.type)}
-              lead={
-                <span className="log-ic" style={vars({'--c': LOG_STYLE[it.type].color})}>
-                  {LOG_STYLE[it.type].emoji}
-                </span>
-              }
-              title={it.type === 'weight' ? 'Log Weigh-in' : it.label}
+              disabled={busy || (it === 'weight' && grams == null)}
+              onClick={() => log(it)}
+              lead={<LogIcon type={it} />}
+              title={it === 'weight' ? 'Log Weight' : LOG_STYLE[it].label}
             />
           ))}
         </ListSection>

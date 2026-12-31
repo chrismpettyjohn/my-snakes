@@ -29,7 +29,7 @@ export function Feeding(p: {s: SnakeStatus; onWeigh: () => void; onEdit: () => v
         {food && <Cell title="Food size" detail={`${food.preyGrams.join('–')} g`} value={food.prey} />}
         <Cell
           title="Weight"
-          detail={weighed ?? (plan ? 'Log a weigh-in to see what size to feed' : undefined)}
+          detail={weighed ?? (plan ? 'Log a weight to see what size to feed' : undefined)}
           value={weight ? `${weight.grams} g` : undefined}
           onClick={p.onWeigh}
           chevron

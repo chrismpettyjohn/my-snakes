@@ -19,6 +19,7 @@ export function SnakeRow(p: {
   onToggle: () => void;
   onLogged: () => void;
   onOpen: () => void;
+  onEdit: () => void;
   onPick: ZonesProps['onPick'];
   onActivity: (group: string) => void;
 }) {
@@ -50,7 +51,7 @@ export function SnakeRow(p: {
           </span>
           {!movable && <span className="sub">{p.homeName}</span>}
         </button>
-        <QuickLog snakeId={s.id} name={s.name} onLogged={p.onLogged} onWeigh={() => p.onActivity(WEIGHT_GROUP)} />
+        <QuickLog snakeId={s.id} name={s.name} onLogged={p.onLogged} onWeigh={() => p.onActivity(WEIGHT_GROUP)} onEdit={p.onEdit} />
       </div>
       {!collapsed && <Zones s={s} snake={p.snake} view={p.view} onPick={p.onPick} onOpen={p.onOpen} onActivity={p.onActivity} />}
     </section>

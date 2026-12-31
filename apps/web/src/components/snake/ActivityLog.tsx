@@ -1,16 +1,16 @@
 import {DateCell} from './DateCell';
 import {sdk} from '../../lib/client';
 import {QUICK_LOG} from './QuickLog';
-import {LOG_STYLE} from '../../lib/art';
 import {LogRows, useLogs} from './logs';
 import {monthSpan} from '../../lib/format';
 import {LoadCell} from '../../lib/LoadError';
 import {useState, type FormEvent} from 'react';
+import {LOG_STYLE, LogIcon} from '../../lib/art';
 import {parseGrams, WeightCell} from './WeightCell';
 import {toastDone, toastError, useAction} from '../../lib/toast';
 import {addDays, midnight, onDay, toLocalInput, weekOf} from '../../lib/date';
 import {isFutureLog, type CreateLogInput, type LogEventType} from '@snake/shared';
-import {Accordion, Cell, Icon, ListSection, PillButton, vars, WeekStrip} from '@ex-operato/design-kit';
+import {Accordion, Cell, Icon, ListSection, PillButton, WeekStrip} from '@ex-operato/design-kit';
 
 export const ADD_ACTIVITY_FORM = 'add-activity';
 const ADDABLE = QUICK_LOG.flatMap(g => g.items);
@@ -72,7 +72,7 @@ export function ActivityLog(p: {snakeId: string; initialDay?: Date; onAdd: (day:
 }
 
 export function AddActivityForm(p: {day: Date; type?: LogEventType; snakeId: string; snakeName: string; onAdded: (at: Date) => void}) {
-  const [type, setType] = useState<LogEventType>(p.type ?? ADDABLE[0]!.type);
+  const [type, setType] = useState<LogEventType>(p.type ?? ADDABLE[0]!);
   const [weight, setWeight] = useState('');
   const [when, setWhen] = useState(() => toLocalInput(onDay(p.day)));
   const [picking, setPicking] = useState(false);
@@ -100,16 +100,12 @@ export function AddActivityForm(p: {day: Date; type?: LogEventType; snakeId: str
         <ListSection title={p.snakeName}>
           {ADDABLE.map(it => (
             <Cell
-              key={it.type}
-              aria-pressed={type === it.type}
-              onClick={() => setType(it.type)}
-              lead={
-                <span className="log-ic" style={vars({'--c': LOG_STYLE[it.type].color})}>
-                  {LOG_STYLE[it.type].emoji}
-                </span>
-              }
-              title={it.label}
-              checked={type === it.type}
+              key={it}
+              aria-pressed={type === it}
+              onClick={() => setType(it)}
+              lead={<LogIcon type={it} />}
+              title={LOG_STYLE[it].label}
+              checked={type === it}
             />
           ))}
         </ListSection>

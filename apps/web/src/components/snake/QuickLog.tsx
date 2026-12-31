@@ -1,48 +1,38 @@
 import {sdk} from '../../lib/client';
 import {LOG_STYLE} from '../../lib/art';
+import {LOG_GLYPH} from '../../lib/icons';
 import {MenuFit} from '../../lib/MenuFit';
 import type {LogEventType} from '@snake/shared';
 import {toastDone, useAction} from '../../lib/toast';
-import {Fragment, useEffect, useEffectEvent, useRef, useState} from 'react';
-import {Icon, IconButton, Menu, MenuItem, MenuLabel} from '@ex-operato/design-kit';
-
-export type LogItem = {label: string; type: LogEventType};
+import {Fragment, useEffect, useEffectEvent, useRef, useState, type ReactNode} from 'react';
+import {Icon, IconButton, Menu, MenuItem, MenuLabel, MenuSeparator} from '@ex-operato/design-kit';
 
 export const WEIGHT_GROUP = 'Weight';
 
-export const QUICK_LOG: {group: string; emoji: string; items: LogItem[]}[] = [
+export const QUICK_LOG: {group: string; icon: () => ReactNode; items: LogEventType[]}[] = [
   {
     group: 'Food',
-    emoji: '🍽️',
-    items: [
-      {label: 'Ate', type: 'ate'},
-      {label: 'Refused', type: 'refused'},
-      {label: 'Offered', type: 'offered'},
-    ],
+    icon: LOG_GLYPH.utensils,
+    items: ['ate', 'offered', 'refused'],
   },
   {
     group: 'Waste',
-    emoji: '💩',
-    items: [
-      {label: 'Pooped', type: 'poop'},
-      {label: 'Urates', type: 'urates'},
-    ],
+    icon: LOG_GLYPH.poop,
+    items: ['shed', 'poop', 'urates'],
   },
-  {group: 'Body', emoji: '✨', items: [{label: 'Shed', type: 'shed'}]},
-  {group: WEIGHT_GROUP, emoji: '⚖️', items: [{label: 'Weigh-in', type: 'weight'}]},
   {
     group: 'Cleanup',
-    emoji: '🧽',
-    items: [
-      {label: 'Water changed', type: 'water'},
-      {label: 'Cleanup performed', type: 'cleaning'},
-    ],
+    icon: LOG_GLYPH.spray,
+    items: ['water', 'cleaning'],
   },
+  {group: WEIGHT_GROUP, icon: LOG_GLYPH.weight, items: ['weight']},
 ];
+
+const MENU_GROUPS = QUICK_LOG.filter(g => g.group !== WEIGHT_GROUP);
 
 const CONFIRM_MS = 650;
 
-export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => void; onWeigh: () => void}) {
+export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => void; onWeigh: () => void; onEdit: () => void}) {
   const [group, setGroup] = useState<string | null>(null);
   const {busy, run} = useAction();
   const [done, setDone] = useState<LogEventType | null>(null);
@@ -67,16 +57,11 @@ export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => voi
       p.onLogged?.();
     });
 
-  const item = (it: LogItem) =>
-    it.type === 'weight' ? (
-      <MenuItem key={it.type} disabled={locked} icon={LOG_STYLE.weight.emoji} onSelect={p.onWeigh}>
-        {it.label}…
-      </MenuItem>
-    ) : (
-      <MenuItem key={it.type} keepOpen disabled={locked} icon={done === it.type ? '✓' : LOG_STYLE[it.type].emoji} onSelect={() => void log(it.type)}>
-        {it.label}
-      </MenuItem>
-    );
+  const item = (type: LogEventType) => (
+    <MenuItem key={type} keepOpen disabled={locked} icon={done === type ? Icon.check() : LOG_STYLE[type].icon()} onSelect={() => void log(type)}>
+      {LOG_STYLE[type].label}
+    </MenuItem>
+  );
 
   return (
     <span className="log-menu" onPointerDown={e => e.stopPropagation()}>
@@ -87,7 +72,7 @@ export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => voi
           return (
             <IconButton
               size={36}
-              label={`Log for ${p.name}`}
+              label={`Options for ${p.name}`}
               aria-haspopup="menu"
               aria-expanded={t.open}
               onClick={() => {
@@ -101,30 +86,34 @@ export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => voi
         }}
       >
         <MenuFit />
+        <MenuLabel>Tools</MenuLabel>
+        <MenuItem disabled={locked} icon={LOG_GLYPH.pencil()} onSelect={p.onEdit}>
+          Edit
+        </MenuItem>
+        <MenuItem disabled={locked} icon={LOG_GLYPH.weight()} onSelect={p.onWeigh}>
+          Weight
+        </MenuItem>
+        <MenuSeparator />
         <MenuLabel>Activity Log</MenuLabel>
-        {QUICK_LOG.map(g =>
-          g.items.length === 1 ? (
-            item(g.items[0]!)
-          ) : (
-            <Fragment key={g.group}>
-              <MenuItem
-                keepOpen
-                className="log-group-head"
-                icon={g.emoji}
-                aria-expanded={group === g.group}
-                onSelect={() => setGroup(group === g.group ? null : g.group)}
-              >
-                {g.group}
-                {Icon.chevron()}
-              </MenuItem>
-              {group === g.group && (
-                <div className="log-group-items" role="group" aria-label={g.group}>
-                  {g.items.map(item)}
-                </div>
-              )}
-            </Fragment>
-          ),
-        )}
+        {MENU_GROUPS.map(g => (
+          <Fragment key={g.group}>
+            <MenuItem
+              keepOpen
+              className="log-group-head"
+              icon={g.icon()}
+              aria-expanded={group === g.group}
+              onSelect={() => setGroup(group === g.group ? null : g.group)}
+            >
+              {g.group}
+              {Icon.chevron()}
+            </MenuItem>
+            {group === g.group && (
+              <div className="log-group-items" role="group" aria-label={g.group}>
+                {g.items.map(item)}
+              </div>
+            )}
+          </Fragment>
+        ))}
       </Menu>
     </span>
   );

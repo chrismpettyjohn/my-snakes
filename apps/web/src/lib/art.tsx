@@ -1,3 +1,6 @@
+import {LOG_GLYPH} from './icons';
+import type {ReactNode} from 'react';
+import {vars} from '@ex-operato/design-kit';
 import {findSpecies, type LogEventType, type Snake, type SnakeAvatar} from '@snake/shared';
 
 interface Palette {
@@ -83,18 +86,27 @@ export function AnimatedSnake(p: {avatar: SnakeAvatar; size?: number; sad?: bool
   );
 }
 
-export const LOG_STYLE: Record<LogEventType, {emoji: string; label: string; color: string}> = {
-  offered: {emoji: '⏳', label: 'Offered', color: '#5e5ce6'},
-  ate: {emoji: '🐭', label: 'Ate', color: '#ff9f0a'},
-  refused: {emoji: '🙅', label: 'Refused', color: '#ff453a'},
-  shed: {emoji: '✨', label: 'Shed', color: '#bf5af2'},
-  poop: {emoji: '💩', label: 'Pooped', color: '#a2845e'},
-  urates: {emoji: '🤍', label: 'Urates', color: '#98989d'},
-  water: {emoji: '💧', label: 'Water changed', color: '#0a84ff'},
-  cleaning: {emoji: '🫧', label: 'Cleaned', color: '#64d2ff'},
-  weight: {emoji: '⚖️', label: 'Weighed', color: '#30d158'},
-  note: {emoji: '📝', label: 'Note', color: '#ffd60a'},
+export const LOG_STYLE: Record<LogEventType, {icon: () => ReactNode; label: string; color: string}> = {
+  offered: {icon: LOG_GLYPH.hourglass, label: 'Offered', color: '#5e5ce6'},
+  ate: {icon: LOG_GLYPH.mouse, label: 'Consumed', color: '#ff9f0a'},
+  refused: {icon: LOG_GLYPH.refused, label: 'Refused', color: '#ff453a'},
+  shed: {icon: LOG_GLYPH.sparkles, label: 'Shed', color: '#bf5af2'},
+  poop: {icon: LOG_GLYPH.poop, label: 'Poop', color: '#a2845e'},
+  urates: {icon: LOG_GLYPH.urates, label: 'Urates', color: '#98989d'},
+  water: {icon: LOG_GLYPH.droplet, label: 'Water', color: '#0a84ff'},
+  cleaning: {icon: LOG_GLYPH.spray, label: 'Soil Check', color: '#30b0c7'},
+  weight: {icon: LOG_GLYPH.weight, label: 'Weight', color: '#30d158'},
+  note: {icon: LOG_GLYPH.note, label: 'Note', color: '#d9a400'},
 };
+
+export function LogIcon(p: {type: LogEventType}) {
+  const {icon, color} = LOG_STYLE[p.type];
+  return (
+    <span className="log-ic" style={vars({'--c': color})}>
+      {icon()}
+    </span>
+  );
+}
 
 export function EmptyScene() {
   return (

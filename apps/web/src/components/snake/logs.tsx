@@ -2,10 +2,10 @@ import {sdk} from '../../lib/client';
 import {dayKey} from '../../lib/date';
 import {clock} from '../../lib/format';
 import {useMemo, useState} from 'react';
-import {LOG_STYLE} from '../../lib/art';
 import type {SnakeLog} from '@snake/shared';
+import {LOG_STYLE, LogIcon} from '../../lib/art';
 import {toastDone, useAction} from '../../lib/toast';
-import {CellContent, SwipeRow, useResource, vars} from '@ex-operato/design-kit';
+import {CellContent, SwipeRow, useResource} from '@ex-operato/design-kit';
 
 export function useLogs(p: {of: 'homes' | 'snakes'; id: string; from: Date; to: Date; keep?: (l: SnakeLog) => boolean}) {
   const from = p.from.getTime();
@@ -66,16 +66,5 @@ export function LogRows(p: {logs: SnakeLog[]; name?: (l: SnakeLog) => string | u
 function LogLine(p: {log: SnakeLog; name?: string}) {
   const st = LOG_STYLE[p.log.type];
   const detail = [p.log.value != null ? `${p.log.value} g` : null, p.log.notes].filter(Boolean);
-  return (
-    <CellContent
-      lead={
-        <span className="log-ic" style={vars({'--c': st.color})}>
-          {st.emoji}
-        </span>
-      }
-      title={[st.label, ...detail].join(' · ')}
-      detail={p.name}
-      value={clock(p.log.at)}
-    />
-  );
+  return <CellContent lead={<LogIcon type={p.log.type} />} title={[st.label, ...detail].join(' · ')} detail={p.name} value={clock(p.log.at)} />;
 }

@@ -99,7 +99,7 @@ const ACTIVITY: {label: string; style: LogEventType; at: (l: LastLog) => string 
     label: 'Waste',
     style: 'poop',
     at: l => latest(l.poop, l.urates),
-    sub: (l, at) => `${at === l.poop ? 'Pooped' : 'Urates'} · ${day(at)}`,
+    sub: (l, at) => `${LOG_STYLE[at === l.poop ? 'poop' : 'urates'].label} · ${day(at)}`,
   },
   {label: 'Cleanup', style: 'cleaning', at: l => l.cleaning, sub: (_, at) => day(at)},
 ];
@@ -123,8 +123,7 @@ function ActivityCard(p: {a: (typeof ACTIVITY)[number]; s: SnakeStatus; onOpen: 
   return (
     <Stat
       className="activity-stat"
-      icon={st.emoji}
-      softIcon
+      icon={st.icon()}
       color={late ? undefined : st.color}
       tone={late ? 'warn' : undefined}
       value={at ? since(at) : undefined}

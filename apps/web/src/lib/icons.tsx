@@ -28,6 +28,82 @@ export const ZONE_GLYPH: Record<SensorRole, typeof KitIcon.bulb> = {
     ),
 };
 
+export const LOG_GLYPH = {
+  utensils: () =>
+    svgIcon(
+      <>
+        <path d="M4 3v6a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2V3M7.5 3v18M19 14V3a4.5 4.5 0 0 0-4 4.5V12a2 2 0 0 0 2 2zm0 0v7" />
+      </>,
+    ),
+  mouse: () =>
+    svgIcon(
+      <>
+        <path d="M13 21H4a2 2 0 0 1 0-4h12M13.2 17a3 3 0 0 0-2.2-5M16 8.5h.01" />
+        <path d="M16.8 3.4a3 3 0 1 1 3.3 4.9l1.8 2.6a1.5 1.5 0 0 1-1.5 2.1l-2.9-.5a3 3 0 0 0-3.5 3" />
+        <path d="M17 4.5a3 3 0 1 0-5.2 2A7 7 0 0 0 4 13.5 4 4 0 0 0 8 17" />
+      </>,
+    ),
+  refused: () =>
+    svgIcon(
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="m5.7 5.7 12.6 12.6" />
+      </>,
+    ),
+  hourglass: () =>
+    svgIcon(
+      <>
+        <path d="M6 3h12M6 21h12M7.5 3v3.5c0 2.5 4.5 3.7 4.5 5.5 0-1.8 4.5-3 4.5-5.5V3M7.5 21v-3.5c0-2.5 4.5-3.7 4.5-5.5 0 1.8 4.5 3 4.5 5.5V21" />
+      </>,
+    ),
+  sparkles: () =>
+    svgIcon(
+      <>
+        <path d="M10.5 5c.8 4.6 2.4 6.2 7 7-4.6.8-6.2 2.4-7 7-.8-4.6-2.4-6.2-7-7 4.6-.8 6.2-2.4 7-7zM19 3v4M21 5h-4" />
+      </>,
+    ),
+  poop: () =>
+    svgIcon(
+      <>
+        <path d="M11.5 3c.4 2-3.5 2.3-3.5 5a2.4 2.4 0 0 0-1 4.6A3.8 3.8 0 0 0 6.8 20h10.4a3.8 3.8 0 0 0-.2-7.4A2.4 2.4 0 0 0 16 8c0-2.8-1.5-4.4-4.5-5zM8 8h4.5M7 12.6h6.5" />
+      </>,
+    ),
+  urates: () =>
+    svgIcon(
+      <>
+        <circle cx="8.5" cy="14.5" r="4.5" />
+        <circle cx="17.5" cy="16" r="3" />
+        <circle cx="15" cy="7" r="3" />
+      </>,
+    ),
+  spray: () =>
+    svgIcon(
+      <>
+        <path d="M9 9h5a3 3 0 0 1 3 3v8a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-8a3 3 0 0 1 3-3zM9 9V6M14 9V6M7 3h7v3H7zM14 4.5h2M19.5 3v.01M19.5 6v.01M6 14h11" />
+      </>,
+    ),
+  weight: () =>
+    svgIcon(
+      <>
+        <circle cx="12" cy="5.5" r="2.5" />
+        <path d="M7 8h10a2 2 0 0 1 1.9 1.5l2.4 9A2 2 0 0 1 19.4 21H4.6a2 2 0 0 1-1.9-2.5l2.4-9A2 2 0 0 1 7 8z" />
+      </>,
+    ),
+  note: () =>
+    svgIcon(
+      <>
+        <path d="M14 3H7a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5v-12zM9 12h6M9 16h4" />
+      </>,
+    ),
+  pencil: () =>
+    svgIcon(
+      <>
+        <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4" />
+      </>,
+    ),
+  droplet: KitIcon.droplet,
+};
+
 export const PERSON_GLYPH = () =>
   svgIcon(
     <>

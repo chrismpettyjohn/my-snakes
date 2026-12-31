@@ -51,7 +51,7 @@ export default function Snakes() {
       void refetchSnakes();
     },
   });
-  const openSnake = (id: string) => {
+  const openSnake = (id: string, page = '') => {
     setParams(
       prev => {
         prev.set('snake', id);
@@ -59,7 +59,7 @@ export default function Snakes() {
       },
       {replace: true},
     );
-    nav(`/snakes/${id}`);
+    nav(`/snakes/${id}${page}`);
   };
   const focusRow = (id: string) => rowsEl.current?.querySelector<HTMLElement>(`.snake-row[data-id="${id}"] .snake-toggle`)?.focus();
 
@@ -90,6 +90,7 @@ export default function Snakes() {
             onToggle={() => toggle(s.id)}
             onLogged={() => void refetchStatus()}
             onOpen={() => openSnake(s.id)}
+            onEdit={() => openSnake(s.id, '/edit')}
             onPick={role => pickZone({s, role})}
             onActivity={group => setActivity({id: s.id, group})}
           />
