@@ -1,7 +1,6 @@
 import {acting} from './acting';
-import {selectHome, useHome} from './home';
 import {logout, useAuth, badgeText, useIsAdmin, useUnread} from './client';
-import {Avatar, Menu, MenuHeader, MenuItem, MenuLabel, MenuSeparator, MenuTrigger} from '@ex-operato/design-kit';
+import {Avatar, Menu, MenuHeader, MenuItem, MenuSeparator, MenuTrigger} from '@ex-operato/design-kit';
 
 function CountBadge(p: {count: number; onAvatar?: boolean}) {
   return (
@@ -15,7 +14,6 @@ export function UserMenu() {
   const u = useAuth(s => s.me);
   const unread = useUnread(s => s.count);
   const isAdmin = useIsAdmin();
-  const {homes, homeId, showAll} = useHome();
   if (!u) return null;
   return (
     <Menu
@@ -33,17 +31,6 @@ export function UserMenu() {
       )}
     >
       <MenuHeader title={u.displayName} detail={u.email} />
-      {homes.length > 1 && (
-        <>
-          <MenuLabel>Collections</MenuLabel>
-          {homes.map(h => (
-            <MenuItem key={h.id} checked={!showAll && h.id === homeId} onSelect={() => selectHome(h.id)}>
-              {h.name}
-            </MenuItem>
-          ))}
-          <MenuSeparator />
-        </>
-      )}
       <MenuItem href="/notifications" className="menu-count">
         Notifications
         {!!unread && <CountBadge count={unread} />}
