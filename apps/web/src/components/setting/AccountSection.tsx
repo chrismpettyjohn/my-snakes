@@ -3,8 +3,8 @@ import {useAction} from '../../lib/toast';
 import {PASSWORD_MIN} from '@snake/shared';
 import {SettingSection} from './SettingSection';
 import {PERSON_GLYPH, TILE} from '../../lib/icons';
-import {Avatar, Cell, ListSection, Sheet} from '@ex-operato/design-kit';
 import {changePassword, forgotPassword, useAuth} from '../../lib/client';
+import {Avatar, Cell, formField, ListSection, Sheet} from '@ex-operato/design-kit';
 
 function ChangePasswordSheet(p: {open: boolean; onClose: () => void}) {
   const {busy, run} = useAction();
@@ -17,9 +17,9 @@ function ChangePasswordSheet(p: {open: boolean; onClose: () => void}) {
   const submit = (form: HTMLFormElement) =>
     run(async () => {
       const data = new FormData(form);
-      const password = String(data.get('password'));
-      if (password !== String(data.get('confirm'))) throw new Error('The new passwords don’t match.');
-      await changePassword({current: String(data.get('current')), password});
+      const password = formField(data, 'password');
+      if (password !== formField(data, 'confirm')) throw new Error('The new passwords don’t match.');
+      await changePassword({current: formField(data, 'current'), password});
       form.reset();
       setDone(true);
     });

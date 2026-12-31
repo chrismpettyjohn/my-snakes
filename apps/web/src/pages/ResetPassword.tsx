@@ -2,9 +2,9 @@ import {refetchHomes} from '../lib/home';
 import {PASSWORD_MIN} from '@snake/shared';
 import {resetPassword} from '../lib/client';
 import {toastDone, useAction} from '../lib/toast';
-import {AuthCard, Field} from '@ex-operato/design-kit';
 import {Link, useLocation, useSearchParams} from 'wouter';
-import {AuthCardLogo, AuthForm, field} from '../components/auth/AuthForm';
+import {AuthCard, Field, formField} from '@ex-operato/design-kit';
+import {AuthCardLogo, AuthForm} from '../components/auth/AuthForm';
 
 export default function ResetPassword() {
   const [, nav] = useLocation();
@@ -14,8 +14,8 @@ export default function ResetPassword() {
 
   const submit = (data: FormData) =>
     run(async () => {
-      const password = field(data, 'password');
-      if (password !== field(data, 'confirm')) throw new Error('The passwords don’t match.');
+      const password = formField(data, 'password');
+      if (password !== formField(data, 'confirm')) throw new Error('The passwords don’t match.');
       await resetPassword(token, password);
       toastDone('Password changed');
       await refetchHomes();
@@ -25,7 +25,7 @@ export default function ResetPassword() {
   if (!token)
     return (
       <AuthCard logo={<AuthCardLogo />} title="Link Not Valid" lede="This link is missing its code. Ask for a new one.">
-        <div className="auth-links">
+        <div className="dk-auth-links">
           <Link href="/forgot-password">Send a new link</Link>
         </div>
       </AuthCard>

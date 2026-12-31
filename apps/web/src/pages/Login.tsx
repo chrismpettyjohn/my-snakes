@@ -1,10 +1,10 @@
 import {useAction} from '../lib/toast';
 import {refetchHomes} from '../lib/home';
 import {SIGNUP_DISABLED} from '../config';
-import {Field} from '@ex-operato/design-kit';
 import {signIn, useAuth} from '../lib/client';
 import {Link, Redirect, useLocation} from 'wouter';
-import {AuthForm, LabelWithLink, field} from '../components/auth/AuthForm';
+import {AuthForm} from '../components/auth/AuthForm';
+import {Field, formField, LabelWithLink} from '@ex-operato/design-kit';
 
 export default function Login() {
   const [, nav] = useLocation();
@@ -14,7 +14,7 @@ export default function Login() {
 
   const submit = (data: FormData) =>
     run(async () => {
-      await signIn({email: field(data, 'email'), password: field(data, 'password')});
+      await signIn({email: formField(data, 'email'), password: formField(data, 'password')});
       await refetchHomes();
       nav('/dashboard', {replace: true});
     });

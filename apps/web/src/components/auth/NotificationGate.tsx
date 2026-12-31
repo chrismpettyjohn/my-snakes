@@ -1,9 +1,8 @@
 import {AuthCardLogo} from './AuthForm';
 import {useAction} from '../../lib/toast';
 import {refetchHomes} from '../../lib/home';
-import {LoadError} from '../../lib/LoadError';
 import {useEffect, type ReactNode} from 'react';
-import {AuthCard, Button, useResource} from '@ex-operato/design-kit';
+import {AuthCard, Button, useResource, LoadError} from '@ex-operato/design-kit';
 import {enablePush, ensureMe, isIos, logout, sdk, syncPush, usePush, useRealtime} from '../../lib/client';
 
 function lede(support: ReturnType<typeof usePush.getState>['support']): ReactNode {
@@ -48,7 +47,7 @@ export function NotificationGate(p: {children: ReactNode}) {
           Turn On Notifications
         </Button>
       )}
-      <div className="auth-links">
+      <div className="dk-auth-links">
         <a
           href="/login"
           onClick={e => {

@@ -2,8 +2,8 @@ import {Link} from 'wouter';
 import {useState} from 'react';
 import {useAction} from '../lib/toast';
 import {forgotPassword} from '../lib/client';
-import {AuthCard, Field} from '@ex-operato/design-kit';
-import {AuthForm, field} from '../components/auth/AuthForm';
+import {AuthForm} from '../components/auth/AuthForm';
+import {AuthCard, Field, formField} from '@ex-operato/design-kit';
 
 function SentCheck() {
   return (
@@ -22,7 +22,7 @@ export default function ForgotPassword() {
 
   const submit = (data: FormData) =>
     run(async () => {
-      const email = field(data, 'email');
+      const email = formField(data, 'email');
       await forgotPassword(email);
       setSentTo(email);
     });
@@ -34,7 +34,7 @@ export default function ForgotPassword() {
         title="Check Your Email"
         lede={`If ${sentTo} has a MySnakes account, we've sent it a link to set a password. The link works for an hour.`}
       >
-        <div className="auth-links">
+        <div className="dk-auth-links">
           <Link href="/login">Back to sign in</Link>
         </div>
       </AuthCard>

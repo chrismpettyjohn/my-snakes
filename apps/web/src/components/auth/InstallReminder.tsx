@@ -1,6 +1,6 @@
-import {useEffect, useState, type ReactNode} from 'react';
+import {useState, type ReactNode} from 'react';
 import {Button, Icon, IconButton, Sheet, SheetHero, storage} from '@ex-operato/design-kit';
-import {installPlatform, isStandalone, useInstallPrompt, type InstallPlatform} from '../../lib/client';
+import {installPlatform, useInstallPrompt, useStandalone, type InstallPlatform} from '../../lib/client';
 
 const DISMISSED_KEY = 'snake.install-dismissed';
 
@@ -57,17 +57,6 @@ const STEPS: Record<InstallPlatform, ReactNode[]> = {
     <>Install MySnakes from there</>,
   ],
 };
-
-function useStandalone() {
-  const [standalone, setStandalone] = useState(isStandalone);
-  useEffect(() => {
-    const media = window.matchMedia('(display-mode: standalone)');
-    const update = () => setStandalone(isStandalone());
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
-  return standalone;
-}
 
 export function InstallReminder() {
   const standalone = useStandalone();

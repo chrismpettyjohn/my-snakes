@@ -1,5 +1,5 @@
+import {storage} from '@ex-operato/design-kit';
 import type {LoginAsResponse} from '@snake/shared';
-import {storage} from '@ex-operato/api-kit/client';
 
 const ACTING_KEY = 'snake.acting';
 const prefixFor = (id: string) => `snake.as.${id}`;

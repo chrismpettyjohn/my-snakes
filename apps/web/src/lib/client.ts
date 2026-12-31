@@ -3,7 +3,7 @@ import {createSdk, type AppMe} from '@snake/shared';
 import {createClient} from '@ex-operato/api-kit/client';
 import {acting, leaveActing, STORAGE_PREFIX} from './acting';
 
-export {badgeText, installPlatform, isIos, isStandalone, type InstallPlatform} from '@ex-operato/api-kit/client';
+export {badgeText, installPlatform, isIos, onNotificationTap, useStandalone, type InstallPlatform} from '@ex-operato/api-kit/client';
 
 const client = createClient({
   apiUrl: API_URL,
@@ -31,6 +31,7 @@ export const {
   fetchInbox,
   markRead,
   markAllRead,
+  clearInbox,
 } = client;
 
 export const sdk = createSdk(client.api);

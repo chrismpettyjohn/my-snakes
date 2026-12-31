@@ -1,10 +1,10 @@
 import {useAction} from '../lib/toast';
 import {refetchHomes} from '../lib/home';
 import {PASSWORD_MIN} from '@snake/shared';
-import {Field} from '@ex-operato/design-kit';
 import {register, useAuth} from '../lib/client';
 import {Link, Redirect, useLocation} from 'wouter';
-import {AuthForm, field} from '../components/auth/AuthForm';
+import {AuthForm} from '../components/auth/AuthForm';
+import {Field, formField} from '@ex-operato/design-kit';
 
 export default function Register() {
   const [, nav] = useLocation();
@@ -14,7 +14,7 @@ export default function Register() {
 
   const submit = (data: FormData) =>
     run(async () => {
-      await register({email: field(data, 'email'), displayName: field(data, 'name').trim(), password: field(data, 'password')});
+      await register({email: formField(data, 'email'), displayName: formField(data, 'name').trim(), password: formField(data, 'password')});
       await refetchHomes();
       nav('/dashboard', {replace: true});
     });
