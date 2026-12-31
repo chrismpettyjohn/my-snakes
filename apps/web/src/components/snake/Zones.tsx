@@ -111,7 +111,7 @@ function ActivityCard(p: {a: (typeof ACTIVITY)[number]; s: SnakeStatus; onOpen: 
   const offered = food ? uneatenOffer(p.s.lastLog) : null;
   const due = food ? planFor(p.s)?.schedule?.dueInDays : null;
   const late = !(food && openOffer(p.s.lastLog)) && due != null && due < 0;
-  const tried = offered && `Last tried ${ago(offered)}`;
+  const tried = offered && `Tried ${ago(offered)}`;
   const sub = late ? (
     <>
       <span className="overdue">{dueShort(due)}</span>
