@@ -1,5 +1,5 @@
 import {acting} from './acting';
-import {selectAll, selectHome, useHome} from './home';
+import {selectHome, useHome} from './home';
 import {logout, useAuth, badgeText, useIsAdmin, useUnread} from './client';
 import {Avatar, Menu, MenuHeader, MenuItem, MenuLabel, MenuSeparator, MenuTrigger} from '@ex-operato/design-kit';
 
@@ -41,9 +41,6 @@ export function UserMenu() {
               {h.name}
             </MenuItem>
           ))}
-          <MenuItem checked={showAll} onSelect={selectAll}>
-            All collections
-          </MenuItem>
           <MenuSeparator />
         </>
       )}
