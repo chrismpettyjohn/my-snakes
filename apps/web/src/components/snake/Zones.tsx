@@ -123,8 +123,8 @@ function ActivityCard(p: {a: ActivityStat; s: SnakeStatus; onOpen: () => void}) 
 
 export type View = 'full' | 'compact' | 'activity';
 export const VIEWS: {id: View; label: string; icon: () => ReactNode}[] = [
-  {id: 'full', label: 'Full', icon: Icon.rows},
-  {id: 'compact', label: 'Compact', icon: Icon.grid},
+  {id: 'full', label: 'Overview', icon: Icon.rows},
+  {id: 'compact', label: 'Zones', icon: Icon.grid},
   {id: 'activity', label: 'Activity', icon: Icon.clock},
 ];
 export const isView = (v: string): v is View => VIEWS.some(x => x.id === v);
