@@ -42,7 +42,9 @@ export function SnakeRow(p: {
           aria-keyshortcuts={movable ? 'ArrowUp ArrowDown' : undefined}
           onClick={e => {
             if (reorder.wasDragged()) return;
-            if ((e.target as Element).closest('.name')) p.onOpen();
+            const target = e.target as Element;
+            if (target.closest('.name')) p.onOpen();
+            else if (target.closest('.dk-badge')) p.onActivity(WEIGHT_GROUP);
             else p.onToggle();
           }}
           onKeyDown={e => movable && reorder.keyMove(e, s.id, p.onMoved)}

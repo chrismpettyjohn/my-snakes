@@ -100,6 +100,7 @@
 }
 .snake-name .dk-badge {
   flex: none;
+  cursor: pointer;
 }
 .snake-name .name {
   font-family: var(--dk-font-display);
