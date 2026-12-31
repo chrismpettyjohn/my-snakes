@@ -4,9 +4,8 @@ import {sdk} from '../../lib/client';
 import {DeviceTile} from '../../lib/icons';
 import type {AdminDeviceState} from '@snake/shared';
 import {AdminList} from '../../components/admin/AdminList';
-import {Badge, Cell, MenuItem} from '@ex-operato/design-kit';
 import type {Filter} from '../../components/admin/FilterMenu';
-import {OptionsMenu} from '../../components/setting/OptionsMenu';
+import {Badge, Cell, MenuItem, OptionsMenu} from '@ex-operato/design-kit';
 
 const STATE: Record<AdminDeviceState, {label: string; tone?: 'warn' | 'bad'}> = {
   connected: {label: 'Connected'},

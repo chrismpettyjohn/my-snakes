@@ -8,9 +8,6 @@
   --stat-avg: var(--dk-purple);
   --stat-hi: var(--dk-red);
 }
-.muted {
-  color: var(--dk-text-2);
-}
 .log-group-items {
   margin: 2px 0 4px 18px;
   padding-left: 6px;
@@ -280,59 +277,8 @@
   --actions-height: calc(68px + env(safe-area-inset-bottom, 0px));
   padding-bottom: var(--actions-height);
 }
-.edit-snake .date-panel {
+.edit-snake .dk-date-panel {
   scroll-margin-bottom: calc(var(--actions-height) + 12px);
-}
-.confirm-alert .dk-sheet {
-  width: min(320px, calc(100% - 48px));
-  margin: auto;
-  border-radius: 34px;
-  background: color-mix(in srgb, var(--dk-surface) 78%, transparent);
-  box-shadow:
-    inset 0 0 0 0.5px rgb(255 255 255 / 0.35),
-    0 12px 48px rgb(0 0 0 / 0.2);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
-}
-.confirm-alert .dk-sheet[open] {
-  animation-name: dk-sheet-in;
-}
-.confirm-alert .dk-sheet-bar {
-  display: block;
-  min-height: 0;
-  padding: 24px 30px 18px;
-}
-.confirm-alert .dk-sheet-bar h2 {
-  margin: 0;
-  font: inherit;
-  letter-spacing: inherit;
-  text-align: left;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-.confirm-alert .dk-sheet-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 16px 16px;
-}
-.confirm-alert .dk-sheet-body button {
-  flex: none;
-  height: 48px;
-  border: 0;
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--dk-text) 10%, transparent);
-  color: var(--dk-text);
-  font: inherit;
-  font-weight: 600;
-  letter-spacing: inherit;
-  cursor: pointer;
-}
-.confirm-alert .dk-sheet-body button:active {
-  background: color-mix(in srgb, var(--dk-text) 18%, transparent);
-}
-.confirm-alert .dk-sheet-body button.danger {
-  color: var(--dk-red);
 }
 .edit-snake .form-actions {
   position: fixed;
@@ -544,12 +490,6 @@
   color: inherit;
   text-align: left;
   text-overflow: ellipsis;
-}
-.dk-badge.ok {
-  color: var(--dk-good-text);
-}
-.dk-badge.bad {
-  color: var(--dk-bad-text);
 }
 .dk-stat.empty .dk-stat-sub,
 .device-head {
@@ -803,34 +743,6 @@
   text-align: center;
   font-size: 13px;
 }
-.avatar-wrap {
-  position: relative;
-  display: inline-flex;
-}
-.count-badge {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--dk-red);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 20px;
-  text-align: center;
-  flex: none;
-}
-.count-badge.on-avatar {
-  position: absolute;
-  top: -6px;
-  right: -8px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  font-size: 11px;
-  line-height: 18px;
-  box-shadow: 0 0 0 2px var(--dk-surface);
-}
 .notification-dot {
   width: 8px;
   height: 8px;
@@ -909,7 +821,6 @@
   color: var(--dk-text-2);
   cursor: text;
 }
-.weight-field::after,
 .weight-field::after {
   content: '';
 }
@@ -924,109 +835,6 @@
 .unit-field input::-webkit-inner-spin-button {
   appearance: none;
   margin: 0;
-}
-.date-field {
-  position: relative;
-}
-.dk-cell + .date-field::before,
-.date-field + .dk-cell::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 16px;
-  z-index: 2;
-  height: 0.5px;
-  background: var(--dk-hairline);
-}
-.date-value {
-  color: var(--dk-tint);
-  font-variant-numeric: tabular-nums;
-}
-.date-panel {
-  padding: 4px 8px 8px;
-  border-top: 0.5px solid var(--dk-hairline);
-  user-select: none;
-  -webkit-user-select: none;
-  animation: dk-fade-in 0.12s ease-out;
-}
-.date-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  margin: 0 auto 0 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--dk-text);
-  font: inherit;
-  font-weight: 600;
-}
-button.date-title {
-  cursor: pointer;
-}
-.date-title .dk-chev {
-  width: 14px;
-  height: 14px;
-  color: var(--dk-tint);
-}
-.date-days {
-  grid-template-rows: repeat(6, 34px);
-}
-.date-days .dk-cal-day {
-  justify-content: center;
-}
-.date-days .dk-cal-day:not(:disabled):hover .dk-cal-num {
-  box-shadow: 0 0 0 2px var(--dk-fill);
-}
-.date-options {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 4px 6px 8px;
-}
-.date-option {
-  min-height: 44px;
-  border: 0;
-  border-radius: var(--dk-radius-md);
-  background: var(--dk-fill);
-  color: var(--dk-text);
-  font: inherit;
-  cursor: pointer;
-}
-.date-option.today {
-  color: var(--dk-tint);
-  font-weight: 600;
-}
-.date-option[aria-checked='true'] {
-  background: var(--dk-text);
-  color: var(--dk-surface);
-  font-weight: 600;
-}
-.date-option:disabled {
-  color: var(--dk-text-3);
-  cursor: default;
-}
-.date-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  margin-top: 6px;
-  padding: 0 10px;
-  border-top: 0.5px solid var(--dk-hairline);
-}
-.date-foot input {
-  border: 0;
-  outline: none;
-  background: none;
-  color: var(--dk-tint);
-  font: inherit;
-  text-align: right;
-}
-.date-foot input::-webkit-calendar-picker-indicator {
-  display: none;
 }
 .dk-sheet-body > form.snake-form:last-child > section.dk-list-section:last-of-type {
   margin-bottom: 32px;
@@ -1139,13 +947,6 @@ button.date-title {
 .log-group-head[aria-expanded='true'] .dk-chev {
   transform: rotate(90deg);
 }
-.menu-count .dk-menu-item-text {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
 .dk-cell.notification {
   align-items: flex-start;
 }
@@ -1201,26 +1002,8 @@ button.date-title {
   overflow-x: auto;
 }
 
-.dk-group:empty {
-  display: none;
-}
-
-.dk-group:has(.dk-menu-pop) {
-  overflow: visible;
-}
-
-.options-menu {
-  display: contents;
-}
-
 .dk-menu-item.menu-sync {
   color: var(--dk-green);
-}
-
-.dk-menu-item svg {
-  display: block;
-  width: 18px;
-  height: 18px;
 }
 
 .menu-spin {
@@ -1330,47 +1113,6 @@ button.date-title {
   color: var(--dk-warn-text);
 }
 
-.log-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 260px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  overflow: hidden;
-  font: inherit;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-transform: none;
-  color: var(--dk-text-2);
-  background: var(--dk-fill);
-}
-
-.log-filter.on {
-  color: var(--dk-tint);
-  background: color-mix(in srgb, var(--dk-tint) 14%, transparent);
-}
-
-.log-filter .dk-chev {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  color: inherit;
-  transform: rotate(90deg);
-}
-
-.dk-auth-card:has(.auth-form) {
-  max-width: 480px;
-}
-.auth-form {
-  display: grid;
-  gap: 12px;
-  width: 100%;
-  text-align: left;
-}
-.dk-auth-card > p + .auth-form {
-  margin-top: 24px;
-}
 .dk-auth-logo:has(.sent-check) {
   animation: none;
   filter: none;
@@ -1420,35 +1162,6 @@ button.date-title {
     animation: none;
     stroke-dashoffset: 0;
   }
-}
-.auth-label-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-}
-.auth-label-row a {
-  font-size: var(--dk-text-sm);
-}
-.auth-actions {
-  display: grid;
-  width: 100%;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 12px;
-}
-.auth-actions.single {
-  grid-template-columns: 1fr;
-}
-.auth-actions .dk-btn {
-  margin-top: 0;
-}
-.auth-links {
-  display: grid;
-  gap: 8px;
-  margin-top: 16px;
-  text-align: center;
-  font-size: 15px;
 }
 #root {
   display: flex;
@@ -1548,14 +1261,6 @@ body:has(.edit-snake .form-actions) .install-banner {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-@media (max-width: 480px) {
-  .auth-actions {
-    grid-template-columns: 1fr;
-  }
-  .auth-actions > :last-child {
-    order: -1;
-  }
-}
 body:has(.edit-snake .form-actions) > .toast-host {
   --toast-inset-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
 }
@@ -1639,14 +1344,6 @@ body:has(.edit-snake .form-actions) > .toast-host {
 
 button.renamable {
   min-height: 28px;
-}
-
-.dk-menu-pop {
-  scroll-margin: 8px;
-}
-.dk-menu-pop.up {
-  top: auto;
-  bottom: calc(100% + 6px);
 }
 
 @media (max-width: 640px) {
@@ -1742,14 +1439,9 @@ button.renamable {
   flex-wrap: wrap;
   gap: 8px;
 }
-.admin-filter-row .log-filter {
+.admin-filter-row .dk-filter-btn {
   padding: 5px 12px;
   font-size: 14px;
-}
-.scope-clear svg {
-  display: block;
-  width: 12px;
-  height: 12px;
 }
 .job-run {
   display: flex;

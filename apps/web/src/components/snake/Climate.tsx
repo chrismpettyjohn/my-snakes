@@ -1,7 +1,7 @@
 import {sdk} from '../../lib/client';
 import {HOUR, LineChart, type Line} from './LineChart';
 import {useMemo, useState, type ReactNode} from 'react';
-import {Accordion, AccordionGroup, ListSection, Segmented, useResource, useStoredState} from '@ex-operato/design-kit';
+import {Accordion, AccordionGroup, ListSection, Segmented, useResource, useStoredState, cx} from '@ex-operato/design-kit';
 import {
   CLIMATE_RANGES,
   CLIMATE_WINDOW,
@@ -62,7 +62,7 @@ export function Climate(p: {
   if (isolated) {
     const set = points(roles[0]!, 'setpoint_f');
     if (set.length)
-      temp.push({key: 'setpoint', label: 'Setpoint', color: 'var(--text-2)', dashed: true, points: set, now: reading(roles[0]!, 'setpointF')});
+      temp.push({key: 'setpoint', label: 'Setpoint', color: 'var(--dk-text-2)', dashed: true, points: set, now: reading(roles[0]!, 'setpointF')});
   }
   const rh = lines('humidity', 'humidity');
   const power = isolated ? lines('power_pct', 'powerPct').map(l => ({...l, label: 'Heater power'})) : [];
@@ -78,7 +78,7 @@ export function Climate(p: {
 
   const panel = (key: string, label: string, has: boolean, chart: () => ReactNode) => (
     <Accordion key={key} label={label} open={p.openFirst !== false && key === DEFAULT_OPEN} onToggle={onToggle(key)}>
-      <div className={`climate ${data.loading ? 'loading' : ''}`} aria-busy={data.loading}>
+      <div className={cx('climate', data.loading && 'loading')} aria-busy={data.loading}>
         <Segmented label="Range" value={range} options={CLIMATE_RANGES} onChange={setRange} />
         {data.error && !data.loading ? (
           <p className="chart-empty muted" role="alert">

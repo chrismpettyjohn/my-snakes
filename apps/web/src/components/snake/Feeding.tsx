@@ -18,7 +18,7 @@ export function Feeding(p: {s: SnakeStatus; onWeigh: () => void; onEdit: () => v
         value={offered ? `Offered ${ago(offered)}` : due != null && <span className={late ? 'dk-tone-warn' : undefined}>{dueText(due)}</span>}
       >
         {!plan && !p.s.species && <Cell title="Species" detail="Add a species to see a feeding guide" onClick={p.onEdit} chevron />}
-        {!plan && p.s.species && <Cell title={<span className="muted">No feeding guide for this species</span>} />}
+        {!plan && p.s.species && <Cell title={<span className="dk-quiet">No feeding guide for this species</span>} />}
         {plan && !schedule && <Cell title="Schedule" detail="Add a birthday to see how often to feed" onClick={p.onEdit} chevron />}
         {schedule && hatchDate && (
           <>

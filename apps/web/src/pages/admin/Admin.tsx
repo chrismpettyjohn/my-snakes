@@ -5,11 +5,11 @@ import UsersPage from './Users';
 import SnakesPage from './Snakes';
 import DevicesPage from './Devices';
 import CollectionsPage from './Collections';
-import {UserMenu} from '../../lib/UserMenu';
+import {AppNavbar} from '../../lib/AppNavbar';
 import {CrashGuard} from '../../lib/CrashGuard';
 import {Redirect, Route, Switch, useLocation} from 'wouter';
+import {Container, cx, Scroller} from '@ex-operato/design-kit';
 import {ensureMe, useAuth, useIsAdmin, useRealtime} from '../../lib/client';
-import {Brand, Container, cx, Navbar, Scroller} from '@ex-operato/design-kit';
 
 const SECTIONS = [
   {path: '/admin/users', label: 'Users'},
@@ -29,9 +29,7 @@ export default function Admin() {
   if (!isAdmin) return <Redirect to="/dashboard" replace />;
   return (
     <>
-      <Navbar tone="tinted" brand={<Brand href="/dashboard" mark={<img src="/logo.png" alt="" />} name="MySnakes" />}>
-        <UserMenu />
-      </Navbar>
+      <AppNavbar />
       <Container>
         <nav aria-label="Admin">
           <Scroller className="admin-nav">

@@ -1,6 +1,5 @@
 import {sdk} from '../lib/client';
 import {EmptyScene} from '../lib/art';
-import {LoadError} from '../lib/LoadError';
 import {useEffect, useRef, useState} from 'react';
 import {currentHomeId, useHome} from '../lib/home';
 import {useLocation, useSearchParams} from 'wouter';
@@ -14,8 +13,8 @@ import {ZonePicker} from '../components/snake/ZonePicker';
 import {useCollapsed} from '../components/snake/useCollapsed';
 import {ActivitySheet} from '../components/snake/ActivitySheet';
 import type {ZonePick} from '../components/snake/useSensorLink';
-import {Button, EmptyState, Sheet} from '@ex-operato/design-kit';
 import {CollectionSheet} from '../components/snake/CollectionSheet';
+import {Button, EmptyState, Sheet, LoadError, cx} from '@ex-operato/design-kit';
 
 const NONE: NonNullable<ReturnType<typeof useSnakes>['status']> = [];
 
@@ -80,7 +79,7 @@ export function Snakes({view, onView, onCollection}: {view: View; onView: (view:
         </EmptyState>
       )}
 
-      <div className={`rows ${view}-view`} ref={rowsEl}>
+      <div className={cx('rows', `${view}-view`)} ref={rowsEl}>
         {reorder.rows.map(s => (
           <SnakeRow
             key={s.id}

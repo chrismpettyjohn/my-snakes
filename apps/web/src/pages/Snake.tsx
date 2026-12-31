@@ -1,6 +1,5 @@
 import {useLocation} from 'wouter';
 import {SnakePic} from '../lib/art';
-import {LoadError} from '../lib/LoadError';
 import {sdk, useRealtime} from '../lib/client';
 import {useLayoutEffect, useState} from 'react';
 import {ZoneList} from '../components/snake/Zones';
@@ -11,7 +10,7 @@ import {ZonePicker} from '../components/snake/ZonePicker';
 import type {LogEventType, SensorRole} from '@snake/shared';
 import {LevelDetails} from '../components/snake/LevelDetails';
 import {ActivityLog, AddActivityForm, ADD_ACTIVITY_FORM} from '../components/snake/ActivityLog';
-import {AccordionGroup, Alert, Icon, ListSection, Sheet, SheetHero, useResource} from '@ex-operato/design-kit';
+import {AccordionGroup, Alert, Icon, ListSection, Sheet, SheetHero, useResource, LoadError} from '@ex-operato/design-kit';
 
 async function load(id: string) {
   const snake = await sdk.snakes.get(id);
@@ -34,7 +33,12 @@ export default function SnakePage(p: {id: string}) {
     window.scrollTo({top: 0, behavior: 'instant'});
   }, []);
 
-  if (!data) return error ? <LoadError title="Couldn't load this snake" busy={loading} onRetry={refetch} back /> : null;
+  if (!data)
+    return error ? (
+      <LoadError title="Couldn't load this snake" busy={loading} onRetry={refetch}>
+        <a href="/dashboard">Back to snakes</a>
+      </LoadError>
+    ) : null;
   const {snake, status: s} = data;
   const edit = `/snakes/${s.id}/edit`;
 

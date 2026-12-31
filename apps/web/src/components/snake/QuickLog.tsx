@@ -1,7 +1,6 @@
 import {sdk} from '../../lib/client';
 import {LOG_STYLE} from '../../lib/art';
 import {LOG_GLYPH} from '../../lib/icons';
-import {MenuFit} from '../../lib/MenuFit';
 import type {LogEventType} from '@snake/shared';
 import {toastDone, useAction} from '../../lib/toast';
 import {Fragment, useEffect, useEffectEvent, useRef, useState, type ReactNode} from 'react';
@@ -85,7 +84,6 @@ export function QuickLog(p: {snakeId: string; name: string; onLogged?: () => voi
           );
         }}
       >
-        <MenuFit />
         <MenuLabel>Tools</MenuLabel>
         <MenuItem disabled={locked} icon={LOG_GLYPH.pencil()} onSelect={p.onEdit}>
           Edit

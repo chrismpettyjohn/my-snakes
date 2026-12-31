@@ -5,15 +5,13 @@ import {useHome} from '../../lib/home';
 import {DeviceHead} from './DeviceHead';
 import {DeviceMenu} from './DeviceMenu';
 import {ChannelCell} from './ChannelCell';
-import {OptionsMenu} from './OptionsMenu';
 import {FormSheet} from '../../lib/toast';
 import type {Devices} from './useDevices';
 import {ago, plural} from '../../lib/format';
-import {LoadCell} from '../../lib/LoadError';
 import {SettingSection} from './SettingSection';
 import {DEVICE_GLYPH, TILE} from '../../lib/icons';
 import {GOVEE_CHANNEL, type SetGoveeKeyInput} from '@snake/shared';
-import {Badge, Cell, formValue, Icon, IconTile, MenuItem, MenuSeparator} from '@ex-operato/design-kit';
+import {Badge, Cell, confirmAction, formValue, Icon, IconTile, MenuItem, MenuSeparator, LoadCell, OptionsMenu} from '@ex-operato/design-kit';
 
 export function GoveeSection(p: {devices: Devices}) {
   const {homeId, isOwner} = useHome();
@@ -30,12 +28,16 @@ export function GoveeSection(p: {devices: Devices}) {
     void refetch();
     throw new Error(fresh.govee.lastError);
   };
+  const disconnect = async () => {
+    const message = 'Disconnect Govee? Its sensors stop updating.';
+    if (await confirmAction({message, action: 'Disconnect'})) void run(sdk.govee.disconnect, 'Govee disconnected');
+  };
   const accountMenu = (
     <OptionsMenu label="Govee options">
       <MenuItem onSelect={() => run(syncGovee, 'Govee synced')}>Sync Now</MenuItem>
       <MenuItem onSelect={() => setEditing(true)}>Replace API Key</MenuItem>
       <MenuSeparator />
-      <MenuItem danger onSelect={() => confirm('Disconnect Govee?') && run(sdk.govee.disconnect, 'Govee disconnected')}>
+      <MenuItem danger onSelect={disconnect}>
         Disconnect Govee
       </MenuItem>
     </OptionsMenu>
@@ -86,7 +88,7 @@ export function GoveeSection(p: {devices: Devices}) {
             Connect Govee Account…
           </Cell>
         ) : (
-          <Cell title={<span className="muted">Not connected</span>} />
+          <Cell title={<span className="dk-quiet">Not connected</span>} />
         )}
       </SettingSection>
 

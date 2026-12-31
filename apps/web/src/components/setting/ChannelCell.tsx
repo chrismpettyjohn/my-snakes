@@ -2,7 +2,7 @@ import type {ReactNode} from 'react';
 import {sdk} from '../../lib/client';
 import {SnakePic} from '../../lib/art';
 import type {Devices} from './useDevices';
-import {CellContent} from '@ex-operato/design-kit';
+import {CellContent, confirmAction} from '@ex-operato/design-kit';
 import {ROLE_LABEL, rolesFor, type Device, type DeviceChannel, type SensorRole} from '@snake/shared';
 
 const optionValue = (snakeId: string, role: SensorRole | null) => `${snakeId}|${role ?? ''}`;
@@ -30,10 +30,11 @@ export function ChannelCell(p: {d: Device; c: DeviceChannel; devices: Devices; t
           <select
             value={linked ? optionValue(linked.id, p.c.role) : ''}
             disabled={busy}
-            onChange={e => {
-              const names = [linked?.name, ...sharers].filter(Boolean).join(', ');
-              if (shared && !confirm(`This sensor is linked to ${names}. Changing it here unlinks all of them. Continue?`)) return;
+            onChange={async e => {
               const [snakeId, role] = e.currentTarget.value.split('|');
+              const names = [linked?.name, ...sharers].filter(Boolean).join(', ');
+              const message = `This sensor is linked to ${names}. Changing it here unlinks all of them.`;
+              if (shared && !(await confirmAction({message, action: 'Change Sensor'}))) return;
               void assign(snakeId || null, (role || null) as SensorRole | null);
             }}
           >

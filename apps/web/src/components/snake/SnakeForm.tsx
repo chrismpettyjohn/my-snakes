@@ -1,13 +1,11 @@
-import {DateCell} from './DateCell';
 import {sdk} from '../../lib/client';
 import {SpeciesCells} from './SpeciesCells';
 import {currentHomeId} from '../../lib/home';
 import {LevelSections} from './LevelSections';
 import {SnakePicPicker} from './SnakePicPicker';
-import {ConfirmAlert} from '../../lib/ConfirmAlert';
 import {useEffect, useState, type FormEvent} from 'react';
 import {toastDone, toastError, useAction} from '../../lib/toast';
-import {Button, Cell, ListSection, Segmented} from '@ex-operato/design-kit';
+import {Button, Cell, ListSection, Segmented, DateCell, confirmAction} from '@ex-operato/design-kit';
 import {levelOverrides, levelsFor, type Gender, type Level, type Snake, type UpsertSnakeInput} from '@snake/shared';
 
 const GENDERS = [
@@ -32,7 +30,6 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
   const [section, setSection] = useState<string | null>(null);
   const isOpen = (id: string) => section === id;
   const toggle = (id: string, open: boolean) => setSection(now => (open ? id : now === id ? null : now));
-  const [deleting, setDeleting] = useState(false);
   const {busy, run} = useAction();
 
   const current = JSON.stringify([name, species, gender, birthday, overrides, pic]);
@@ -66,9 +63,11 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
     });
   }
 
-  function remove() {
+  async function remove() {
     if (!snake) return;
-    void run(async () => {
+    const message = `Delete ${snake.name} and its history? This can't be undone.`;
+    if (!(await confirmAction({message, action: 'Delete'}))) return;
+    await run(async () => {
       await sdk.snakes.remove(snake.id);
       toastDone(`${snake.name} deleted`);
       p.onDone(true);
@@ -114,7 +113,7 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
 
       <div className="form-actions">
         {snake && (
-          <Button variant="danger" block disabled={busy} onClick={() => setDeleting(true)}>
+          <Button variant="danger" block disabled={busy} onClick={() => void remove()}>
             Delete Snake
           </Button>
         )}
@@ -122,15 +121,6 @@ export function SnakeForm(p: {snake?: Snake; onDone: (deleted?: boolean) => void
           {snake ? 'Save' : 'Add Snake'}
         </Button>
       </div>
-      {snake && (
-        <ConfirmAlert
-          open={deleting}
-          message={`Delete ${snake.name} and its history? This can't be undone.`}
-          action="Delete"
-          onConfirm={remove}
-          onClose={() => setDeleting(false)}
-        />
-      )}
     </form>
   );
 }

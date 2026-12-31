@@ -4,10 +4,9 @@ import {sdk} from '../../lib/client';
 import {useHome} from '../../lib/home';
 import {SensorGroup} from './SensorGroup';
 import {ZONE_GLYPH} from '../../lib/icons';
-import {LoadCell} from '../../lib/LoadError';
 import {ROLE_KIND, ROLE_LABEL, type DeviceList} from '@snake/shared';
 import {isLinked, useSensorLink, type Sensor, type ZonePick} from './useSensorLink';
-import {AccordionGroup, Cell, ListSection, Sheet, SheetHero, useResource, vars} from '@ex-operato/design-kit';
+import {AccordionGroup, Cell, ListSection, Sheet, SheetHero, useResource, vars, LoadCell} from '@ex-operato/design-kit';
 
 type DevicesResource = {data: DeviceList | undefined; error: unknown; refetch: () => Promise<unknown>};
 

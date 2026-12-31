@@ -1,8 +1,7 @@
 import {useState} from 'react';
 import {sdk} from '../../lib/client';
-import {LoadCell} from '../../lib/LoadError';
 import type {AdminNameKind, AdminRef} from '@snake/shared';
-import {Cell, Icon, ListSection, SearchField, Sheet, useResource} from '@ex-operato/design-kit';
+import {Cell, FilterButton, ListSection, SearchField, Sheet, useResource, LoadCell} from '@ex-operato/design-kit';
 
 export type Scope = AdminNameKind;
 type SearchableScope = Exclude<Scope, 'snake'>;
@@ -40,18 +39,16 @@ export function ScopeFilter(p: {scope: Scope; value: string | null; onChange: (v
   const {data} = useResource(value, id => sdk.admin.name(scope, id).catch(() => null));
   if (value)
     return (
-      <button type="button" className="log-filter on" aria-label={`Remove ${LABEL[scope]} filter`} onClick={() => p.onChange(undefined)}>
+      <FilterButton on clear aria-label={`Remove ${LABEL[scope]} filter`} onClick={() => p.onChange(undefined)}>
         {LABEL[scope]}: {data ? data.name : data === null ? 'Not found' : '…'}
-        <span className="scope-clear">{Icon.close()}</span>
-      </button>
+      </FilterButton>
     );
   if (scope === 'snake') return null;
   return (
     <>
-      <button type="button" className="log-filter" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <FilterButton aria-haspopup="dialog" onClick={() => setOpen(true)}>
         {LABEL[scope]}
-        {Icon.chevron()}
-      </button>
+      </FilterButton>
       {open && (
         <Picker
           scope={scope}

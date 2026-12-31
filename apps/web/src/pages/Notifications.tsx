@@ -1,20 +1,16 @@
+import {useEffect} from 'react';
 import {ago} from '../lib/format';
 import {useLocation} from 'wouter';
-import {useEffect, useState} from 'react';
-import {LoadCell} from '../lib/LoadError';
-import {ConfirmAlert} from '../lib/ConfirmAlert';
 import {toastDone, useAction} from '../lib/toast';
 import type {UserNotification} from '@snake/shared';
-import {OptionsMenu} from '../components/setting/OptionsMenu';
-import {sdk, useRealtime, fetchInbox, markAllRead, markRead, setUnread} from '../lib/client';
-import {Cell, Icon, IconButton, ListSection, MenuItem, PageHead, useResource} from '@ex-operato/design-kit';
+import {clearInbox, useRealtime, fetchInbox, markAllRead, markRead, setUnread} from '../lib/client';
+import {Cell, Icon, IconButton, ListSection, MenuItem, PageHead, useResource, LoadCell, OptionsMenu, confirmAction, cx} from '@ex-operato/design-kit';
 
 export default function Notifications() {
   const [, nav] = useLocation();
   const {data: inbox, error, mutate, refetch} = useResource(fetchInbox);
   useRealtime('notifications', () => void refetch());
   const {busy, run} = useAction();
-  const [deleting, setDeleting] = useState(false);
   const unreadNow = inbox?.unread;
   useEffect(() => {
     if (unreadNow !== undefined) setUnread(unreadNow);
@@ -42,12 +38,14 @@ export default function Notifications() {
       toastDone('All notifications marked as read');
       showRead(() => true);
     });
-  const clearAll = () =>
-    run(async () => {
-      await sdk.notifications.clear();
+  const clearAll = async () => {
+    if (!(await confirmAction({message: "Delete all notifications? This can't be undone.", action: 'Delete'}))) return;
+    await run(async () => {
+      await clearInbox();
       toastDone('Notifications deleted');
       mutate(() => ({items: [], unread: 0}));
     });
+  };
   const open = async (n: UserNotification) => {
     if (!n.readAt) await read(n);
     if (n.url) nav(n.url);
@@ -61,7 +59,7 @@ export default function Notifications() {
             <MenuItem disabled={busy || !unread} onSelect={() => void readAll()}>
               Mark as Read
             </MenuItem>
-            <MenuItem danger disabled={busy} onSelect={() => setDeleting(true)}>
+            <MenuItem danger disabled={busy} onSelect={() => void clearAll()}>
               Delete Notifications
             </MenuItem>
           </OptionsMenu>
@@ -74,7 +72,7 @@ export default function Notifications() {
           items.map(n => (
             <Cell
               key={n.id}
-              className={`notification ${n.readAt ? 'read' : 'unread'}`}
+              className={cx('notification', n.readAt ? 'read' : 'unread')}
               trailing={
                 !n.readAt && (
                   <IconButton label="Mark as read" disabled={busy} onClick={() => void read(n)}>
@@ -95,13 +93,6 @@ export default function Notifications() {
           <Cell detail="No notifications yet." />
         )}
       </ListSection>
-      <ConfirmAlert
-        open={deleting}
-        message="Delete all notifications? This can't be undone."
-        action="Delete"
-        onConfirm={() => void clearAll()}
-        onClose={() => setDeleting(false)}
-      />
     </>
   );
 }

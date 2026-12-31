@@ -1,12 +1,11 @@
 import {plural} from '../../lib/format';
 import {useAction} from '../../lib/toast';
-import {LoadCell} from '../../lib/LoadError';
 import type {AdminPage} from '@snake/shared';
 import {FilterMenu, type Filter} from './FilterMenu';
 import {ScopeFilter, type Scope} from './ScopeFilter';
 import {useFilters, type Params} from '../../lib/admin';
 import {useEffect, useState, type ReactNode} from 'react';
-import {Cell, ListSection, PageHead, SearchField, useResource} from '@ex-operato/design-kit';
+import {Cell, ListSection, PageHead, SearchField, useResource, LoadCell} from '@ex-operato/design-kit';
 
 const TYPING_MS = 250;
 

@@ -1,5 +1,4 @@
-import {MenuFit} from '../../lib/MenuFit';
-import {cx, Icon, Menu, MenuItem} from '@ex-operato/design-kit';
+import {FilterButton, Menu, MenuItem} from '@ex-operato/design-kit';
 
 export type Filter = {key: string; label: string; options: {value: string; label: string}[]};
 
@@ -19,20 +18,17 @@ export function FilterMenu(p: {filter: Filter; value: string | null; onChange: (
     <Menu
       minWidth={200}
       trigger={t => (
-        <button
-          type="button"
-          className={cx('log-filter', !!p.value && 'on')}
+        <FilterButton
+          on={!!p.value}
           aria-label={current ? `${label}: ${current.label}` : label}
           aria-haspopup="menu"
           aria-expanded={t.open}
           onClick={t.toggle}
         >
           {current?.label ?? p.value ?? label}
-          {Icon.chevron()}
-        </button>
+        </FilterButton>
       )}
     >
-      <MenuFit />
       <MenuItem checked={!p.value} onSelect={() => p.onChange(undefined)}>
         Any
       </MenuItem>

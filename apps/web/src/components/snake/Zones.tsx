@@ -3,7 +3,7 @@ import {LOG_STYLE} from '../../lib/art';
 import {rate, zoneHealth} from './health';
 import {ZONE_GLYPH} from '../../lib/icons';
 import {ago, dueShort, since} from '../../lib/format';
-import {Icon, Accordion, Cell, Stat, StatGrid, type StatState} from '@ex-operato/design-kit';
+import {Icon, Accordion, Cell, Stat, StatGrid, type StatState, cx} from '@ex-operato/design-kit';
 import {
   ROLE_LABEL,
   SENSOR_ROLES,
@@ -168,7 +168,7 @@ export function ZoneList(p: {s: SnakeStatus; snake?: Snake; onPick: (role: Senso
         return (
           <Cell
             key={role}
-            className={`zone-row ${role} ${z ? '' : 'empty'} ${z?.stale ? 'stale' : ''}`}
+            className={cx('zone-row', role, !z && 'empty', z?.stale && 'stale')}
             onClick={() => p.onPick(role)}
             lead={<span className="zone-ic">{ZONE_GLYPH[role]()}</span>}
             title={ROLE_LABEL[role]}

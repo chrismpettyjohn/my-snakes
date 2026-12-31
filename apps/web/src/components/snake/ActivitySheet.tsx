@@ -3,13 +3,12 @@ import {QUICK_LOG} from './QuickLog';
 import {LogRows, useLogs} from './logs';
 import {longDay} from '../../lib/format';
 import {useCallback, useState} from 'react';
-import {LoadCell} from '../../lib/LoadError';
 import {LOG_STYLE, LogIcon} from '../../lib/art';
 import {parseGrams, WeightCell} from './WeightCell';
 import {toastDone, useAction} from '../../lib/toast';
 import {addMonths, midnight, monthOf, onDay, sameDay} from '../../lib/date';
-import {Cell, ListSection, MonthCalendar, Sheet} from '@ex-operato/design-kit';
 import type {CreateLogInput, LogEventType, SnakeLog, SnakeStatus} from '@snake/shared';
+import {Cell, ListSection, MonthCalendar, Sheet, LoadCell} from '@ex-operato/design-kit';
 
 type Group = (typeof QUICK_LOG)[number];
 
@@ -63,7 +62,7 @@ function GroupLog(p: {snakeId: string; snakeName: string; group: Group; onChange
         ) : today.length ? (
           <LogRows logs={today} onDeleted={changed} />
         ) : (
-          <Cell title={<span className="muted">{logs.loading ? ' ' : 'Nothing logged'}</span>} />
+          <Cell title={<span className="dk-quiet">{logs.loading ? ' ' : 'Nothing logged'}</span>} />
         )}
       </ListSection>
       <form

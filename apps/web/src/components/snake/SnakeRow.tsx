@@ -1,8 +1,8 @@
 import {Zones} from './Zones';
 import {SnakePic} from '../../lib/art';
 import type {ComponentProps} from 'react';
-import {Badge} from '@ex-operato/design-kit';
 import type {useReorder} from './useReorder';
+import {Badge, cx} from '@ex-operato/design-kit';
 import {QuickLog, WEIGHT_GROUP} from './QuickLog';
 import {weighHealth, type SnakeStatus} from '@snake/shared';
 
@@ -26,9 +26,9 @@ export function SnakeRow(p: {
   const {s, collapsed, movable, reorder} = p;
   const weighed = weighHealth(s.weight);
   return (
-    <section data-id={s.id} className={`snake-row ${s.alerts.length ? 'alerting' : ''} ${reorder.dragId === s.id ? 'dragging' : ''}`}>
+    <section data-id={s.id} className={cx('snake-row', s.alerts.length > 0 && 'alerting', reorder.dragId === s.id && 'dragging')}>
       <div
-        className={`snake-head ${collapsed ? 'collapsed' : ''}`}
+        className={cx('snake-head', collapsed && 'collapsed')}
         onPointerDown={e => movable && reorder.press(e, s.id)}
         onContextMenu={e => reorder.dragId && e.preventDefault()}
       >

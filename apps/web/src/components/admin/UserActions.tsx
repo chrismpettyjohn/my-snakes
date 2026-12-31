@@ -1,13 +1,15 @@
-import {useState} from 'react';
 import {useLocation} from 'wouter';
 import {sdk} from '../../lib/client';
 import {plural} from '../../lib/format';
 import type {AdminUserDetail} from '@snake/shared';
-import {ConfirmAlert} from '../../lib/ConfirmAlert';
-import {Cell, ListSection} from '@ex-operato/design-kit';
 import {toastDone, type useAction} from '../../lib/toast';
+import {Cell, ListSection, confirmAction, type ConfirmQuestion} from '@ex-operato/design-kit';
 
-type Confirm = {message: string; action: string; run: () => Promise<unknown>};
+type Confirm = ConfirmQuestion & {run: () => Promise<unknown>};
+
+const ask = async (c: Confirm) => {
+  if (await confirmAction(c)) await c.run();
+};
 
 function deleteMessage(u: AdminUserDetail) {
   const base = `Delete ${u.displayName}? Their collections, snakes and devices are deleted for good.`;
@@ -21,7 +23,6 @@ export function UserActions(p: {user: AdminUserDetail; self: boolean; action: Re
   const {id} = u;
   const {busy, run} = p.action;
   const [, nav] = useLocation();
-  const [confirming, setConfirming] = useState<Confirm | null>(null);
   const act = (done: string, fn: () => Promise<unknown>) =>
     run(async () => {
       await fn();
@@ -56,45 +57,36 @@ export function UserActions(p: {user: AdminUserDetail; self: boolean; action: Re
   };
 
   return (
-    <>
-      <ListSection title="Manage" foot={self ? 'You can’t disable, demote or delete your own account.' : undefined}>
-        <Cell action disabled={busy} onClick={() => act('Password email requested', () => sdk.admin.sendPasswordEmail(id))}>
-          Send Password Email
-        </Cell>
-        <Cell action disabled={busy} onClick={() => setConfirming(signOut)}>
-          Sign Out Everywhere
-        </Cell>
-        {!self && (
-          <>
-            <Cell
-              action
-              disabled={busy}
-              onClick={() => (u.isAdmin ? void act('Admin removed', () => sdk.admin.setAdmin(id, {on: false})) : setConfirming(promote))}
-            >
-              {u.isAdmin ? 'Remove Admin' : 'Make Admin'}
+    <ListSection title="Manage" foot={self ? 'You can’t disable, demote or delete your own account.' : undefined}>
+      <Cell action disabled={busy} onClick={() => act('Password email requested', () => sdk.admin.sendPasswordEmail(id))}>
+        Send Password Email
+      </Cell>
+      <Cell action disabled={busy} onClick={() => ask(signOut)}>
+        Sign Out Everywhere
+      </Cell>
+      {!self && (
+        <>
+          <Cell
+            action
+            disabled={busy}
+            onClick={() => (u.isAdmin ? void act('Admin removed', () => sdk.admin.setAdmin(id, {on: false})) : ask(promote))}
+          >
+            {u.isAdmin ? 'Remove Admin' : 'Make Admin'}
+          </Cell>
+          {u.disabledAt ? (
+            <Cell action disabled={busy} onClick={() => act('Account enabled', () => sdk.admin.setDisabled(id, {on: false}))}>
+              Enable Account
             </Cell>
-            {u.disabledAt ? (
-              <Cell action disabled={busy} onClick={() => act('Account enabled', () => sdk.admin.setDisabled(id, {on: false}))}>
-                Enable Account
-              </Cell>
-            ) : (
-              <Cell action danger disabled={busy} onClick={() => setConfirming(disable)}>
-                Disable Account
-              </Cell>
-            )}
-            <Cell action danger disabled={busy} onClick={() => setConfirming(remove)}>
-              Delete User
+          ) : (
+            <Cell action danger disabled={busy} onClick={() => ask(disable)}>
+              Disable Account
             </Cell>
-          </>
-        )}
-      </ListSection>
-      <ConfirmAlert
-        open={!!confirming}
-        message={confirming?.message ?? ''}
-        action={confirming?.action ?? ''}
-        onConfirm={() => void confirming?.run()}
-        onClose={() => setConfirming(null)}
-      />
-    </>
+          )}
+          <Cell action danger disabled={busy} onClick={() => ask(remove)}>
+            Delete User
+          </Cell>
+        </>
+      )}
+    </ListSection>
   );
 }

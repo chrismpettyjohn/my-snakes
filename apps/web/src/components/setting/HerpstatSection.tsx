@@ -7,15 +7,14 @@ import {BridgeLogs} from './BridgeLogs';
 import {Fragment, useState} from 'react';
 import {ChannelCell} from './ChannelCell';
 import {FormSheet} from '../../lib/toast';
-import type {Device} from '@snake/shared';
 import type {Devices} from './useDevices';
 import {SyncMenuItem} from './SyncMenuItem';
-import {LoadCell} from '../../lib/LoadError';
 import {isOnline, updatedText} from './device';
+import {IPV4, type Device} from '@snake/shared';
 import {SettingSection} from './SettingSection';
 import {RawStatusSheet} from './RawStatusSheet';
 import {DEVICE_GLYPH, DeviceTile, TILE} from '../../lib/icons';
-import {Badge, Cell, formValue, MenuItem, MenuSeparator, StatusDot} from '@ex-operato/design-kit';
+import {Badge, Cell, formValue, MenuItem, MenuSeparator, StatusDot, LoadCell} from '@ex-operato/design-kit';
 
 const hardware = (d: Device) => [d.model, d.firmware && `v${d.firmware}`].filter(Boolean).join(' - ') || null;
 
@@ -96,7 +95,7 @@ export function HerpstatSection(p: {devices: Devices}) {
           </Fragment>
         ))}
         {!data && <LoadCell what="Herpstats" error={error} onRetry={refetch} />}
-        {data && !herpstats.length && <Cell title={<span className="muted">No Herpstats yet. Install a bridge to find them.</span>} />}
+        {data && !herpstats.length && <Cell title={<span className="dk-quiet">No Herpstats yet. Install a bridge to find them.</span>} />}
       </SettingSection>
 
       {activity && (
@@ -135,7 +134,7 @@ export function HerpstatSection(p: {devices: Devices}) {
             required
             inputMode="decimal"
             autoComplete="off"
-            pattern="^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$"
+            pattern={IPV4.source}
             title="An IPv4 address like 192.168.1.50"
             placeholder="IP Address"
             defaultValue={hostDevice?.host ?? ''}

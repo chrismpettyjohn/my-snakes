@@ -6,8 +6,8 @@ import {refetchHomes, useHome} from '../../lib/home';
 import {CollectionActivity} from './CollectionActivity';
 import {CollectionIconPicker} from './CollectionIconPicker';
 import {FormSheet, toastDone, toastError} from '../../lib/toast';
-import {Cell, formValue, ListSection} from '@ex-operato/design-kit';
 import {CollectionColor, CollectionIcon, type Snake} from '@snake/shared';
+import {Cell, confirmAction, formValue, ListSection} from '@ex-operato/design-kit';
 
 export function CollectionSheet(p: {open: boolean; snakes: Snake[]; onClose: () => void; onMoved: () => void; onLogChange: () => void}) {
   const {homes, homeId, current, isOwner} = useHome();
@@ -15,7 +15,7 @@ export function CollectionSheet(p: {open: boolean; snakes: Snake[]; onClose: () 
   const otherHomes = homes.filter(h => h.id !== homeId);
   async function move(snake: Snake, toId: string) {
     const to = otherHomes.find(h => h.id === toId);
-    if (!to || !confirm(`Move ${snake.name} to ${to.name}?`)) return false;
+    if (!to || !(await confirmAction({message: `Move ${snake.name} to ${to.name}?`, action: 'Move', danger: false}))) return false;
     await sdk.snakes.move(snake.id, {homeId: to.id});
     toastDone(`${snake.name} moved to ${to.name}`);
     p.onMoved();
@@ -76,7 +76,7 @@ export function CollectionSheet(p: {open: boolean; snakes: Snake[]; onClose: () 
                 </Cell>
               ))
             ) : (
-              <Cell title={<span className="muted">No snakes yet</span>} />
+              <Cell title={<span className="dk-quiet">No snakes yet</span>} />
             )}
           </ListSection>
         </>

@@ -50,9 +50,6 @@ export function createSdk(send: Send) {
       me: () => get<AppMe>('/auth/me'),
       endLoginAs: () => post<Ok>('/login-as/end'),
     },
-    notifications: {
-      clear: () => del<void>('/notifications'),
-    },
     homes: {
       list: () => get<Home[]>('/homes'),
       create: (input: CreateHomeInput) => post<Home>('/homes', input),

@@ -2,18 +2,30 @@ import {useState} from 'react';
 import {ago} from '../../lib/format';
 import {TILE} from '../../lib/icons';
 import {BridgeLogs} from './BridgeLogs';
-import {LoadCell} from '../../lib/LoadError';
 import {SettingSection} from './SettingSection';
 import {sdk, useRealtime} from '../../lib/client';
 import {toastDone, useAction} from '../../lib/toast';
 import type {Bridge, CreatedBridge} from '@snake/shared';
-import {ActionSheet, Cell, CopyCell, Icon, IconButton, IconTile, ListSection, Sheet, StatusDot, useResource} from '@ex-operato/design-kit';
+import {
+  Cell,
+  CopyCell,
+  Icon,
+  IconTile,
+  ListSection,
+  Sheet,
+  StatusDot,
+  useResource,
+  LoadCell,
+  confirmAction,
+  OptionsMenu,
+  MenuItem,
+  MenuSeparator,
+} from '@ex-operato/design-kit';
 
 export function BridgeSection(p: {onChange: () => void}) {
   const {data: bridges, error, refetch} = useResource(sdk.bridges.list);
   useRealtime('devices', () => void refetch());
   const [created, setCreated] = useState<CreatedBridge | null>(null);
-  const [menu, setMenu] = useState<Bridge | null>(null);
   const [logs, setLogs] = useState<Bridge | null>(null);
   const name = (b: Bridge) => b.hostname ?? 'New bridge';
   const {busy, run: act} = useAction();
@@ -22,13 +34,15 @@ export function BridgeSection(p: {onChange: () => void}) {
     act(async () => {
       setCreated(await sdk.bridges.create());
     });
-  const remove = (b: Bridge) =>
-    confirm(`Remove ${b.hostname ?? 'this bridge'}? Its Herpstats stop reporting until another bridge picks them up.`) &&
-    act(async () => {
+  const remove = async (b: Bridge) => {
+    const message = `Remove ${b.hostname ?? 'this bridge'}? Its Herpstats stop reporting until another bridge picks them up.`;
+    if (!(await confirmAction({message, action: 'Remove'}))) return;
+    await act(async () => {
       await sdk.bridges.remove(b.id);
       toastDone('Bridge removed');
       void refetch();
     });
+  };
 
   const scan = (b: Bridge) =>
     act(async () => {
@@ -63,9 +77,16 @@ export function BridgeSection(p: {onChange: () => void}) {
             title={name(b)}
             detail={!b.lastSeenAt ? 'Waiting for first check-in' : b.online ? 'Connected' : `Offline · last seen ${ago(b.lastSeenAt)}`}
             trailing={
-              <IconButton label={`${name(b)} options`} disabled={busy} onClick={() => setMenu(b)}>
-                {Icon.more()}
-              </IconButton>
+              <OptionsMenu label={`${name(b)} options`}>
+                <MenuItem disabled={busy} onSelect={() => scan(b)}>
+                  Scan for Herpstats
+                </MenuItem>
+                <MenuItem onSelect={() => setLogs(b)}>Logs</MenuItem>
+                <MenuSeparator />
+                <MenuItem danger disabled={busy} onSelect={() => void remove(b)}>
+                  Remove Bridge
+                </MenuItem>
+              </OptionsMenu>
             }
           />
         ))}
@@ -73,21 +94,6 @@ export function BridgeSection(p: {onChange: () => void}) {
           Install Bridge…
         </Cell>
       </SettingSection>
-
-      <ActionSheet
-        open={!!menu}
-        onClose={() => setMenu(null)}
-        title={menu ? name(menu) : undefined}
-        actions={
-          menu
-            ? [
-                {label: 'Scan for Herpstats', run: () => scan(menu)},
-                {label: 'Logs', run: () => setLogs(menu)},
-                {label: 'Remove Bridge', danger: true, run: () => remove(menu)},
-              ]
-            : []
-        }
-      />
 
       {logs && (
         <BridgeLogs

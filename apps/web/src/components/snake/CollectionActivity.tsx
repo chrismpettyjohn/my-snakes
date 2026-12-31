@@ -1,9 +1,8 @@
 import {useState} from 'react';
 import {LogRows, useLogs} from './logs';
 import {monthSpan} from '../../lib/format';
-import {LoadCell} from '../../lib/LoadError';
 import {addDays, addMonths, midnight, monthOf, weekOf} from '../../lib/date';
-import {Cell, cx, Icon, ListSection, MonthCalendar, PillButton, useStoredState, WeekStrip} from '@ex-operato/design-kit';
+import {Cell, cx, Icon, ListSection, MonthCalendar, PillButton, useStoredState, WeekStrip, LoadCell} from '@ex-operato/design-kit';
 
 const isSpan = (v: string): v is 'week' | 'month' => v === 'week' || v === 'month';
 
@@ -57,7 +56,7 @@ export function CollectionActivity(p: {homeId: string; names: Map<string, string
         ) : today.length ? (
           <LogRows logs={today} name={l => p.names.get(l.snakeId)} onDeleted={changed} />
         ) : (
-          <Cell title={<span className="muted">{logs.loading ? ' ' : 'No activity'}</span>} />
+          <Cell title={<span className="dk-quiet">{logs.loading ? ' ' : 'No activity'}</span>} />
         )}
       </ListSection>
     </div>

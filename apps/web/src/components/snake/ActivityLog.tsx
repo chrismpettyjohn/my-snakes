@@ -1,16 +1,14 @@
-import {DateCell} from './DateCell';
 import {sdk} from '../../lib/client';
 import {QUICK_LOG} from './QuickLog';
 import {LogRows, useLogs} from './logs';
 import {monthSpan} from '../../lib/format';
-import {LoadCell} from '../../lib/LoadError';
 import {useState, type FormEvent} from 'react';
 import {LOG_STYLE, LogIcon} from '../../lib/art';
 import {parseGrams, WeightCell} from './WeightCell';
 import {toastDone, toastError, useAction} from '../../lib/toast';
 import {addDays, midnight, onDay, toLocalInput, weekOf} from '../../lib/date';
 import {isFutureLog, type CreateLogInput, type LogEventType} from '@snake/shared';
-import {Accordion, Cell, Icon, ListSection, PillButton, WeekStrip} from '@ex-operato/design-kit';
+import {Accordion, Cell, Icon, ListSection, PillButton, WeekStrip, LoadCell, DateCell} from '@ex-operato/design-kit';
 
 export const ADD_ACTIVITY_FORM = 'add-activity';
 const ADDABLE = QUICK_LOG.flatMap(g => g.items);
@@ -61,7 +59,7 @@ export function ActivityLog(p: {snakeId: string; initialDay?: Date; onAdd: (day:
               aria-label="Add activity"
               disabled={logs.loading}
               onClick={add}
-              title={<span className="muted">{logs.loading ? ' ' : 'No activity'}</span>}
+              title={<span className="dk-quiet">{logs.loading ? ' ' : 'No activity'}</span>}
               trailing={<span className="activity-add">{Icon.plus()}</span>}
             />
           )}

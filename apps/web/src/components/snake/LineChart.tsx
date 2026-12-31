@@ -283,7 +283,7 @@ export function LineChart(p: {
           ))}
           {paths.map(l => (
             <g key={l.line.key} style={{color: l.line.color}}>
-              <path className={`chart-line ${l.line.dashed ? 'dashed' : ''}`} d={l.d} />
+              <path className={cx('chart-line', l.line.dashed && 'dashed')} d={l.d} />
               {l.dots.map(q => (
                 <circle key={q.t} className="chart-dot" cx={x(q.t)} cy={y(q.p.avg)} r={2.5} />
               ))}

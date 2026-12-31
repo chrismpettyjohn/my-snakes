@@ -1,5 +1,6 @@
 import {sdk} from '../../lib/client';
 import {plural} from '../../lib/format';
+import {confirmAction} from '@ex-operato/design-kit';
 import {toastDone, useAction} from '../../lib/toast';
 import {ROLE_LABEL, type Device, type DeviceChannel, type SensorRole, type Snake, type SnakeStatus} from '@snake/shared';
 
@@ -16,9 +17,11 @@ export function sharedText({s}: ZonePick, c: DeviceChannel) {
 const assign = ({d, c}: Sensor, snakeIds: string[], role: SensorRole | null) =>
   sdk.devices.assignSensor({deviceId: d.id, channel: c.channel, snakeIds, role: snakeIds.length ? role : null});
 
-function confirmTakeover(pick: ZonePick, {c}: Sensor) {
+async function confirmTakeover(pick: ZonePick, {c}: Sensor) {
   const shared = c.role !== pick.role && sharedText(pick, c);
-  return !shared || confirm(`${shared} as ${c.role ? ROLE_LABEL[c.role] : 'another zone'}. Using it here unlinks it there. Continue?`);
+  if (!shared) return true;
+  const message = `${shared} as ${c.role ? ROLE_LABEL[c.role] : 'another zone'}. Using it here unlinks it there.`;
+  return confirmAction({message, action: 'Use It Here'});
 }
 
 async function link({s, role}: ZonePick, sensor: Sensor) {
@@ -40,7 +43,7 @@ export function useSensorLink(p: {onFailed: () => void; onChange: () => void; on
 
   const choose = (pick: ZonePick, sensors: Sensor[], target: Sensor | null) =>
     run(async () => {
-      if (target && !confirmTakeover(pick, target)) return;
+      if (target && !(await confirmTakeover(pick, target))) return;
       const added = target && !isLinked(pick, target.c);
       try {
         if (added) await link(pick, target);

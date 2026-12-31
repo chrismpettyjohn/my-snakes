@@ -7,11 +7,10 @@ import SnakePage from './pages/Snake';
 import {trackHistory} from './lib/back';
 import Activity from './pages/Activity';
 import Settings from './pages/Settings';
-import {UserMenu} from './lib/UserMenu';
 import Register from './pages/Register';
 import {SIGNUP_DISABLED} from './config';
+import {AppNavbar} from './lib/AppNavbar';
 import Dashboard from './pages/Dashboard';
-import {LoadError} from './lib/LoadError';
 import EditSnake from './pages/EditSnake';
 import {CrashGuard} from './lib/CrashGuard';
 import {createRoot} from 'react-dom/client';
@@ -21,11 +20,11 @@ import ForgotPassword from './pages/ForgotPassword';
 import {Redirect, Route, Switch, useLocation} from 'wouter';
 import {ActingBanner} from './components/admin/ActingBanner';
 import {InstallReminder} from './components/auth/InstallReminder';
-import {ensureMe, start, useAuth, useRealtime} from './lib/client';
 import {NotificationGate} from './components/auth/NotificationGate';
-import {Brand, Container, interceptLinks, Navbar} from '@ex-operato/design-kit';
 import {refetchHomes, useHome, useHomesFailed, useHomesLoading} from './lib/home';
+import {ensureMe, onNotificationTap, start, useAuth, useRealtime} from './lib/client';
 import {Fragment, lazy, StrictMode, Suspense, useEffect, type ReactNode} from 'react';
+import {ConfirmHost, Container, interceptLinks, LoadError} from '@ex-operato/design-kit';
 
 const Admin = lazy(() => import('./pages/admin/Admin'));
 const Gate = acting ? Fragment : NotificationGate;
@@ -33,14 +32,7 @@ const Gate = acting ? Fragment : NotificationGate;
 function Links() {
   const [, navigate] = useLocation();
   useEffect(() => interceptLinks(navigate), [navigate]);
-  useEffect(() => {
-    const sw = navigator.serviceWorker as ServiceWorkerContainer | undefined;
-    const onMessage = (e: MessageEvent<{type?: string; url?: string} | null>) => {
-      if (e.data?.type === 'navigate' && e.data.url) navigate(e.data.url);
-    };
-    sw?.addEventListener('message', onMessage);
-    return () => sw?.removeEventListener('message', onMessage);
-  }, [navigate]);
+  useEffect(() => onNotificationTap(navigate), [navigate]);
   return null;
 }
 
@@ -56,9 +48,7 @@ function Layout(props: {children: ReactNode}) {
   return (
     <Gate>
       <ActingBanner />
-      <Navbar tone="tinted" brand={<Brand href="/dashboard" mark={<img src="/logo.png" alt="" />} name="MySnakes" />}>
-        <UserMenu />
-      </Navbar>
+      <AppNavbar />
       <Container>
         {failed && <LoadError title="Couldn't load your collections" busy={loading} onRetry={reload} />}
         {homeId && (
@@ -80,6 +70,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Links />
     <Toasts />
+    <ConfirmHost />
     <CrashGuard>
       <Switch>
         <Route path="/reset-password" component={ResetPassword} />

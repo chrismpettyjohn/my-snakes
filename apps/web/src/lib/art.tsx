@@ -1,6 +1,6 @@
 import {LOG_GLYPH} from './icons';
 import type {ReactNode} from 'react';
-import {vars} from '@ex-operato/design-kit';
+import {vars, cx} from '@ex-operato/design-kit';
 import {findSpecies, type LogEventType, type Snake, type SnakeAvatar} from '@snake/shared';
 
 interface Palette {
@@ -46,7 +46,7 @@ export function AnimatedSnake(p: {avatar: SnakeAvatar; size?: number; sad?: bool
   const c = PALETTES[p.avatar];
   const coil = 'M14 47 C14 37 50 37 50 47 C50 56 20 56 20 47 C20 41 43 41 43 46';
   return (
-    <svg className={`avatar ${p.className ?? ''}`} width={p.size ?? 56} height={p.size ?? 56} viewBox="0 0 64 64" aria-hidden="true">
+    <svg className={cx('avatar', p.className)} width={p.size ?? 56} height={p.size ?? 56} viewBox="0 0 64 64" aria-hidden="true">
       <circle cx="32" cy="32" r="32" fill={c.bg} />
       <ellipse cx="32" cy="55" rx="20" ry="3" fill="#000" opacity=".06" />
       <path d={coil} fill="none" stroke={c.body} strokeWidth="9" strokeLinecap="round" />
@@ -145,5 +145,5 @@ export function EmptyScene() {
 
 export function SnakePic(p: {s: Pic; size?: number; sad?: boolean; className?: string}) {
   if (!p.s.photo) return <AnimatedSnake avatar={avatarFor(p.s)} size={p.size} sad={p.sad} className={p.className} />;
-  return <img className={`avatar photo ${p.className ?? ''}`} src={p.s.photo} alt="" width={p.size ?? 56} height={p.size ?? 56} />;
+  return <img className={cx('avatar', 'photo', p.className)} src={p.s.photo} alt="" width={p.size ?? 56} height={p.size ?? 56} />;
 }

@@ -1,13 +1,11 @@
 import {useState} from 'react';
 import {TILE} from '../../lib/icons';
-import {OptionsMenu} from './OptionsMenu';
 import type {Member} from '@snake/shared';
-import {LoadCell} from '../../lib/LoadError';
 import {SettingSection} from './SettingSection';
 import {sdk, useAuth, useRealtime} from '../../lib/client';
 import {FormSheet, toastDone, useAction} from '../../lib/toast';
 import {currentHomeId, refetchHomes, useHome} from '../../lib/home';
-import {Avatar, Cell, formValue, Icon, MenuItem, useResource} from '@ex-operato/design-kit';
+import {Avatar, Cell, confirmAction, formValue, Icon, MenuItem, useResource, LoadCell, OptionsMenu} from '@ex-operato/design-kit';
 
 export function PeopleSection() {
   const {homeId, current, isOwner} = useHome();
@@ -17,12 +15,12 @@ export function PeopleSection() {
   const [adding, setAdding] = useState(false);
 
   const me = useAuth(s => s.me);
-  const removeMember = (m: Member) => {
+  const removeMember = async (m: Member) => {
     const leaving = m.id === me?.id;
-    const ask = leaving
+    const message = leaving
       ? `Leave ${current?.name}? You won't see its snakes unless you're added again.`
       : `Remove ${m.displayName} from ${current?.name}? They'll stop seeing its snakes and alerts.`;
-    if (!homeId || !confirm(ask)) return;
+    if (!homeId || !(await confirmAction({message, action: leaving ? 'Leave' : 'Remove'}))) return;
     return run(async () => {
       await sdk.homes.removeMember(homeId, m.id);
       toastDone(leaving ? `You left ${current?.name}` : `${m.displayName} removed`);

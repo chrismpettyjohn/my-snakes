@@ -1,11 +1,10 @@
 import {useLocation} from 'wouter';
 import {sdk} from '../../lib/client';
 import {plural} from '../../lib/format';
-import {COLLECTION_GLYPH} from '../../lib/icons';
+import {CollectionTile} from '../../lib/icons';
 import {yesNo} from '../../components/admin/FilterMenu';
 import {AdminList} from '../../components/admin/AdminList';
-import {OptionsMenu} from '../../components/setting/OptionsMenu';
-import {Icon, Cell, IconTile, MenuItem, MenuLabel} from '@ex-operato/design-kit';
+import {Cell, MenuItem, MenuLabel, OptionsMenu} from '@ex-operato/design-kit';
 
 const FILTERS = [yesNo('shared', 'Sharing', 'Shared', 'Not shared')];
 
@@ -22,7 +21,7 @@ export default function CollectionsPage() {
         <Cell
           key={c.id}
           href={`/admin/snakes?collection=${c.id}`}
-          lead={<IconTile color={c.color}>{(COLLECTION_GLYPH[c.icon] ?? Icon.house)()}</IconTile>}
+          lead={<CollectionTile icon={c.icon} color={c.color} />}
           title={c.name}
           detail={`${plural(c.snakes, 'snake')} · ${c.members.map(m => m.name).join(', ') || 'No members'}`}
           trailing={
