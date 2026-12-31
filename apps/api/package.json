@@ -13,7 +13,7 @@
     "db:sync": "bun src/db/sync.cli.ts"
   },
   "dependencies": {
-    "@ex-operato/api-kit": "^1.0.0",
+    "@ex-operato/api-kit": "^1.1.0",
     "@nestjs/common": "^11.2.12",
     "@nestjs/core": "^11.2.12",
     "@nestjs/platform-express": "^11.2.12",

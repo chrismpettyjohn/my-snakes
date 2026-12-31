@@ -19,7 +19,7 @@
     "apps/api": {
       "name": "api",
       "dependencies": {
-        "@ex-operato/api-kit": "^1.0.0",
+        "@ex-operato/api-kit": "^1.1.0",
         "@nestjs/common": "^11.2.12",
         "@nestjs/core": "^11.2.12",
         "@nestjs/platform-express": "^11.2.12",
@@ -42,8 +42,8 @@
     "apps/web": {
       "name": "web",
       "dependencies": {
-        "@ex-operato/api-kit": "^1.0.0",
-        "@ex-operato/design-kit": "^0.2.1",
+        "@ex-operato/api-kit": "^1.1.0",
+        "@ex-operato/design-kit": "^0.3.0",
         "@snake/shared": "workspace:*",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -75,7 +75,7 @@
       "name": "@snake/shared",
       "version": "0.0.0",
       "dependencies": {
-        "@ex-operato/api-kit": "^1.0.0",
+        "@ex-operato/api-kit": "^1.1.0",
         "zod": "^3.25.76",
       },
       "devDependencies": {
@@ -146,11 +146,11 @@
 
     "@eslint/plugin-kit": ["@eslint/plugin-kit@0.4.1", "", { "dependencies": { "@eslint/core": "^0.17.0", "levn": "^0.4.1" } }, "sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA=="],
 
-    "@ex-operato/api-kit": ["@ex-operato/api-kit@1.0.0", "", { "dependencies": { "@ex-operato/bridge-kit": "^0.2.0", "jose": "^5.9.6", "web-push": "^3.6.7", "ws": "^8.23.1" }, "peerDependencies": { "@nestjs/common": "^11.0.0", "@nestjs/core": "^11.0.0", "@nestjs/platform-express": "^11.0.0", "drizzle-orm": "^0.38.3", "express": "^5", "postgres": "^3.4.5", "react": "^19.2.0", "reflect-metadata": "^0.2.2", "rxjs": "^7.8.1", "zod": "^3.24.1", "zustand": "^5.0.0" }, "optionalPeers": ["react", "zustand"], "bin": { "api-kit-vapid": "bin/vapid.js" } }, "sha512-42n/V4rogjUKS2jy9dv6xj+fRfy+osKTtNHqubmoTOzLrY9KbnhkVXftIcmn3Lmnr9TEdFTXUFpXfFZadQAH+w=="],
+    "@ex-operato/api-kit": ["@ex-operato/api-kit@1.1.0", "", { "dependencies": { "@ex-operato/bridge-kit": "^0.2.0", "jose": "^5.9.6", "web-push": "^3.6.7", "ws": "^8.23.1" }, "peerDependencies": { "@nestjs/common": "^11.0.0", "@nestjs/core": "^11.0.0", "@nestjs/platform-express": "^11.0.0", "drizzle-orm": "^0.38.3", "express": "^5", "postgres": "^3.4.5", "react": "^19.2.0", "reflect-metadata": "^0.2.2", "rxjs": "^7.8.1", "zod": "^3.24.1", "zustand": "^5.0.0" }, "optionalPeers": ["react", "zustand"], "bin": { "api-kit-vapid": "bin/vapid.js" } }, "sha512-zxar2x2v8CuBif83npU4SM9pzb4w8AnTS5XWXLjnGz99xuJCsGo5H7e2qOPUIYGZy6udJS8yUwIquDRUizZ40Q=="],
 
     "@ex-operato/bridge-kit": ["@ex-operato/bridge-kit@0.2.0", "", { "dependencies": { "aedes": "^1.2.0", "mqtt": "^5.17.0", "ws": "^8.23.1" } }, "sha512-lHGzP2RL1tdWdW9oUAVnmfqgWVsiFIqXQXWj+3z4gvwOjuCEW5Q7v6MwLelq5xgCxevoedRpEpfmGF9ITRYS8Q=="],
 
-    "@ex-operato/design-kit": ["@ex-operato/design-kit@0.2.1", "", { "dependencies": { "zustand": "^5.0.0" }, "peerDependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" } }, "sha512-/mgg0HfSRuo1nxpkGyQfzzOtbi9wMl2LNPEHYuikRzRZ97THZxNyRVWkTjhmcuSDodeL+m6873FhhZZHk5dV/A=="],
+    "@ex-operato/design-kit": ["@ex-operato/design-kit@0.3.0", "", { "dependencies": { "zustand": "^5.0.0" }, "peerDependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" } }, "sha512-ytOY6KnAhDQd3SQE/4npEV1orq2v40Gx11V+F+GQY4A5Vm2UdL2h3I5pJvUZeScD967/GCZl78ennxS4Q1DN7A=="],
 
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "^0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 
